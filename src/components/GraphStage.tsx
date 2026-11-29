@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { GraphAnalysis } from '../lib/analysis';
-import { GraphRenderer } from '../lib/canvasRenderer';
+import { GraphRenderer, type Scene } from '../lib/canvasRenderer';
 import type { GraphMode, GraphState, Size } from '../types';
 import { Icon } from './ui/Icon';
+import { panel } from '../styles/ui';
+
+const CHIP =
+  'inline-flex items-center gap-[5px] max-w-full px-[7px] py-[5px] border border-[#333] bg-black/[0.72] text-[#aaa] font-mono text-[9px] leading-[1.35] backdrop-blur-[4px]';
 
 interface GraphStageProps {
   state: GraphState;
@@ -41,6 +45,12 @@ export function GraphStage({
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<GraphRenderer | null>(null);
+  const sceneRef = useRef<Scene | null>(null);
+  const [motionEnabled] = useState(
+    () =>
+      typeof window === 'undefined' ||
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
 
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const [draggingId, setDraggingId] = useState<number | null>(null);
@@ -49,6 +59,25 @@ export function GraphStage({
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(
     null,
   );
+
+  const scene: Scene = {
+    nodes: state.nodes,
+    edges: state.edges,
+    directed: state.directed,
+    showDegrees: state.showDegrees,
+    mode: state.mode,
+    complementActive: state.complement.active,
+    showBipartition: state.activePreset === 'bipartite',
+    hoveredNodeId,
+    hoveredEdgeId,
+    edgeSource: state.edgeSource,
+    pointer,
+    analysis,
+  };
+
+  useEffect(() => {
+    sceneRef.current = scene;
+  });
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -87,6 +116,20 @@ export function GraphStage({
   }, []);
 
   useEffect(() => {
+    if (!motionEnabled) return;
+    const renderer = rendererRef.current;
+    if (!renderer) return;
+    let frame = 0;
+    const loop = () => {
+      const currentScene = sceneRef.current;
+      if (currentScene) renderer.draw(currentScene);
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+  }, [motionEnabled]);
+
+  useEffect(() => {
     const renderer = rendererRef.current;
     if (!renderer || size.width <= 0 || size.height <= 0) return;
     renderer.resize(
@@ -99,20 +142,9 @@ export function GraphStage({
   useEffect(() => {
     const renderer = rendererRef.current;
     if (!renderer || size.width <= 0 || size.height <= 0) return;
-    renderer.draw({
-      nodes: state.nodes,
-      edges: state.edges,
-      directed: state.directed,
-      showDegrees: state.showDegrees,
-      mode: state.mode,
-      complementActive: state.complement.active,
-      showBipartition: state.activePreset === 'bipartite',
-      hoveredNodeId,
-      hoveredEdgeId,
-      edgeSource: state.edgeSource,
-      pointer,
-      analysis,
-    });
+    if (!motionEnabled) {
+      renderer.draw(scene);
+    }
   }, [
     size,
     state.nodes,
@@ -127,6 +159,7 @@ export function GraphStage({
     hoveredEdgeId,
     pointer,
     analysis,
+    motionEnabled,
   ]);
 
   useEffect(() => {
@@ -288,12 +321,12 @@ export function GraphStage({
 
   const cursorClass =
     draggingId !== null
-      ? 'stage__canvas--grabbing'
+      ? 'cursor-grabbing'
       : state.mode === 'move'
-        ? 'stage__canvas--grab'
+        ? 'cursor-grab'
         : state.mode === 'delete'
-          ? 'stage__canvas--delete'
-          : 'stage__canvas--crosshair';
+          ? 'cursor-not-allowed'
+          : 'cursor-crosshair';
 
   const bipartitePreset = state.activePreset === 'bipartite';
   const vertexLegend = state.directed
@@ -303,11 +336,11 @@ export function GraphStage({
       : 'par / V₁';
 
   return (
-    <section className="stage panel">
-      <div className="stage__wrap" ref={wrapRef}>
+    <section className={`${panel} flex flex-1 flex-col min-h-0`}>
+      <div className="relative flex-1 min-h-[440px] overflow-hidden bg-[#050505] max-[620px]:min-h-[380px]" ref={wrapRef}>
         <canvas
           ref={canvasRef}
-          className={`stage__canvas ${cursorClass}`}
+          className={`absolute inset-0 block touch-none ${cursorClass}`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -317,54 +350,54 @@ export function GraphStage({
           aria-label="Lienzo interactivo del grafo. Usa las herramientas para mover, añadir o eliminar vértices y aristas."
         />
 
-        <div className="stage__hint">
-          <span className="stage__chip">
+        <div className="absolute inset-x-[10px] top-[10px] z-2 flex flex-wrap justify-between gap-[6px] pointer-events-none">
+          <span className={CHIP}>
             <Icon name="info" size={12} />
             {hint}
           </span>
           {sourceLabel && (
-            <span className="stage__chip stage__chip--active">
+            <span className={`${CHIP} border-white bg-paper text-black`}>
               ORIGEN: {sourceLabel}
             </span>
           )}
           {state.complement.active && (
-            <span className="stage__chip stage__chip--active">
+            <span className={`${CHIP} border-white bg-paper text-black`}>
               MOSTRANDO Ḡ
             </span>
           )}
         </div>
       </div>
 
-      <div className="stage__legend">
-        <div className="stage__legend-group">
-          <span className="legend-item">
-            <span className="legend-swatch legend-swatch--white" />
+      <div className="flex flex-wrap items-center justify-between gap-2 px-[10px] py-2 border-t border-line bg-[#080808] text-[#888] font-mono text-[9px] max-[620px]:text-[8px]">
+        <div className="flex flex-wrap items-center gap-[10px]">
+          <span className="inline-flex items-center gap-[5px] whitespace-nowrap">
+            <span className="inline-block w-[10px] h-[10px] border border-white bg-paper" />
             {vertexLegend}
           </span>
           {!state.directed && !bipartitePreset && (
-            <span className="legend-item">
-              <span className="legend-swatch legend-swatch--dither" />
+            <span className="inline-flex items-center gap-[5px] whitespace-nowrap">
+              <span className="inline-block w-[10px] h-[10px] border border-white bg-paper bg-[image:var(--dots-black-40)]" />
               impar / Euler
             </span>
           )}
           {bipartitePreset && (
-            <span className="legend-item">
-              <span className="legend-swatch legend-swatch--black" />
+            <span className="inline-flex items-center gap-[5px] whitespace-nowrap">
+              <span className="inline-block w-[10px] h-[10px] border border-white bg-[#0a0a0a]" />
               V₂ / bipartido
             </span>
           )}
-          <span className="legend-item">
-            <span className="legend-line" />
+          <span className="inline-flex items-center gap-[5px] whitespace-nowrap">
+            <span className="inline-block w-[16px] h-0 border-t border-dashed border-[#aaa]" />
             complemento
           </span>
           {state.directed && (
-            <span className="legend-item">
+            <span className="inline-flex items-center gap-[5px] whitespace-nowrap">
               <Icon name="arrow" size={12} />
               digrafo
             </span>
           )}
         </div>
-        <span className="stage__status">{hoverStatus}</span>
+        <span className="text-[#ddd] whitespace-nowrap max-[620px]:w-full">{hoverStatus}</span>
       </div>
     </section>
   );

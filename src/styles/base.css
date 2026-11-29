@@ -1,0 +1,280 @@
+/* ==========================================================================
+   Estilos base globales — lo irreducible que no es una utilidad Tailwind:
+   resets globales, pseudo-elementos `::before/::after`, scrollbars,
+   `::selection`, `:focus-visible`, `@keyframes`, `:has`, movimiento reducido.
+   ========================================================================== */
+
+@layer base {
+  html {
+    min-height: 100%;
+    background: var(--bg);
+  }
+
+  body {
+    min-height: 100%;
+    margin: 0;
+    color: var(--text);
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(
+        circle at 50% -10%,
+        rgba(255, 255, 255, 0.055),
+        transparent 55%
+      ),
+      var(--dots-white-6);
+    font-family: var(--font-display);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Scanlines globales fijas, no interactivas. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image: var(--scanlines);
+    opacity: 0.5;
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background: var(--white);
+    color: var(--black);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--white);
+    outline-offset: 2px;
+  }
+
+  /* Scrollbars finas. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #3a3a3a #080808;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #080808;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #333;
+    border: 2px solid #080808;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #555;
+  }
+
+  /* Fondo limpio de la home: sin puntos ni scanlines decorativos. */
+  body:has(.home) {
+    background-image: none;
+  }
+
+  body:has(.home)::before {
+    background-image: none;
+  }
+
+  /* Anclaje bajo header sticky. */
+  section[id] {
+    scroll-margin-top: 84px;
+  }
+
+  /* Respeta prefers-reduced-motion. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Hero DS/LAB (rediseño) — dithering y capas del título.
+   Utilidad de tablero 4 px reutilizable como `mask-image`.
+   -------------------------------------------------------------------------- */
+
+.hero-dither {
+  background-image: var(--hero-dither-checker);
+  background-size: 4px 4px;
+  -webkit-mask-image: var(--hero-dither-checker);
+  mask-image: var(--hero-dither-checker);
+  -webkit-mask-size: 4px 4px;
+  mask-size: 4px 4px;
+}
+
+.hero-title {
+  font-family: var(--font-display-hero);
+  font-weight: 400;
+  letter-spacing: 2px;
+  line-height: 0.9;
+  text-align: center;
+  text-transform: none;
+}
+
+.hero-title__solid,
+.hero-title__dither {
+  display: block;
+  /* Estirado vertical: letras más altas sin cambiar el ancho. */
+  transform: scaleY(var(--hero-title-stretch, 1.35));
+  transform-origin: top center;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero-title__solid {
+  /* Letras opacas: el degradado oscurece el color sin llegar a transparente,
+     así el título se lee completo y tapa al espécimen que queda detrás. */
+  background-image:
+    linear-gradient(to bottom, rgba(5, 5, 5, 0) 20%, rgba(5, 5, 5, 0.82) 100%),
+    var(--hero-title-gradient);
+}
+
+.hero-title__dither {
+  position: absolute;
+  inset: 0;
+  background-image: var(--hero-title-dither-gradient);
+  opacity: 0.75;
+  -webkit-mask-image:
+    var(--hero-dither-checker),
+    linear-gradient(to bottom, #000 12%, rgba(0, 0, 0, 0.2) 100%);
+  mask-image:
+    var(--hero-dither-checker),
+    linear-gradient(to bottom, #000 12%, rgba(0, 0, 0, 0.2) 100%);
+  -webkit-mask-size:
+    4px 4px,
+    100% 100%;
+  mask-size:
+    4px 4px,
+    100% 100%;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  pointer-events: none;
+}
+
+/* Sin soporte de background-clip:text → color plano del acento. */
+@supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+  .hero-title__solid,
+  .hero-title__dither {
+    color: var(--hero-accent);
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+/* Cursor parpadeante de la fórmula tipo terminal. */
+@keyframes cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Slider — pseudo-elementos nativos del `input[type=range]`
+   (irreducibles como utilidades Tailwind; el elemento usa `appearance-none`).
+   -------------------------------------------------------------------------- */
+
+.slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border: 1px solid #333;
+  background-color: #1a1a1a;
+  background-image: var(--dots-white-12);
+}
+
+.slider input[type="range"]::-webkit-slider-thumb {
+  width: 12px;
+  height: 18px;
+  margin-top: -8px;
+  border: 1px solid #000;
+  border-radius: 0;
+  background: var(--paper);
+  box-shadow: 2px 2px 0 #000;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.slider input[type="range"]::-moz-range-track {
+  height: 4px;
+  border: 1px solid #333;
+  background-color: #1a1a1a;
+  background-image: var(--dots-white-12);
+}
+
+.slider input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 18px;
+  border: 1px solid #000;
+  border-radius: 0;
+  background: var(--paper);
+  box-shadow: 2px 2px 0 #000;
+}
+
+/* --------------------------------------------------------------------------
+   Marcas de esquina tipo crosshair (pseudo-elementos `::before/::after`).
+   -------------------------------------------------------------------------- */
+
+.specimen-corner::before,
+.specimen-corner::after {
+  content: "";
+  position: absolute;
+  background: currentColor;
+}
+
+.specimen-corner::before {
+  top: 50%;
+  left: 0;
+  width: 10px;
+  height: 1px;
+  transform: translateY(-50%);
+}
+
+.specimen-corner::after {
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 10px;
+  transform: translateX(-50%);
+}
+
+/* --------------------------------------------------------------------------
+   Toggle — estado `:checked`/`:focus-visible` sobre hermanos
+   (irreducibles como utilidades Tailwind; el input real sigue accesible).
+   -------------------------------------------------------------------------- */
+
+.toggle input:checked + .toggle__track {
+  border-color: #fff;
+  background: var(--paper);
+}
+
+.toggle input:checked + .toggle__track .toggle__thumb {
+  left: 16px;
+  background: #000;
+}
+
+.toggle input:focus-visible + .toggle__track {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}

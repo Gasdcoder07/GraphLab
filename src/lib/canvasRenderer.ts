@@ -1,12 +1,21 @@
 import type { GraphAnalysis } from './analysis';
 import type { GraphEdge, GraphMode, GraphNode } from '../types';
-import { BAYER_8, makeDitherCanvas } from './dither';
+import { BAYER_8, bayerThreshold, makeDitherCanvas } from './dither';
+import { buildTraversal, computeDepths } from './traversal';
 
 const NODE_RADIUS = 20;
 const NODE_HOVER_RADIUS = 22;
 const NODE_HIT_RADIUS = 26;
 const EDGE_CURVE_STEP = 34;
 const DEGREE_GAP = 6;
+const EDGE_WIDTH = 1.5;
+const HIGHLIGHT_WIDTH = 2.4;
+const MIN_EDGE_WIDTH = 0.6;
+const MAX_EDGE_ALPHA = 0.16;
+const PULSE_RADIUS = 2;
+const PULSE_SPEED_PX_PER_MS = 0.09;
+const EDGE_COLOR = 'rgba(255, 255, 255, 0.74)';
+const EDGE_COLOR_HOVERED = '#ffffff';
 
 export interface Scene {
   nodes: GraphNode[];
@@ -31,6 +40,8 @@ interface EdgeGeometry {
   loopRadius: number;
   loopOffsetY: number;
   control: { x: number; y: number } | null;
+  start: { x: number; y: number };
+  end: { x: number; y: number };
 }
 
 function roundRect(
@@ -116,6 +127,41 @@ function distanceToQuadratic(
   return best;
 }
 
+function edgeEndpoints(
+  uNode: GraphNode,
+  vNode: GraphNode,
+): { start: { x: number; y: number }; end: { x: number; y: number } } {
+  const dx = vNode.x - uNode.x;
+  const dy = vNode.y - uNode.y;
+  const length = Math.hypot(dx, dy) || 1;
+  const unitX = dx / length;
+  const unitY = dy / length;
+  return {
+    start: { x: uNode.x + unitX * NODE_RADIUS, y: uNode.y + unitY * NODE_RADIUS },
+    end: { x: vNode.x - unitX * NODE_RADIUS, y: vNode.y - unitY * NODE_RADIUS },
+  };
+}
+
+function pathLength(geometry: EdgeGeometry): number {
+  if (geometry.loop) return Math.PI * 2 * geometry.loopRadius;
+  if (!geometry.control) {
+    return Math.hypot(geometry.end.x - geometry.start.x, geometry.end.y - geometry.start.y);
+  }
+  let length = 0;
+  let previous = geometry.start;
+  for (let step = 1; step <= 24; step += 1) {
+    const t = step / 24;
+    const mt = 1 - t;
+    const point = {
+      x: mt * mt * geometry.start.x + 2 * mt * t * geometry.control.x + t * t * geometry.end.x,
+      y: mt * mt * geometry.start.y + 2 * mt * t * geometry.control.y + t * t * geometry.end.y,
+    };
+    length += Math.hypot(point.x - previous.x, point.y - previous.y);
+    previous = point;
+  }
+  return length;
+}
+
 function buildEdgeGeometries(
   nodes: GraphNode[],
   edges: GraphEdge[],
@@ -151,6 +197,8 @@ function buildEdgeGeometries(
           loopRadius: 18 + index * 7,
           loopOffsetY: -24 - index * 5,
           control: null,
+          start: { x: uNode.x, y: uNode.y },
+          end: { x: uNode.x, y: uNode.y },
         });
         return;
       }
@@ -166,6 +214,8 @@ function buildEdgeGeometries(
       const normalX = -dy / length;
       const normalY = dx / length;
 
+      const { start, end } = edgeEndpoints(uNode, vNode);
+
       geometries.push({
         edge,
         uNode,
@@ -180,6 +230,8 @@ function buildEdgeGeometries(
                 x: midX + normalX * curveOffset,
                 y: midY + normalY * curveOffset,
               },
+        start,
+        end,
       });
     });
   });
@@ -196,6 +248,9 @@ export class GraphRenderer {
   private patterns = new Map<string, CanvasPattern>();
   private geometries: EdgeGeometry[] = [];
   private nodes: GraphNode[] = [];
+  private sphereCache = new Map<number, HTMLCanvasElement>();
+  private pulseKey = '';
+  private pulseStartedAt = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -262,20 +317,14 @@ export class GraphRenderer {
       }
 
       const distance = geometry.control
-        ? distanceToQuadratic(
-            x,
-            y,
-            geometry.uNode,
-            geometry.control,
-            geometry.vNode,
-          )
+        ? distanceToQuadratic(x, y, geometry.start, geometry.control, geometry.end)
         : distanceToSegment(
             x,
             y,
-            geometry.uNode.x,
-            geometry.uNode.y,
-            geometry.vNode.x,
-            geometry.vNode.y,
+            geometry.start.x,
+            geometry.start.y,
+            geometry.end.x,
+            geometry.end.y,
           );
       if (distance <= 9) return geometry.edge;
     }
@@ -301,6 +350,78 @@ export class GraphRenderer {
     const pattern = this.ctx.createPattern(tile, 'repeat');
     if (pattern) this.patterns.set(key, pattern);
     return pattern;
+  }
+
+  /**
+   * Esfera con sombreado tramado (Bayer) en blanco sobre negro.
+   *
+   * El sombreado es direccional (luz desde la esquina superior izquierda) y se
+   * trama con la matriz Bayer 8×8, la misma del resto de la escena. El resultado
+   * es un relieve gris cuya intensidad depende de la inclinación del normal,
+   * leído como un objeto 3D minimalista en lugar de un disco plano.
+   */
+  private ditheredSphereCanvas(radius: number): HTMLCanvasElement {
+    const key = Math.max(4, Math.round(radius));
+    const cached = this.sphereCache.get(key);
+    if (cached) return cached;
+
+    const size = key * 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return canvas;
+
+    const image = ctx.createImageData(size, size);
+    const data = image.data;
+    const center = size / 2;
+    const lightLength = Math.hypot(0.42, 0.55);
+
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const distance = Math.hypot(x - center, y - center);
+        let shading = 0;
+        if (distance === 0) {
+          shading = 1;
+        } else if (distance <= key) {
+          const normalX = (x - center) / distance;
+          const normalY = (y - center) / distance;
+          const cosTheta = Math.max(
+            0,
+            (normalX * 0.42 + normalY * 0.55) / lightLength,
+          );
+          shading = Math.pow(cosTheta, 1.6);
+        }
+        const on = shading > bayerThreshold(x, y);
+        const value = on ? 255 : 0;
+        const offset = (y * size + x) * 4;
+        data[offset] = value;
+        data[offset + 1] = value;
+        data[offset + 2] = value;
+        data[offset + 3] = 255;
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+
+    this.sphereCache.set(key, canvas);
+    return canvas;
+  }
+
+  private drawDitheredSphere(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    radius: number,
+  ): void {
+    const canvas = this.ditheredSphereCanvas(radius);
+    if (canvas.width === 0) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(canvas, x - radius, y - radius, canvas.width, canvas.height);
+    ctx.restore();
   }
 
   private buildBackground(): HTMLCanvasElement {
@@ -353,6 +474,15 @@ export class GraphRenderer {
   private drawEdges(scene: Scene): void {
     const { ctx } = this;
     const hoveredNodeId = scene.hoveredNodeId;
+    const depths = computeDepths(scene.nodes, scene.edges);
+    const traversalRootId = this.resolveTraversalRoot(scene);
+    const traversal = buildTraversal(
+      scene.nodes,
+      scene.edges,
+      scene.directed,
+      traversalRootId,
+    );
+    const pulse = this.resolvePulse(traversal);
 
     this.geometries.forEach((geometry) => {
       const incident =
@@ -365,17 +495,31 @@ export class GraphRenderer {
         hoveredNodeId !== null &&
         !incident &&
         scene.hoveredEdgeId !== geometry.edge.id;
+      const isPulse = pulse !== null && pulse.edgeId === geometry.edge.id;
 
-      const color = highlighted
-        ? '#ffffff'
-        : scene.complementActive
-          ? 'rgba(235, 235, 235, 0.58)'
-          : 'rgba(165, 165, 165, 0.7)';
+      const level = geometry.loop
+        ? depths.get(geometry.uNode.id) ?? 0
+        : Math.max(
+            depths.get(geometry.uNode.id) ?? 0,
+            depths.get(geometry.vNode.id) ?? 0,
+          );
+      const lineWidth =
+        highlighted || isPulse
+          ? HIGHLIGHT_WIDTH
+          : Math.max(MIN_EDGE_WIDTH, EDGE_WIDTH - level * 0.1);
+      const alpha =
+        highlighted || isPulse
+          ? 1
+          : dimmed
+            ? 0.24
+            : Math.max(MAX_EDGE_ALPHA, 1 - level * 0.14);
 
       ctx.save();
-      ctx.globalAlpha = dimmed ? 0.24 : 1;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = highlighted ? 2.4 : 1.4;
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = (highlighted || isPulse)
+        ? EDGE_COLOR_HOVERED
+        : EDGE_COLOR;
+      ctx.lineWidth = lineWidth;
       ctx.setLineDash(scene.complementActive ? [5, 5] : []);
 
       if (geometry.loop) {
@@ -397,21 +541,21 @@ export class GraphRenderer {
             centerX + geometry.loopRadius - 2,
             centerY,
             Math.PI / 2,
-            color,
+            (highlighted || isPulse) ? EDGE_COLOR_HOVERED : EDGE_COLOR,
           );
         }
       } else {
         ctx.beginPath();
-        ctx.moveTo(geometry.uNode.x, geometry.uNode.y);
+        ctx.moveTo(geometry.start.x, geometry.start.y);
         if (geometry.control) {
           ctx.quadraticCurveTo(
             geometry.control.x,
             geometry.control.y,
-            geometry.vNode.x,
-            geometry.vNode.y,
+            geometry.end.x,
+            geometry.end.y,
           );
         } else {
-          ctx.lineTo(geometry.vNode.x, geometry.vNode.y);
+          ctx.lineTo(geometry.end.x, geometry.end.y);
         }
         ctx.stroke();
 
@@ -430,13 +574,99 @@ export class GraphRenderer {
             geometry.vNode.x - NODE_RADIUS * Math.cos(angle),
             geometry.vNode.y - NODE_RADIUS * Math.sin(angle),
             angle,
-            color,
+            (highlighted || isPulse) ? EDGE_COLOR_HOVERED : EDGE_COLOR,
           );
         }
       }
 
       ctx.restore();
     });
+
+    this.drawPulseDot(pulse);
+  }
+
+  private drawPulseDot(pulse: {
+    edgeId: number;
+    x: number;
+    y: number;
+  } | null): void {
+    if (!pulse) return;
+    const { ctx } = this;
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = EDGE_COLOR_HOVERED;
+    ctx.beginPath();
+    ctx.arc(pulse.x, pulse.y, PULSE_RADIUS, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  private resolveTraversalRoot(scene: Scene): number | null {
+    if (scene.hoveredNodeId !== null) return scene.hoveredNodeId;
+    let rootId: number | null = null;
+    for (const node of scene.nodes) {
+      if (rootId === null || node.id < rootId) rootId = node.id;
+    }
+    return rootId;
+  }
+
+  private resolvePulse(
+    traversal: GraphEdge[],
+  ): { edgeId: number; x: number; y: number } | null {
+    if (this.geometries.length === 0 || traversal.length === 0) return null;
+
+    const geometryById = new Map<number, EdgeGeometry>();
+    this.geometries.forEach((geometry) =>
+      geometryById.set(geometry.edge.id, geometry),
+    );
+
+    const segments: Array<{ geometry: EdgeGeometry; length: number }> = [];
+    let totalLength = 0;
+    for (const edge of traversal) {
+      const geometry = geometryById.get(edge.id);
+      if (!geometry) continue;
+      const length = pathLength(geometry);
+      if (length <= 0) continue;
+      segments.push({ geometry, length });
+      totalLength += length;
+    }
+    if (segments.length === 0 || totalLength <= 0) return null;
+
+    const elapsed = performance.now() - this.pulseStartedAt;
+    const key = traversal.map((edge) => edge.id).join('|');
+    if (key !== this.pulseKey) {
+      this.pulseKey = key;
+      this.pulseStartedAt = performance.now();
+    }
+
+    let traveled = (elapsed * PULSE_SPEED_PX_PER_MS) % totalLength;
+    let current: { geometry: EdgeGeometry; length: number } | null = null;
+    let localT = 0;
+    for (const segment of segments) {
+      if (traveled < segment.length) {
+        current = segment;
+        localT = traveled / segment.length;
+        break;
+      }
+      traveled -= segment.length;
+    }
+    if (!current) return null;
+
+    const geometry = current.geometry;
+    let x: number;
+    let y: number;
+    if (geometry.loop) {
+      const centerX = geometry.uNode.x;
+      const centerY = geometry.uNode.y + geometry.loopOffsetY;
+      const angle = localT * Math.PI * 2;
+      x = centerX + geometry.loopRadius * Math.cos(angle);
+      y = centerY + geometry.loopRadius * Math.sin(angle);
+    } else {
+      x = geometry.start.x + (geometry.end.x - geometry.start.x) * localT;
+      y = geometry.start.y + (geometry.end.y - geometry.start.y) * localT;
+    }
+
+    return { edgeId: geometry.edge.id, x, y };
   }
 
   private drawEdgeGuide(scene: Scene): void {
@@ -451,12 +681,22 @@ export class GraphRenderer {
     if (!source) return;
 
     const { ctx } = this;
+    const dx = scene.pointer.x - source.x;
+    const dy = scene.pointer.y - source.y;
+    const guideLength = Math.hypot(dx, dy) || 1;
+    const guideUnitX = dx / guideLength;
+    const guideUnitY = dy / guideLength;
+    const guideStart = {
+      x: source.x + guideUnitX * NODE_RADIUS,
+      y: source.y + guideUnitY * NODE_RADIUS,
+    };
+
     ctx.save();
     ctx.setLineDash([6, 6]);
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(source.x, source.y);
+    ctx.moveTo(guideStart.x, guideStart.y);
     ctx.lineTo(scene.pointer.x, scene.pointer.y);
     ctx.stroke();
 
@@ -484,11 +724,17 @@ export class GraphRenderer {
       });
     }
 
+    let rootId: number | null = null;
+    for (const node of scene.nodes) {
+      if (rootId === null || node.id < rootId) rootId = node.id;
+    }
+
     scene.nodes.forEach((node, index) => {
       const degree = scene.analysis.deg[index] ?? 0;
       const isHovered = hoveredNodeId === node.id;
       const isNeighbor = neighborIds.has(node.id);
       const isSource = scene.edgeSource === node.id;
+      const isRoot = node.id === rootId;
       const isV2 =
         node.partition === 2 ||
         (scene.showBipartition &&
@@ -498,7 +744,7 @@ export class GraphRenderer {
         !scene.directed && degree > 0 && degree % 2 !== 0;
       const radius =
         isHovered || isSource ? NODE_HOVER_RADIUS : NODE_RADIUS;
-      const inverted = isHovered || isSource;
+      const isActive = isHovered || isSource || isRoot;
 
       if (isHovered || isNeighbor || isSource) {
         ctx.save();
@@ -511,44 +757,34 @@ export class GraphRenderer {
         ctx.restore();
       }
 
-      let fill: string | CanvasPattern = inverted
-        ? '#0a0a0a'
-        : '#f2f2f2';
-      let labelColor = inverted ? '#ffffff' : '#000000';
+      if (isActive) {
+        // Foco (raíz o nodo activo): disco blanco puro. El resto de nodos se
+        // dibuja como esfera con sombreado de tramado Bayer en blanco sobre negro.
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+      } else {
+        this.drawDitheredSphere(ctx, node.x, node.y, radius);
+      }
+
+      const ringColor = isActive ? '#000000' : '#ffffff';
 
       if (isV2) {
-        fill = inverted ? '#f2f2f2' : '#0a0a0a';
-        labelColor = inverted ? '#000000' : '#ffffff';
-      } else if (isOdd && !inverted) {
-        fill =
-          this.pattern('#000000', '#f2f2f2', 0.26, 2) ??
-          '#f2f2f2';
-        labelColor = '#000000';
-      }
-
-      ctx.beginPath();
-      ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
-      ctx.fillStyle = fill;
-      ctx.fill();
-
-      if (isOdd && !inverted) {
-        // Núcleo sólido para mantener legible la etiqueta sobre el semitono.
-        ctx.beginPath();
-        ctx.arc(node.x, node.y, 11.5, 0, Math.PI * 2);
-        ctx.fillStyle = '#f2f2f2';
-        ctx.fill();
-      }
-
-      const darkFill = inverted || (isV2 && !inverted);
-      ctx.lineWidth = inverted ? 2.4 : 2;
-      ctx.strokeStyle = darkFill ? '#ffffff' : '#000000';
-      ctx.stroke();
-
-      if (isOdd || isV2) {
+        // Partición V₂: anillo exterior discontinuo.
         ctx.save();
         ctx.lineWidth = 1;
-        ctx.strokeStyle = '#ffffff';
-        ctx.setLineDash(isV2 ? [2, 4] : []);
+        ctx.strokeStyle = ringColor;
+        ctx.setLineDash([2, 4]);
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, radius + 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (isOdd) {
+        // Grado impar: anillo sólido sobre la esfera tramada.
+        ctx.save();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = ringColor;
         ctx.beginPath();
         ctx.arc(node.x, node.y, radius + 5, 0, Math.PI * 2);
         ctx.stroke();
@@ -558,7 +794,7 @@ export class GraphRenderer {
       if (isSource) {
         ctx.save();
         ctx.lineWidth = 1;
-        ctx.strokeStyle = '#ffffff';
+        ctx.strokeStyle = ringColor;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
         ctx.arc(node.x, node.y, radius + 9, 0, Math.PI * 2);
@@ -566,11 +802,22 @@ export class GraphRenderer {
         ctx.restore();
       }
 
-      ctx.fillStyle = labelColor;
-      ctx.font = '700 12px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
+      // Etiqueta: mono pequeño, tamaño constante (billboard), fuera del disco.
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(node.label, node.x, node.y + 0.5);
+      const labelX = node.x + radius + 8;
+      const labelWidth = ctx.measureText(node.label).width;
+      const labelFits = labelX + labelWidth <= this.width - 12;
+      ctx.textAlign = labelFits ? 'left' : 'right';
+      ctx.fillText(
+        node.label,
+        labelFits ? labelX : node.x - radius - 8,
+        node.y,
+      );
+      ctx.restore();
 
       if (scene.showDegrees) {
         const inDegree = scene.analysis.inDeg[index] ?? 0;

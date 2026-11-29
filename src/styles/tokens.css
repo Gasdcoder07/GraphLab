@@ -10,12 +10,64 @@
   --line-strong: #3d3d3d;
   --text: #ececec;
   --text-dim: #949494;
-  --text-faint: #626262;
+  --text-faint: #7a7a7a;
   --white: #ffffff;
   --paper: #f2f2f2;
 
   --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+
+  /* ---------------------------------------------------------------------
+     Hero DS/LAB (rediseño): tokens del lienzo de referencia.
+     El resto de la home conserva la rampa monocroma de DESIGN.md.
+     --------------------------------------------------------------------- */
+  --font-display-hero: 'Anton', Impact, 'Arial Narrow', sans-serif;
+
+  --hero-bg: radial-gradient(
+    ellipse at 60% 40%,
+    #1a1a17 0%,
+    #0a0a0a 55%,
+    #050505 100%
+  );
+  --hero-text: #f2f2f2;
+  --hero-text-secondary: #bdbdb5;
+  --hero-text-tertiary: #a9a9a2;
+  --hero-text-muted: #9a9a93;
+  --hero-text-faint: #8a8a84;
+  --hero-accent: #e6e34f;
+
+  --hero-title-gradient: linear-gradient(
+    180deg,
+    #e6e34f 0%,
+    #6fae34 55%,
+    #2f7d2a 100%
+  );
+  --hero-title-dither-gradient: linear-gradient(
+    180deg,
+    #a9d142 0%,
+    #2f7d2a 100%
+  );
+
+  --hero-edge: #cfd8b0;
+  --hero-cta-bg: rgba(255, 255, 255, 0.07);
+  --hero-cta-bg-hover: rgba(255, 255, 255, 0.12);
+  --hero-block-bg: rgba(255, 255, 255, 0.035);
+
+  /* Patrón de tablero 4 px para el dithering del título (máscara). */
+  --hero-dither-checker: conic-gradient(
+    #000 25%,
+    transparent 0 50%,
+    #000 0 75%,
+    transparent 0
+  );
+
+  /* Ritmo vertical del espécimen (LAY-04): 12px documentado para ahorrar altura (LAY-01). */
+  --specimen-gap: 12px;
+
+  /* Título hero (LAY-03): único lugar con copy de portada. */
+  --text-hero: clamp(28px, 3.2vw, 40px);
+  --text-hero-weight: 600;
+  --text-hero-tracking: -0.045em;
 
   --radius: 3px;
   --shadow-hard: 5px 5px 0 #000000;

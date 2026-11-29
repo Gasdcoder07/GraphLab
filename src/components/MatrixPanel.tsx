@@ -6,6 +6,7 @@ import {
 } from '../lib/matrices';
 import type { GraphState, MatrixTab } from '../types';
 import { Icon } from './ui/Icon';
+import { matrixCell, panel, panelBody, panelHead, panelKicker, panelMeta, panelTitle } from '../styles/ui';
 
 interface MatrixPanelProps {
   state: GraphState;
@@ -13,16 +14,30 @@ interface MatrixPanelProps {
   onTab: (tab: MatrixTab) => void;
 }
 
+const MATRIX_TAB =
+  'flex-1 px-1 py-[6px] border-0 bg-transparent text-[#888] font-mono text-[9px] tracking-[0.04em] uppercase cursor-pointer ' +
+  'transition-[background-color,color] duration-[0.14s] ease-in-out';
+
+const MATRIX_TAB_NORMAL = 'hover:text-white';
+
+const MATRIX_TAB_ACTIVE = 'bg-paper text-black hover:text-black hover:bg-paper';
+
+const MATRIX_TH =
+  'sticky top-0 z-2 bg-[#111] text-[#aaa] font-semibold w-[28px] h-[28px] p-0 border-r border-b border-[#222]';
+
 function cellClass(value: number, tab: MatrixTab): string {
+  const base = matrixCell;
   if (tab === 'adj') {
-    if (value > 1) return 'matrix__cell matrix__cell--on matrix__cell--strong';
-    return value > 0 ? 'matrix__cell matrix__cell--on' : 'matrix__cell';
+    if (value > 1) return `${base} bg-white text-black font-bold shadow-[inset_0_0_0_2px_#000]`;
+    return value > 0 ? `${base} bg-paper text-black font-bold` : `${base} bg-[#050505] text-[#555]`;
   }
 
-  if (value === 2) return 'matrix__cell matrix__cell--loop';
-  if (value > 0) return 'matrix__cell matrix__cell--pos';
-  if (value < 0) return 'matrix__cell matrix__cell--neg';
-  return 'matrix__cell';
+  if (value === 2)
+    return `${base} bg-paper bg-[image:var(--dots-black-40)] text-black font-bold`;
+  if (value > 0) return `${base} bg-paper text-black font-bold`;
+  if (value < 0)
+    return `${base} bg-[#0a0a0a] text-white font-bold shadow-[inset_0_0_0_1px_#777]`;
+  return `${base} bg-[#050505] text-[#555]`;
 }
 
 export function MatrixPanel({
@@ -61,26 +76,28 @@ export function MatrixPanel({
   const showEmpty = n === 0 || (matrixTab === 'inc' && m === 0);
 
   return (
-    <section className="panel matrix-panel">
-      <div className="panel__head">
+    <section className={`${panel} flex flex-col`}>
+      <div className={panelHead}>
         <div>
-          <span className="panel__kicker">03 / MATRICES</span>
-          <h2 className="panel__title">Representación matricial</h2>
+          <span className={panelKicker}>03 / MATRICES</span>
+          <h2 className={panelTitle}>Representación matricial</h2>
         </div>
-        <span className="panel__meta">
+        <span className={panelMeta}>
           {matrixTab === 'adj' ? `${n}×${n}` : `${n}×${m}`}
         </span>
       </div>
 
-      <div className="panel__body">
-        <div className="matrix__tabs" role="tablist" aria-label="Tipo de matriz">
+      <div className={panelBody}>
+        <div
+          className="flex gap-0 mb-2 p-[2px] border border-[#333] bg-[#050505]"
+          role="tablist"
+          aria-label="Tipo de matriz"
+        >
           <button
             type="button"
             role="tab"
             aria-selected={matrixTab === 'adj'}
-            className={`matrix__tab ${
-              matrixTab === 'adj' ? 'matrix__tab--active' : ''
-            }`}
+            className={`${MATRIX_TAB} ${matrixTab === 'adj' ? MATRIX_TAB_ACTIVE : MATRIX_TAB_NORMAL}`}
             onClick={() => onTab('adj')}
           >
             A · Adyacencia
@@ -89,19 +106,19 @@ export function MatrixPanel({
             type="button"
             role="tab"
             aria-selected={matrixTab === 'inc'}
-            className={`matrix__tab ${
-              matrixTab === 'inc' ? 'matrix__tab--active' : ''
-            }`}
+            className={`${MATRIX_TAB} ${matrixTab === 'inc' ? MATRIX_TAB_ACTIVE : MATRIX_TAB_NORMAL}`}
             onClick={() => onTab('inc')}
           >
             M · Incidencia
           </button>
         </div>
 
-        <p className="matrix__caption">{caption}</p>
+        <p className="mx-0 mt-0 mb-2 text-[#888] text-[10px] leading-[1.5]">
+          {caption}
+        </p>
 
         {showEmpty ? (
-          <div className="matrix__empty">
+          <div className="flex flex-col items-center justify-center gap-[10px] min-h-[150px] p-4 border border-dashed border-[#333] bg-[#050505] bg-[image:var(--dots-white-6)] text-[#777] font-mono text-[10px] text-center [&_svg]:text-[#555]">
             <Icon name="matrix" size={26} />
             <span>
               {n === 0
@@ -110,21 +127,27 @@ export function MatrixPanel({
             </span>
           </div>
         ) : (
-          <div className="matrix__scroll">
-            <table className="matrix" aria-label={caption}>
+          <div className="max-h-[320px] max-[1280px]:max-h-[360px] overflow-auto border border-[#2a2a2a] bg-[#050505]">
+            <table
+              className="min-w-full border-separate border-spacing-0 font-mono text-[10px] text-center"
+              aria-label={caption}
+            >
               <thead>
                 <tr>
-                  <th className="matrix__corner" scope="col">
+                  <th
+                    className={`${MATRIX_TH} sticky left-0 z-3! bg-black! text-white!`}
+                    scope="col"
+                  >
                     {matrixTab === 'adj' ? 'A' : 'M'}
                   </th>
                   {matrixTab === 'adj'
                     ? nodes.map((node) => (
-                        <th key={node.id} scope="col">
+                        <th key={node.id} scope="col" className={MATRIX_TH}>
                           {node.label}
                         </th>
                       ))
                     : edges.map((edge, index) => (
-                        <th key={edge.id} scope="col">
+                        <th key={edge.id} scope="col" className={MATRIX_TH}>
                           e{index + 1}
                         </th>
                       ))}
@@ -133,7 +156,10 @@ export function MatrixPanel({
               <tbody>
                 {matrix.map((row, rowIndex) => (
                   <tr key={nodes[rowIndex]?.id ?? rowIndex}>
-                    <th className="matrix__rowhead" scope="row">
+                    <th
+                      className="sticky left-0 z-1 bg-[#111] text-[#aaa] font-semibold w-[28px] h-[28px] p-0 border-r border-b border-[#222]"
+                      scope="row"
+                    >
                       {nodes[rowIndex]?.label}
                     </th>
                     {row.map((value, columnIndex) => {

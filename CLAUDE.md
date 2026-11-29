@@ -1,0 +1,47 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+DS/LAB (DSLAB): an interactive lab for data structures and discrete-math structures, built with React 19 + TypeScript + Vite, styled with Tailwind CSS v4 on top of a monochrome "1-bit / dithering" design system. The only active module is **GRAFO/LAB** (graphs); other labs listed in `src/data/labs.ts` are `design` status (selectable on the home page, CTA disabled). `main.html` at the root is the original single-file prototype, kept only as reference.
+
+All UI copy, docs and design specs are in **Spanish**.
+
+## Commands
+
+```bash
+npm run dev        # Vite dev server on http://localhost:5173 (host: true)
+npm run build      # tsc --noEmit (type check) + vite build
+npm run test       # vitest run (node environment, src/test/**/*.test.ts)
+npx vitest run src/test/analysis.test.ts   # single test file
+npx vitest run -t "nombre del test"        # single test by name
+```
+
+There is no linter configured; `tsc` (strict, `noUnusedLocals`, `noUnusedParameters`) via `npm run build` is the static check.
+
+## Architecture
+
+- **Routing** — `src/lib/router.ts` is a dependency-free hash router: `#/` → `pages/Home`, `#/grafos` → `pages/GraphLab`. `App.tsx` switches on the route and also sets `document.title`.
+- **Graph session state lives above the router.** `App.tsx` calls `useGraphSession()` once, so the graph survives navigating Home ↔ Lab. `state/useGraphSession.ts` wraps `useReducer(graphReducer)`, memoizes `analyzeGraph(...)`, and exposes handler callbacks consumed by `GraphLab` and its panels.
+- **Reducer** (`state/graphReducer.ts`) owns all mutations via `GraphAction`. Node coordinates are in canvas pixels, so presets need a `Size` (`LOAD_PRESET`, `SET_PARAM`) and `RESIZE_GRAPH` rescales positions when the canvas size changes. The first preset is loaded only once the canvas reports its size (`handleSize`). While the complement view (Ḡ) is active, the original edges are kept in `complement.snapshot` and editing actions are no-ops until restoring.
+- **Pure logic** in `src/lib/` is framework-free and is what the tests cover: `analysis.ts` (degrees, handshake lemma, components, bipartition, completeness, Euler status, in/out degrees), `matrices.ts` (adjacency A / incidence M), `traversal.ts` (BFS depths / traversal order used for the edge pulse animation), `dither.ts` (Bayer 8×8). Presets are built in `data/presets.ts`. Shared types are in `src/types.ts`.
+- **Canvas rendering is imperative**, outside React: `lib/canvasRenderer.ts` (`GraphRenderer`, fed a `Scene` by `components/GraphStage.tsx`, which also handles pointer interaction per `GraphMode`) and `lib/specimenRenderer.ts` (`SpecimenRenderer`, the animated graph → list → tree specimen in the home hero). Visual encodings (even/odd degree fill vs. halftone ring, V₂ partition style, dashed complement edges, digraph arrows) are drawn here.
+- **Home** components are in `components/home/`; static copy lives in `data/heroContent.ts` and `data/labs.ts`.
+
+## Styling
+
+- `src/styles/tokens.css` is the single source of truth for design tokens (colors, textures, fonts). `tailwind.css` only aliases them into Tailwind's `@theme` — don't duplicate values. Note `--spacing: 1px`, so Tailwind spacing utilities are in pixels (`p-13` = 13px).
+- `src/styles/ui.ts` exports reusable Tailwind class strings (`panel`, `panelHead`, `btnBase`, `btnActive`, …); compose these rather than re-writing panel/button styles. `base.css` holds the irreducible global CSS.
+- The README's "CSS propio, sin Tailwind" line is outdated; the project now uses Tailwind v4 via `@tailwindcss/vite`.
+
+## Design rules
+
+`DESIGN.md` is the normative UI/UX spec (also summarized in `.opencode/skills/grafo-lab-design/SKILL.md`; `DESIGN.md` wins on conflict). Read it before touching UI. Key constraints:
+
+- Strict monochrome ramp from `tokens.css` — no semantic color (no red/green for valid/invalid); encode state with contrast, inversion, pattern, border and shape. Inversion = active/selected state.
+- 1px borders, radius ≤3px, hard offset shadows only. Monospace for data/labels/metadata, display font for titles and prose.
+- AA contrast for text; respect `prefers-reduced-motion`.
+- Microcopy: Spanish, technical tone, no exclamation marks; panel titles in sentence case, control labels/kickers in uppercase mono; infinitive verbs for actions; consistent math notation (`|V|`, `|E|`, `deg(v)`, `Kₙ`, `Kₘ,ₙ`, `Ḡ`, `V₁`, `V₂`); disabled controls get a `title` explaining cause and fix.
+
+`DESIGNHERO.md`, `Sprint1HomePageDesign.md`, `IMPLEMENTACION.md` and `backlog*.md` are working specs/backlogs for the home page redesign.

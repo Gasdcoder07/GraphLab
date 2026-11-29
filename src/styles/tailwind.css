@@ -1,0 +1,46 @@
+/* ==========================================================================
+   Tailwind CSS v4 — entrada
+   Tokens reales en src/styles/tokens.css (no duplicar).
+   ========================================================================== */
+
+@import 'tailwindcss';
+
+@theme {
+  /* Ritmo de espaciado: 1px para emparejar el sistema métrico del proyecto. */
+  --spacing: 1px;
+
+  /* Rampa monocroma (alias de tokens.css). */
+  --color-black: var(--black);
+  --color-bg: var(--bg);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-bg-panel: var(--bg-panel);
+  --color-bg-inset: var(--bg-inset);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-text-dim: var(--text-dim);
+  --color-text-faint: var(--text-faint);
+  --color-white: var(--white);
+  --color-paper: var(--paper);
+
+  /* Tipografía (alias de tokens.css). */
+  --font-display: var(--font-display);
+  --font-display-hero: var(--font-display-hero);
+  --font-mono: var(--font-mono);
+
+  /* Hero DS/LAB (rediseño). */
+  --color-hero-text: var(--hero-text);
+  --color-hero-secondary: var(--hero-text-secondary);
+  --color-hero-tertiary: var(--hero-text-tertiary);
+  --color-hero-muted: var(--hero-text-muted);
+  --color-hero-faint: var(--hero-text-faint);
+  --color-hero-accent: var(--hero-accent);
+  --color-hero-edge: var(--hero-edge);
+
+  /* Geometría. */
+  --radius: var(--radius);
+  --shadow-hard: var(--shadow-hard);
+
+  /* Animación del cursor de fórmula. */
+  --animate-cursor-blink: cursor-blink 1.1s steps(2, start) infinite;
+}

@@ -1,65 +1,164 @@
+import { useRef } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
+import { HomeNav } from './HomeNav';
 import { SpecimenPanel } from './SpecimenPanel';
+import {
+  HERO_BRAND,
+  LEETCODE_BLOCK,
+  WHY_BLOCK,
+} from '../../data/heroContent';
+
+/*
+ * Recorte del título como polígono que excede la caja del h1: los spans usan
+ * scaleY(1.35) desde arriba y desbordan ~35% por debajo; un inset() sobre la
+ * caja cortaría ese desborde (el título se veía a 3/4 de altura).
+ */
+const TITLE_CLIP_HIDDEN = 'polygon(0% -10%, 100% -10%, 100% -10%, 0% -10%)';
+const TITLE_CLIP_SHOWN = 'polygon(0% -10%, 100% -10%, 100% 150%, 0% 150%)';
 
 interface HeroProps {
   onOpenGraph: () => void;
 }
 
 export function Hero({ onOpenGraph }: HeroProps) {
+  const heroRef = useRef<HTMLElement | null>(null);
+
+  /*
+   * Secuencia de entrada: negro → espécimen → título → nav y bloques.
+   * Los estados iniciales se aplican en layout effect (antes del primer
+   * paint). Con prefers-reduced-motion todo aparece estático.
+   */
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      const q = (name: string) => `[data-hero-anim="${name}"]`;
+      const slides = `${q('block')}, ${q('status')}`;
+
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap
+          .timeline({ defaults: { ease: 'power3.out' } })
+          .set(q('specimen'), { opacity: 0, scale: 1.04 })
+          .set(q('title'), {
+            opacity: 0,
+            yPercent: 18,
+            clipPath: TITLE_CLIP_HIDDEN,
+          })
+          .set(q('nav'), { yPercent: -100, opacity: 0 })
+          .set(slides, { y: 40, opacity: 0 })
+          // 1. Fondo negro sostenido y fundido.
+          .to(q('curtain'), { opacity: 0, duration: 0.9, ease: 'power2.inOut' }, 0.4)
+          // 2. Espécimen (vuelve a la opacidad de reposo 0.82).
+          .to(q('specimen'), { opacity: 0.82, scale: 1, duration: 1.4 }, '<0.2')
+          // 3. Título.
+          .to(
+            q('title'),
+            {
+              opacity: 1,
+              yPercent: 0,
+              clipPath: TITLE_CLIP_SHOWN,
+              duration: 1.1,
+              ease: 'expo.out',
+            },
+            '-=0.6',
+          )
+          // 4. Nav y párrafos se deslizan.
+          .to(q('nav'), { yPercent: 0, opacity: 1, duration: 0.8 }, '-=0.4')
+          .to(slides, { y: 0, opacity: 1, duration: 0.8, stagger: 0.12 }, '<0.1')
+          .set(q('curtain'), { display: 'none' })
+          .set(q('title'), { clearProps: 'clipPath,transform' });
+      });
+
+      mm.add('(prefers-reduced-motion: reduce)', () => {
+        gsap.set(q('curtain'), { display: 'none' });
+      });
+    },
+    { scope: heroRef },
+  );
+
   return (
-    <section className="home__hero">
-      <div className="home__hero-copy">
-        <span className="home__hero-kicker">LABORATORIO DE ESTRUCTURAS · 001</span>
-        <h1 className="home__hero-title">
-          Construye estructuras.
-          <br />
-          <span>Mide sus propiedades.</span>
+    <section
+      ref={heroRef}
+      className="hero relative isolate w-full h-[100svh] min-h-[720px] overflow-hidden flex flex-col bg-[image:var(--hero-bg)] text-hero-text max-[767px]:min-h-[640px]"
+      aria-labelledby="hero-title"
+    >
+      <SpecimenPanel pointerTarget={heroRef} />
+
+      {/* Cortina negra inicial: se funde al arrancar la secuencia. */}
+      <div
+        data-hero-anim="curtain"
+        className="absolute inset-0 z-30 bg-[#050505] pointer-events-none"
+        aria-hidden="true"
+      />
+
+      <HomeNav onOpenGraph={onOpenGraph} />
+
+      {/* z-10: el título siempre por delante del espécimen (z-0). */}
+      <div className="relative z-10 flex-1">
+        <h1
+          data-hero-anim="title"
+          id="hero-title"
+          className="hero-title absolute inset-x-0 top-[19%] z-10 mx-auto w-fit max-w-[96vw] text-[clamp(84px,23.6vw,380px)]"
+        >
+          <span className="hero-title__solid">{HERO_BRAND.title}</span>
+          <span className="hero-title__dither" aria-hidden="true">
+            {HERO_BRAND.title}
+          </span>
         </h1>
-        <p className="home__hero-desc">
-          Un instrumento para construir estructuras de datos, analizar sus
-          propiedades matemáticas y verificar los resultados sobre la marcha.
-        </p>
-
-        <div className="home__hero-actions">
-          <button type="button" className="btn" onClick={onOpenGraph}>
-            Abrir laboratorio de grafos
-          </button>
-          <a
-            className="btn btn--ghost"
-            href="https://github.com/Gasdcoder07/GraphLab"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Ver repositorio
-          </a>
-        </div>
-
-        <p className="home__hero-note">
-          Módulo 01 implementado · 03 módulos en diseño · stack React + TypeScript +
-          Vite
-        </p>
       </div>
 
-      <SpecimenPanel />
-    </section>
-  );
-}
+      {/* Bloques informativos + indicador de fase. */}
+      <div className="relative z-5 mt-auto px-[clamp(20px,4.4vw,64px)] pb-[clamp(104px,12vh,132px)] max-[767px]:pb-[112px]">
+        <div className="grid grid-cols-[minmax(0,420px)_minmax(0,1fr)_minmax(0,336px)] items-end gap-6 max-[1199px]:grid-cols-[minmax(0,1fr)_minmax(0,300px)] max-[767px]:grid-cols-1 max-[767px]:gap-5">
+          <div data-hero-anim="block" className="min-w-0">
+            <span className="block font-mono text-[11px] font-medium tracking-[0.16em] uppercase text-hero-accent">
+              {LEETCODE_BLOCK.label}
+            </span>
+            <p className="m-0 mt-[10px] max-w-[420px] font-display-hero text-[clamp(22px,2.1vw,30px)] leading-[1.04] tracking-[0.01em] text-hero-text uppercase">
+              {LEETCODE_BLOCK.title}
+            </p>
+            <p className="m-0 mt-[10px] max-w-[44ch] text-[14px] leading-[1.6] text-hero-secondary [text-wrap:pretty]">
+              {LEETCODE_BLOCK.body}
+            </p>
+          </div>
 
-export function HeroStats() {
-  const stats = [
-    { label: 'MÓDULOS', value: '04' },
-    { label: 'ACTIVOS', value: '01' },
-    { label: 'EN DISEÑO', value: '03' },
-    { label: 'ENFASIS', value: '1-BIT' },
-  ];
+          <div aria-hidden="true" className="max-[1199px]:hidden" />
 
-  return (
-    <div className="home__hero-stats">
-      {stats.map((stat) => (
-        <div className="home__stat" key={stat.label}>
-          <span className="home__stat-label">{stat.label}</span>
-          <span className="home__stat-value">{stat.value}</span>
+          <aside
+            data-hero-anim="block"
+            className="min-w-0 rounded-[16px] bg-[var(--hero-block-bg)] p-[20px_22px] max-[767px]:hidden"
+          >
+            <span className="block font-mono text-[11px] font-medium tracking-[0.16em] uppercase text-hero-accent">
+              {WHY_BLOCK.label}
+            </span>
+            <p className="m-0 mt-[10px] text-[13px] leading-[1.6] text-hero-tertiary [text-wrap:pretty]">
+              {WHY_BLOCK.body}
+            </p>
+            <a
+              className="group mt-[14px] inline-flex items-center gap-[6px] text-[13px] text-[#9a9a93] no-underline transition-colors duration-150 ease-in-out hover:text-hero-text"
+              href={WHY_BLOCK.linkHref}
+            >
+              {WHY_BLOCK.linkLabel}
+              <svg
+                className="transition-transform duration-150 ease-in-out group-hover:translate-x-[2px]"
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </a>
+          </aside>
         </div>
-      ))}
-    </div>
+      </div>
+    </section>
   );
 }

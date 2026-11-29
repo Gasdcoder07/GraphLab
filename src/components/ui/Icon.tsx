@@ -19,7 +19,10 @@ export type IconName =
   | 'list'
   | 'tree'
   | 'hash'
-  | 'external';
+  | 'external'
+  | 'clock'
+  | 'pause'
+  | 'play';
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
   name: IconName;
@@ -170,6 +173,25 @@ export function Icon({ name, size = 16, ...rest }: IconProps) {
       return (
         <svg {...common}>
           <path d="M8 6v12M16 6v12M6 8h12M6 16h12" />
+        </svg>
+      );
+    case 'clock':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+      );
+    case 'pause':
+      return (
+        <svg {...common}>
+          <path d="M9 5v14M15 5v14" />
+        </svg>
+      );
+    case 'play':
+      return (
+        <svg {...common}>
+          <path d="M8 5v14l11-7Z" />
         </svg>
       );
     case 'external':

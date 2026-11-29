@@ -67,8 +67,10 @@ src/
 ├─ state/
 │  └─ graphReducer.ts
 ├─ styles/
-│  ├─ tokens.css
-│  └─ app.css
+│  ├─ tokens.css    # tokens de diseño (fuente de verdad)
+│  ├─ tailwind.css  # entrada Tailwind CSS v4 + @theme
+│  ├─ base.css      # estilos base irreducibles
+│  └─ ui.ts         # patrones Tailwind compartidos
 └─ test/
 ```
 
@@ -79,3 +81,4 @@ src/
 - Los vértices de la partición V₂ usan relleno oscuro y borde punteado.
 - Las aristas del complemento se dibujan discontinuas.
 - En digrafos se muestran flechas y las valencias `−entrada / +salida`.
+- Las aristas se dibujan desde el borde del vértice origen hasta el borde del destino; el pulso de recorrido las recorre en orden BFS.
