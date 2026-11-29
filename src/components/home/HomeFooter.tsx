@@ -1,10 +1,36 @@
-export function HomeFooter() {
+import { FOOTER_ITEMS, REPO } from '../../data/homeContent';
+import { heroFocus } from '../../styles/ui';
+import { Icon } from '../ui/Icon';
+
+/** Footer de estado de la home (§IV.2): logo Anton, resumen mono derivado de LABS. */
+export function HomeFooter({ className = '' }: { className?: string }) {
   return (
-    <footer className="flex flex-wrap justify-between gap-y-2 gap-x-[18px] w-[min(1640px,100%)] mx-auto px-4 pt-2 pb-[14px] border-t border-[#111] text-text-faint font-mono text-[9px] tracking-[0.1em] uppercase max-[620px]:text-[9px]">
-      <span>DSLAB · LABORATORIO DE ESTRUCTURAS</span>
-      <span>4 MÓDULOS · 1 ACTIVO · 3 EN DISEÑO</span>
-      <span>MONO / 1-BIT</span>
-      <span>REACT + TYPESCRIPT + VITE</span>
+    <footer
+      className={`flex flex-wrap items-center justify-between gap-y-3 gap-x-[24px] w-full max-w-[1640px] mx-auto pt-[24px] pb-[28px] border-t border-hero-line ${className}`}
+    >
+      <span className="font-display-hero text-[22px] leading-none tracking-[0.02em] text-hero-text">
+        DS<span className="text-hero-muted">/</span>LAB
+      </span>
+      {FOOTER_ITEMS.map((item) => (
+        <span
+          key={item}
+          className="font-mono text-[11px] tracking-[0.1em] uppercase text-hero-faint max-[767px]:hidden"
+        >
+          {item}
+        </span>
+      ))}
+      <a
+        className={`group inline-flex items-center gap-[6px] font-mono text-[11px] tracking-[0.1em] uppercase text-hero-muted no-underline transition-colors duration-150 ease-in-out hover:text-hero-text ${heroFocus} max-[620px]:min-h-[44px]`}
+        href={REPO.href}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={`${REPO.label} (abre en una pestaña nueva)`}
+      >
+        {REPO.label}
+        <span className="text-hero-accent">
+          <Icon name="external" size={12} />
+        </span>
+      </a>
     </footer>
   );
 }

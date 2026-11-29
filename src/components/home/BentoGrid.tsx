@@ -1,31 +1,19 @@
 import { LabSelector } from './LabSelector';
-import { MathPanel, MethodPanel, RepoPanel } from './HomePanels';
+import { MethodPanel, RoadmapPanel } from './HomePanels';
 import type { LabId } from '../../data/labs';
 
 interface BentoGridProps {
   selectedLabId: LabId;
   onSelect: (id: LabId) => void;
-  onOpenGraph: () => void;
 }
 
-export function BentoGrid({
-  selectedLabId,
-  onSelect,
-  onOpenGraph,
-}: BentoGridProps) {
+/** Secciones bajo el hero, apiladas con el ritmo editorial del hero (§IV.2). */
+export function BentoGrid({ selectedLabId, onSelect }: BentoGridProps) {
   return (
-    <div
-      className="grid grid-cols-12 gap-4 items-stretch max-[620px]:gap-3"
-      aria-label="Laboratorios, método y estructura matemática"
-    >
-      <LabSelector
-        selectedLabId={selectedLabId}
-        onSelect={onSelect}
-        onOpenGraph={onOpenGraph}
-      />
-      <MathPanel />
+    <div className="flex flex-col gap-[clamp(96px,14vh,160px)]">
+      <LabSelector selectedLabId={selectedLabId} onSelect={onSelect} />
       <MethodPanel />
-      <RepoPanel />
+      <RoadmapPanel />
     </div>
   );
 }

@@ -1,183 +1,135 @@
-import { Icon } from '../ui/Icon';
-import { HOME_PANEL, panelBody, panelHead, panelKicker, panelMeta, panelTitle } from '../../styles/ui';
-import { btnBase, btnGhost } from '../../styles/ui';
+import type { ReactNode } from 'react';
+import { heroBody, heroCard, heroHeadline, heroLabel } from '../../styles/ui';
+import {
+  HOME_SECTIONS,
+  METHOD_STEPS,
+  ROADMAP_ITEMS,
+  ROADMAP_NOTE,
+  ROADMAP_STATUS,
+  type HomeSectionHead,
+} from '../../data/homeContent';
 
-const STRUCTURES = [
-  {
-    glyph: '∪',
-    name: 'Conjuntos',
-    description: 'Operaciones de unión, intersección y complemento.',
-    status: 'EN DISEÑO',
-  },
-  {
-    glyph: '≺',
-    name: 'Relaciones',
-    description: 'Pruebas de reflexividad, simetría y transitividad.',
-    status: 'EN DISEÑO',
-  },
-  {
-    glyph: 'A',
-    name: 'Matrices',
-    description: 'Adyacencia e incidencia con semántica de estados.',
-    status: 'PARCIAL',
-  },
-  {
-    glyph: 'Σ',
-    name: 'Combinatoria',
-    description: 'Contadores de subgrafos, recorridos y configuraciones.',
-    status: 'EN DISEÑO',
-  },
-];
-
-const HOME_PANEL_SPAN =
-  'max-[1280px]:col-span-6 max-[980px]:col-span-6 max-[620px]:col-span-12';
-
-export function MathPanel() {
+/** Píldora de estado: `ACTIVO` invertido, `EN DISEÑO` atenuado (forma + texto, sin color). */
+export function StatusPill({
+  active,
+  children,
+  className = '',
+}: {
+  active: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <section
-      className={`${HOME_PANEL} col-span-4 ${HOME_PANEL_SPAN}`}
-      id="matematicas"
+    <span
+      className={`inline-flex items-center gap-[6px] h-[24px] px-[10px] rounded-full font-mono text-[10px] font-medium tracking-[0.12em] uppercase whitespace-nowrap ${
+        active
+          ? 'bg-hero-text text-[#050505]'
+          : 'bg-[var(--hero-cta-bg)] text-hero-muted'
+      } ${className}`}
     >
-      <div className={panelHead}>
-        <div>
-          <span className={panelKicker}>04 / MATEMÁTICAS</span>
-          <h2 className={panelTitle}>Estructuras matemáticas</h2>
-        </div>
-        <span className={panelMeta}>ROADMAP</span>
-      </div>
-
-      <div className={`${panelBody} flex flex-col gap-[6px]`}>
-        {STRUCTURES.map((item) => (
-          <div
-            className="grid grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-[9px] px-2 py-[7px] border border-line bg-[#060606]"
-            key={item.name}
-          >
-            <span className="text-[#aaa] font-mono text-[13px] text-center">
-              {item.glyph}
-            </span>
-            <div className="flex flex-col gap-[1px]">
-              <span className="text-[11px] font-semibold">{item.name}</span>
-              <span className="block mt-[1px] text-text-dim text-[10px] leading-[1.4]">
-                {item.description}
-              </span>
-            </div>
-            <span className="px-1 py-[1px] border border-[#333] text-text-faint font-mono text-[9px]">
-              {item.status}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      <p className="mx-0 mt-[10px] mb-0 pt-[10px] px-[13px] pb-[13px] border-t border-dashed border-[#333] text-text-faint font-mono text-[9px] leading-[1.5]">
-        Las matrices A y M ya operan en el módulo de grafos; el estudio formal de
-        estas estructuras continúa en el roadmap.
-      </p>
-    </section>
+      <span
+        aria-hidden="true"
+        className={`w-[5px] h-[5px] rounded-full ${active ? 'bg-[#050505]' : 'border border-current'}`}
+      />
+      {children}
+    </span>
   );
 }
+
+/**
+ * Cabecera de sección de la home: etiqueta mono en acento + titular Anton
+ * a la izquierda, entradilla y metadato alineados con la columna del aside.
+ */
+export function HomeSectionHeader({ section, meta }: { section: HomeSectionHead; meta: string }) {
+  return (
+    <header className="grid grid-cols-[minmax(0,1fr)_minmax(0,336px)] items-end gap-6 mb-[clamp(28px,4vh,44px)] max-[767px]:grid-cols-1 max-[767px]:gap-4">
+      <div className="min-w-0">
+        <span className={heroLabel}>{section.kicker}</span>
+        <h2
+          className={`${heroHeadline} mt-[12px] text-[clamp(34px,4.4vw,64px)]`}
+          id={`${section.id}-title`}
+        >
+          {section.title}
+        </h2>
+      </div>
+      <div className="min-w-0">
+        <p className={`${heroBody} text-[13px] text-hero-tertiary`}>{section.lede}</p>
+        <span className="block mt-[10px] font-mono text-[11px] tracking-[0.08em] uppercase tabular-nums text-hero-faint">
+          {meta}
+        </span>
+      </div>
+    </header>
+  );
+}
+
+const SECTION = 'scroll-mt-32';
 
 export function MethodPanel() {
-  const steps = [
-    {
-      index: '01',
-      title: 'Construir',
-      description: 'Define la estructura con presets, parámetros y ediciones directas.',
-    },
-    {
-      index: '02',
-      title: 'Medir',
-      description: 'Obtiene propiedades, grados, conectividad y métricas derivadas.',
-    },
-    {
-      index: '03',
-      title: 'Verificar',
-      description: 'Consolida resultados con matrices, fórmulas y estados visuales.',
-    },
-  ];
+  const section = HOME_SECTIONS.method;
 
   return (
-    <section
-      className={`${HOME_PANEL} col-span-4 ${HOME_PANEL_SPAN}`}
-      id="metodo"
-    >
-      <div className={panelHead}>
-        <div>
-          <span className={panelKicker}>05 / MÉTODO</span>
-          <h2 className={panelTitle}>Método en tres pasos</h2>
-        </div>
-        <span className={panelMeta}>03 PASOS</span>
-      </div>
+    <section className={SECTION} id={section.id} aria-labelledby={`${section.id}-title`}>
+      <HomeSectionHeader
+        section={section}
+        meta={`${String(METHOD_STEPS.length).padStart(2, '0')} pasos`}
+      />
 
-      <div className={`${panelBody} flex flex-col gap-3`}>
-        {steps.map((step) => (
-          <div
-            className="grid grid-cols-[26px_minmax(0,1fr)] gap-[9px] pb-[10px] border-b border-dashed border-[#2a2a2a] last:pb-0 last:border-b-0"
-            key={step.index}
-          >
-            <span className="text-text-faint font-mono text-[16px] leading-[1.2]">
-              {step.index}
-            </span>
-            <div>
-              <h3 className="m-0 text-[12px] font-semibold">{step.title}</h3>
-              <p className="mt-[2px] mx-0 mb-0 text-[#888] text-[10px] leading-[1.45]">
-                {step.description}
-              </p>
+      <ol className="m-0 p-0 list-none grid grid-cols-3 gap-6 max-[980px]:grid-cols-1 max-[980px]:gap-8">
+        {METHOD_STEPS.map((step) => (
+          <li key={step.index} className="min-w-0">
+            {/* Eco de la barra de fase del hero: pista tenue con tramo en acento. */}
+            <div className="relative h-[2px] mb-[20px] bg-hero-line" aria-hidden="true">
+              <span className="absolute inset-y-0 left-0 w-[40px] bg-hero-accent" />
             </div>
-          </div>
+            <span className="block font-mono text-[11px] font-medium tracking-[0.16em] uppercase text-hero-faint tabular-nums">
+              Paso {step.index}
+            </span>
+            <h3 className={`${heroHeadline} mt-[10px] text-[clamp(26px,2.4vw,34px)]`}>
+              {step.title}
+            </h3>
+            <p className={`${heroBody} mt-[10px] max-w-[40ch]`}>{step.description}</p>
+          </li>
         ))}
-      </div>
+      </ol>
     </section>
   );
 }
 
-export function RepoPanel() {
+export function RoadmapPanel() {
+  const section = HOME_SECTIONS.roadmap;
+
   return (
-    <section
-      className={`${HOME_PANEL} col-span-4 ${HOME_PANEL_SPAN}`}
-      id="repositorio"
-    >
-      <div className={panelHead}>
-        <div>
-          <span className={panelKicker}>06 / REPOSITORIO</span>
-          <h2 className={panelTitle}>Código abierto</h2>
-        </div>
-        <span className={panelMeta}>GITHUB</span>
-      </div>
+    <section className={SECTION} id={section.id} aria-labelledby={`${section.id}-title`}>
+      <HomeSectionHeader
+        section={section}
+        meta={`${String(ROADMAP_ITEMS.length).padStart(2, '0')} ${ROADMAP_STATUS.toLowerCase()}`}
+      />
 
-      <div className={`${panelBody} flex flex-col gap-[10px]`}>
-        <div className="flex items-center gap-[2px] px-[9px] py-2 border border-[#2e2e2e] bg-[#050505] text-[#ccc] font-mono text-[10px] wrap-anywhere">
-          Gasdcoder07<span className="text-text-faint">/</span>GraphLab
-        </div>
-        <p className="m-0 text-[#888] text-[10px] leading-[1.5]">
-          Fuentes, tests y diseño monocromo bajo las reglas de GRAFO/LAB para
-          nuevas implementaciones.
-        </p>
+      <ul className="m-0 p-0 list-none grid grid-cols-4 gap-4 max-[1199px]:grid-cols-2 max-[620px]:grid-cols-1 max-[620px]:gap-3">
+        {ROADMAP_ITEMS.map((item) => (
+          <li key={item.name} className={`${heroCard} flex flex-col p-[20px_22px] min-h-[200px]`}>
+            <div className="flex items-start justify-between gap-3">
+              <span
+                className="font-mono text-[28px] leading-none text-hero-muted"
+                aria-hidden="true"
+              >
+                {item.glyph}
+              </span>
+              <StatusPill active={false}>{ROADMAP_STATUS}</StatusPill>
+            </div>
+            <h3 className="m-0 mt-auto pt-[28px] text-[16px] font-medium tracking-[-0.01em] text-hero-text">
+              {item.name}
+            </h3>
+            <p className="m-0 mt-[6px] text-[13px] leading-[1.6] text-hero-tertiary [text-wrap:pretty]">
+              {item.description}
+            </p>
+          </li>
+        ))}
+      </ul>
 
-        <div className="flex flex-wrap gap-1" aria-label="Stack del proyecto">
-          <span className="px-[5px] py-[2px] border border-[#333] text-text-dim font-mono text-[9px]">
-            REACT
-          </span>
-          <span className="px-[5px] py-[2px] border border-[#333] text-text-dim font-mono text-[9px]">
-            TYPESCRIPT
-          </span>
-          <span className="px-[5px] py-[2px] border border-[#333] text-text-dim font-mono text-[9px]">
-            VITE
-          </span>
-          <span className="px-[5px] py-[2px] border border-[#333] text-text-dim font-mono text-[9px]">
-            VITEST
-          </span>
-        </div>
-
-        <a
-          className={`${btnBase} ${btnGhost} self-start mt-auto`}
-          href="https://github.com/Gasdcoder07/GraphLab"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Ver repositorio
-          <Icon name="external" size={14} />
-        </a>
-      </div>
+      <p className="m-0 mt-[18px] max-w-[72ch] font-mono text-[11px] leading-[1.6] text-hero-faint">
+        {ROADMAP_NOTE}
+      </p>
     </section>
   );
 }

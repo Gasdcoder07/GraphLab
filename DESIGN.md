@@ -1,34 +1,64 @@
 # DS/LAB — Reglas de diseño UI/UX
 
-Documento normativo del lenguaje visual e interactivo de **DS/LAB**. Su objetivo es servir como base reutilizable (skill) para nuevas implementaciones: describe **reglas, criterios y semántica**, no una estructura de archivos ni una plantilla cerrada.
+Documento normativo del lenguaje visual e interactivo de **DS/LAB**. Describe **reglas, criterios y semántica**, no una estructura de archivos ni una plantilla cerrada. Sirve como base reutilizable (skill) para nuevas implementaciones.
 
-> Principio raíz: la interfaz es un **instrumento de laboratorio**, no una landing page. Todo elemento debe parecer medible, técnico y deliberado. Si una decisión no aporta información, jerarquía o control, se elimina.
+> Principio raíz: la interfaz es un **instrumento de laboratorio**. Todo elemento debe parecer medible, técnico y deliberado. Si una decisión no aporta información, jerarquía o control, se elimina.
+
+---
+
+## 0. Alcance: dos registros visuales
+
+DS/LAB tiene **dos registros** que comparten principios (Parte I) pero no estética:
+
+| Registro | Dónde aplica | Estética | Normativa |
+|---|---|---|---|
+| **Sistema base 1-bit** | Laboratorios (GRAFO/LAB y futuros), componentes compartidos (`components/ui`) | Monocromo estricto, tramado ordenado, bordes 1px, sombras duras, radios ≤3px | Parte II |
+| **Hero de portada** | Toda la pantalla de inicio: el `hero` (`Hero.tsx`, `HomeNav.tsx`, `SpecimenPanel.tsx`) y las secciones bajo él (`components/home/*`, Parte IV) | Fondo atmosférico oscuro, título gigante con degradado tramado, un acento amarillo, espécimen difuso de fondo | Parte III |
+
+**Regla de frontera:** nada del registro del hero (acento, Anton, píldoras, radios 16px, manchas difusas, animación de entrada) sale de la home. Si un componente se reutiliza en un laboratorio, se rige por la Parte II. La continuidad del hero con el resto de la home se define en la Parte IV.
+
+En caso de conflicto: Parte III gana **dentro** de la home; Parte II gana en cualquier otro lugar; la Parte I no admite excepciones.
 
 ---
 
-## 1. Principios rectores
+# Parte I — Principios compartidos
 
-1. **Monocromo funcional.** Solo se usa la rampa negro → gris → blanco. El color nunca es decorativo ni semántico; la información se codifica con **contraste, inversión, patrón, borde y forma**.
-2. **El contraste es la jerarquía.** No se jerarquiza con tamaño excesivo ni con color, sino con luminosidad, inversión y densidad tipográfica.
-3. **1-bit como lenguaje.** La estética de tramado (dithering), puntos y scanlines debe ser visible pero subordinada al contenido. Nunca debe reducir la legibilidad.
-4. **Bordes antes que sombras.** La estructura se comunica con líneas de 1px. Las sombras son **duras y desplazadas**, nunca difusas.
-5. **Datos en mono, prosa en display.** Todo número, etiqueta de estado, fórmula, matriz y metadato usa monoespaciada. Los títulos y descripciones usan la tipografía display.
-6. **Inversión = estado.** Blanco sobre negro / negro sobre blanco indica selección, activación o foco. La inversión es el acento máximo del sistema; se usa con moderación.
-7. **Una sola acción primaria por contexto.** El resto son acciones secundarias o fantasmas. Nunca compiten dos inversiones fuertes en la misma zona.
-8. **Densidad controlada.** La interfaz es compacta pero respirable: paneles con padding de 13px, separación de 16px entre bloques, textos pequeños con tracking amplio.
-9. **Todo control debe explicar su efecto.** Los controles deshabilitados llevan `title` que indica cómo habilitarlos. Los modos muestran una pista de uso contextual.
-10. **El estado siempre es visible.** Modo activo, vista de complemento, origen de arista, hover y métricas se reflejan en la UI, nunca solo en el canvas.
+Se cumplen en ambos registros, sin excepción.
+
+1. **El texto domina.** Ningún fondo, textura, espécimen o animación compite con la lectura. Contraste AA para texto (≥4.5:1; ≥3:1 para texto display ≥24px).
+2. **Sin color semántico.** Nunca rojo/verde/azul para éxito, error o alerta. El estado se codifica con contraste, inversión, patrón, borde, forma y texto. (El acento del hero es identidad de marca, no estado.)
+3. **Tramado ordenado, nunca ruido.** Todo dithering es determinista (Bayer 8×8 o tablero 4px). Nunca ruido aleatorio ni imágenes externas.
+4. **Datos en mono.** Números, métricas, fórmulas, estados y etiquetas técnicas usan `JetBrains Mono`, con `tabular-nums` cuando se alinean.
+5. **Tokens centralizados.** Todo color, fuente o textura sale de `src/styles/tokens.css` (alias Tailwind en `tailwind.css`). Nada de valores sueltos repetidos en componentes; si un valor se usa más de una vez, se convierte en token.
+6. **Movimiento interrumpible y opcional.** Toda animación se detiene con `prefers-reduced-motion`, no bloquea la interacción y se pausa con la pestaña oculta.
+7. **Accesibilidad estructural.** Un solo `h1` por pantalla; `:focus-visible` siempre visible; decoración con `aria-hidden`; la información de un canvas tiene equivalente textual.
+8. **Copy en español**, técnico y directo, sin signos de exclamación, centralizado en `src/data/` cuando es contenido editorial.
+9. **Una acción primaria por contexto.** El resto son secundarias o fantasma.
 
 ---
+
+# Parte II — Sistema base 1-bit (laboratorios y componentes compartidos)
+
+## 1. Principios del sistema base
+
+1. **Monocromo funcional.** Solo la rampa negro → gris → blanco. El color nunca es decorativo.
+2. **El contraste es la jerarquía.** Se jerarquiza con luminosidad, inversión y densidad tipográfica, no con tamaño excesivo.
+3. **1-bit como lenguaje.** Tramado, puntos y scanlines visibles pero subordinados al contenido.
+4. **Bordes antes que sombras.** Estructura con líneas de 1px; sombras **duras y desplazadas**, nunca difusas.
+5. **Prosa en display, datos en mono.** Títulos y descripciones en display; todo dato en mono.
+6. **Inversión = estado.** Blanco sobre negro / negro sobre blanco indica selección, activación o foco. Se usa con moderación.
+7. **Densidad controlada.** Paneles con padding de 13px, separación de 16px, textos pequeños con tracking amplio.
+8. **Todo control explica su efecto.** Deshabilitados con `title` que dice cómo habilitarlos; los modos muestran pista contextual.
+9. **El estado siempre es visible.** Modo activo, vista de complemento, origen de arista, hover y métricas se reflejan en la UI, no solo en el canvas.
 
 ## 2. Paleta y tokens
 
-### 2.1 Rampa permitida
+### 2.1 Rampa
 
 | Token | Valor | Uso |
 |---|---|---|
 | `--black` | `#000000` | sombras, texto sobre claro |
-| `--bg` | `#050505` | fondo global |
+| `--bg` | `#050505` | fondo global (y color de llegada del hero, §IV) |
 | `--bg-elevated` | `#0b0b0b` | superficies elevadas |
 | `--bg-panel` | `#0e0e0e` | paneles |
 | `--bg-inset` | `#060606` | huecos, celdas, campos |
@@ -36,457 +66,538 @@ Documento normativo del lenguaje visual e interactivo de **DS/LAB**. Su objetivo
 | `--line-strong` | `#3d3d3d` | bordes de controles interactivos |
 | `--text` | `#ececec` | texto principal |
 | `--text-dim` | `#949494` | texto secundario |
-| `--text-faint` | `#7a7a7a` | metadatos y kickers (AA ≥4.5:1 sobre `--bg-panel`, §10) |
+| `--text-faint` | `#7a7a7a` | metadatos y kickers (AA sobre `--bg-panel`) |
 | `--white` | `#ffffff` | foco, hover, estado activo |
-| `--paper` | `#f2f2f2` | relleno claro principal (vértices, botones activos) |
+| `--paper` | `#f2f2f2` | relleno claro (vértices, botones activos) |
 
 **Reglas**
-- No introducir colores fuera de esta rampa. Si se necesita un gris intermedio, se deriva de `rgba(255,255,255,α)` o `rgba(0,0,0,α)`.
-- Prohibido usar rojo/verde/azul para éxito, error o alerta. "Sí/No", "válido/inválido" se expresan con icono, inversión y texto.
-- El blanco puro se reserva para foco, hover, guías y estados activos. El texto de lectura usa `--text`, no `#fff`.
+- Ningún color fuera de la rampa. Grises intermedios se derivan de `rgba(255,255,255,α)` o `rgba(0,0,0,α)`.
+- El blanco puro se reserva para foco, hover, guías y estados activos; el texto de lectura usa `--text`.
+- Los tokens `--hero-*` **no** se usan en este registro.
 
 ### 2.2 Texturas
 
 | Token | Descripción | Uso |
 |---|---|---|
-| `--dots-white-6` | puntos blancos 6% en tile 4×4 | fondo de paneles y body |
+| `--dots-white-6` | puntos blancos 6% en tile 4×4 | fondo de paneles de laboratorio y body |
 | `--dots-white-12` | puntos blancos 12% | rieles de sliders |
 | `--dots-white-20` | puntos blancos 20% | franja de dithering del header |
 | `--dots-black-24` | puntos negros 24% | tramado sobre superficies claras |
 | `--dots-black-40` | puntos negros 40% | semitono marcado, celdas de bucle |
-| `--scanlines` | líneas horizontales 1px cada 4px al 1.8% | overlays sutiles de panel y body |
+| `--scanlines` | líneas 1px cada 4px al 1.8% | overlays de panel y body |
 
 **Reglas**
 - Las texturas son **fondo**, nunca relleno de texto.
-- Un panel puede combinar color de fondo + patrón de puntos + overlay de scanlines. No añadir una cuarta textura.
-- El tramado debe ser ordenado (Bayer 8×8), nunca ruido aleatorio.
-- En canvas, el tramado se genera por umbral Bayer, no con imágenes externas.
-- **Degradado tramado:** cuando se necesite profundidad de fondo, se usa un campo de densidad (radial o vertical) umbralizado con Bayer. Las celdas deben ser visibles (≥3px) para que el degradado se lea; la opacidad del primer plano se mantiene baja (≤0.18) para no competir con el contenido. Se dibuja una sola vez por tamaño de ventana.
+- Máximo tres capas por panel: color + puntos + scanlines.
+- En canvas, el tramado se genera por umbral Bayer.
+- **Degradado tramado:** campo de densidad umbralizado con Bayer, celdas ≥3px, opacidad de primer plano ≤0.18, dibujado una vez por tamaño de ventana.
+- La home desactiva puntos y scanlines del body (`body:has(.home)`); bajo el hero rige el registro del hero (§IV).
 
 ### 2.3 Geometría
 
 | Token | Valor | Regla |
 |---|---|---|
-| `--radius` | `3px` | radios máximos en paneles y controles. Nada de "cards" redondeadas. |
-| `--shadow-hard` | `5px 5px 0 #000` | sombra de panel. Sin blur. |
-| Sombra de control activo | `2px–3px 2px–3px 0` gris/negro | refuerza el estado presionado/activo |
+| `--radius` | `3px` | radio máximo de paneles y controles |
+| `--shadow-hard` | `5px 5px 0 #000` | sombra de panel, sin blur |
+| Sombra de control activo | `2–3px 2–3px 0` gris/negro | refuerza presionado/activo |
 | Bordes | `1px solid` | estructura por defecto |
-| Separación entre paneles | `16px` | escritorio |
-| Padding interno de panel | `13px` | cuerpo; `11px 13px` cabecera |
+| Separación entre paneles | `16px` | escritorio (12px en móvil) |
+| Padding de panel | `13px` cuerpo; `11px 13px` cabecera | — |
 
 **Reglas**
-- No usar sombras difusas, glassmorphism ni desenfoques decorativos. El `backdrop-filter` solo se permite en header sticky y chips flotantes sobre canvas.
-- No usar radios mayores a 3px en contenedores. Los indicadores circulares (swatches, thumbs) son la excepción.
-- Los elementos interactivos deben tener borde visible en reposo o al hover; nunca depender solo del cursor.
-
----
+- Sin sombras difusas, glassmorphism ni blur decorativo. `backdrop-filter` solo en header sticky y chips flotantes sobre canvas.
+- Radios >3px prohibidos en contenedores; los indicadores circulares (swatches, thumbs) son la excepción.
+- Los interactivos tienen borde visible en reposo o hover.
 
 ## 3. Tipografía
 
 ### 3.1 Familias
 
-- **Display:** `Space Grotesk`, fallback `Inter`, `system-ui`, sans-serif.
-- **Mono:** `JetBrains Mono`, fallback `SFMono-Regular`, `Consolas`, monospace.
+- **Display:** `Space Grotesk` (400/500/600/700), fallback `Inter`, `system-ui`. Es también la fuente del `body`.
+- **Mono:** `JetBrains Mono` (400/600/700), fallback `SFMono-Regular`, `Consolas`.
+- Se cargan con `@fontsource` en `src/main.tsx`. `Anton` existe solo para el hero (Parte III) y está prohibida aquí.
 
 **Reglas**
-- Títulos, nombres de paneles, descripciones y copy usan display.
-- Números, unidades, estados, fórmulas, etiquetas de datos, matrices, badges, footer y todo metadato usan mono.
-- Nunca mezclar display y mono dentro de una misma línea de datos.
-- No usar una tercera familia tipográfica.
+- Títulos, nombres de panel, descripciones y copy en display; números, estados, fórmulas, matrices, badges, footer y metadatos en mono.
+- No mezclar display y mono en una misma línea de datos.
 
-### 3.2 Escala y estilo
+### 3.2 Escala
 
 | Rol | Tamaño | Peso | Tracking / caja |
 |---|---|---|---|
-| Título de marca | 20px | 700 | `-0.04em` |
-| Título hero | `--text-hero` (clamp 28–40px) | 600 (`--text-hero-weight`) | `-0.045em` (`--text-hero-tracking`); único lugar con copy de portada |
+| Título de marca (header de laboratorio) | 20px | 700 | `-0.04em` |
 | Título de panel | 14px | 600 | `-0.02em`, sentence case |
 | Título de definición | 15px | 600 | `-0.02em` |
 | Cuerpo / descripción | 11–12px | 400 | normal |
 | Etiqueta de control | 9–10px | 600 | uppercase, `0.04em` |
-| Kicker / metadato | 8px | 400–600 | uppercase, `0.14–0.16em` |
+| Kicker / metadato | 8–9px | 400–600 | uppercase, `0.14–0.16em` |
 | Valor de estadística | 20px | 400–700 | mono, `line-height: 1` |
-| Footer | 8px | 400 | uppercase, `0.1em` |
+| Footer | 8–9px | 400 | uppercase, `0.1em` |
 
 **Reglas**
-- Las etiquetas de UI van en **mayúsculas con tracking amplio**; los títulos van en **sentence case**. No poner párrafos completos en mayúsculas.
-- Los números siempre en mono y con `font-variant-numeric: tabular-nums` cuando se alineen en columnas.
-- No usar pesos intermedios arbitrarios: 400, 600, 700.
-- El texto de lectura nunca baja de 10px; metadatos decorativos pueden llegar a 8px.
-- Las fórmulas se presentan en mono, con prefijo `>` y cursor parpadeante como si fueran una terminal.
+- Etiquetas en mayúsculas con tracking amplio; títulos en sentence case; nunca párrafos en mayúsculas.
+- Pesos permitidos: 400, 600, 700.
+- Texto de lectura ≥10px; metadatos decorativos pueden llegar a 8px.
+- Fórmulas en mono, con prefijo `>` y cursor parpadeante tipo terminal.
 
----
+## 4. Layout del laboratorio
 
-## 4. Layout y composición
+### 4.1 Retícula
 
-### 4.1 Retícula principal
-
-- Contenedor máximo: `1640px`, centrado, con padding lateral de `16px`.
+- Contenedor máximo `1640px`, centrado, padding lateral `16px`.
 - Escritorio: tres columnas → `280px` (contexto) · `minmax(0,1fr)` (lienzo) · `390px` (análisis).
-- La columna central es la protagonista y debe poder crecer; las laterales tienen ancho estable.
-- Separación vertical y horizontal entre paneles: `16px` (12px en centro y móvil).
+- La columna central crece; las laterales son estables. Hijos con `min-width: 0`.
+- Lienzo con altura mínima útil: `440px` escritorio, `380px` móvil.
+- Máximo dos niveles de panel. Orden de lectura = orden visual: contexto → acción → resultado.
 - Header sticky arriba; footer de estado al final.
-
-**Reglas**
-- La columna central nunca se comprime por debajo de su contenido mínimo: usa `minmax(0, 1fr)` y `min-width: 0` en los hijos.
-- El lienzo debe tener una altura mínima útil: `440px` en escritorio, `380px` en móvil.
-- **Excepción de espécimen (pantalla de inicio, LAY-01):** el lienzo del espécimen es flexible (`flex: 1 1 0`) con altura mínima reducida (`--specimen-canvas-min`, 160px) y el panel se limita con `max-height: calc(100dvh - header - 32px)`, scrolleando la matriz internamente con cabeceras sticky, para no obligar a scrollear la página en pantallas de ≤800px de alto.
-- No anidar más de dos niveles de panel. Un panel contiene secciones, no paneles dentro de paneles.
-- El orden de lectura debe coincidir con el orden visual: contexto → acción → resultado.
 
 ### 4.2 Breakpoints
 
 | Ancho | Comportamiento |
 |---|---|
 | `> 1280px` | 3 columnas |
-| `≤ 1280px` | 2 columnas: contexto + lienzo; análisis pasa abajo en 2 columnas |
-| `≤ 980px` | 1 columna; presets en 2 columnas; lienzo centra la atención |
-| `≤ 620px` | 1 columna; header deja de ser sticky; presets y badges a 1 columna; footer y leyenda reducen tamaño |
+| `≤ 1280px` | 2 columnas: contexto + lienzo; análisis abajo en 2 columnas |
+| `≤ 980px` | 1 columna; presets en 2 columnas |
+| `≤ 620px` | 1 columna; header no sticky; presets y badges a 1 columna |
 
 **Reglas**
-- El colapso es **por contenido**, no por dispositivo: si una columna deja de ser legible, baja de fila.
-- En móvil, la acción principal (lienzo) debe quedar antes que los paneles secundarios de análisis.
-- No ocultar funcionalidad esencial en móvil; solo se ocultan metadatos decorativos (`header__tag`).
-
-### 4.3 Hero y espécimen (pantalla de inicio)
-
-**Hero.**
-- Retícula explícita: `grid-template-columns: minmax(0, 1fr) 572px`; bloque de texto hasta ≈520px; sin hueco mayor a ~120px entre texto y panel; orden de lectura contexto → acción → resultado (§4.1).
-- Título hero con token `--text-hero` (+ `--text-hero-weight`, `--text-hero-tracking`); segunda línea en `--text-dim`. No jerarquizar por tamaño excesivo (§1.2).
-- **Zona limpia (§2.2):** ningún punto de tramado bajo texto; campo de densidad mínimo detrás del bloque de texto y máximo hacia el panel que enmarca; opacidad ≤0.18; dibujado una sola vez por tamaño de ventana; `aria-hidden`. El párrafo usa `max-width: 44ch` + `text-wrap: pretty`.
-- **Pareja de CTAs:** una sola acción primaria (relleno `--paper`, texto negro, sombra dura corta, `.btn--primary`); secundaria fantasma sin subrayado con borde `--line-strong`. Cada destino aparece una vez por zona visual; la secundaria no repite el repositorio del header.
-- Estado de módulos como chips inset (1px, mono 9px, icono check/reloj); módulos en diseño deshabilitados con `title`; el stack va al footer.
-- Kickers `NN / TEXTO`, numeración única en la pantalla (`00 / LABORATORIO DE ESTRUCTURAS`, `01 / ESPÉCIMEN`, …).
-- Footer de estado (§4.1) con resumen global.
-
-**Espécimen (excepción §11 ya referenciada).** Movimiento permitido solo dentro del panel; transición ≤1.2 s; pausable con control visible; ciclo detenido al ocultar la pestaña; sin movimiento con `prefers-reduced-motion`; recorrido SMIL pausable con el ciclo.
-- Ciclo: badge de cabecera única fuente `AUTO` / `PAUSA` / `MANUAL`; pausar al pasar el cursor o enfocar dentro; clic en pestaña → `MANUAL`; solo `REANUDAR` vuelve a `AUTO`; `PAUSAR` / `REANUDAR` con `aria-pressed`.
-- Ritmo vertical único `--specimen-gap` (12px documentado para ahorrar altura); panel `max-height: calc(100dvh - header - 32px)`; lienzo flexible; excepción de espécimen de altura mínima reducida (`--specimen-canvas-min`, 160px); matriz con scroll interno y cabeceras sticky.
-- Semántica §8 completa: semitono + núcleo en grado impar, badge `deg n`, leyenda contextual, chip flotante; matriz `<table>` real con `<caption>`, `<th scope>`, celdas 28×28, columna `deg(v)`, suma `Σ deg(v) = 2|E|`; un solo borde inset; `A(G) · ADYACENCIA`.
-- A11y (§10): `role="tablist"`/`role="tab"`, `aria-selected`, lienzo `role="img"`, `:focus-visible` 2px offset 2px, orden de tabulación, `prefers-reduced-motion`, áreas táctiles ≥40px en ≤620px.
-
----
+- Se colapsa por contenido, no por dispositivo.
+- En móvil el lienzo va antes que los paneles de análisis.
+- No se oculta funcionalidad esencial; solo metadatos decorativos.
 
 ## 5. Superficies y jerarquía
 
-Niveles, de atrás hacia adelante:
+De atrás hacia adelante:
 
-1. **Body:** `--bg` + gradiente radial tenue superior + puntos al 6%.
-2. **Scanlines globales:** overlay fijo no interactivo.
-3. **Panel:** `--bg-panel` + puntos 6% + borde `--line` + sombra dura + scanlines internas al 30%.
-4. **Cabecera de panel:** fondo blanco al 1.8%, borde inferior, kicker + título + metadato.
-5. **Inset:** `--bg-inset` o `#050505` + borde tenue, para fórmulas, celdas y estados vacíos.
-6. **Elemento activo:** inversión a blanco puro (`--white`) con texto negro sobre el disco; en canvas, el foco se expresa como disco blanco puro sobre el gris tramado del resto. Las superficies claras (`--paper`) se reservan a elementos activos puntuales; el foco de nodo usa blanco puro.
+1. **Body:** `--bg` + gradiente radial tenue + puntos 6%.
+2. **Scanlines globales:** overlay fijo, `pointer-events: none`.
+3. **Panel (`panel`):** `--bg-panel` + puntos 6% + borde `--line` + sombra dura + scanlines internas al 30%.
+4. **Cabecera de panel:** blanco al 1.8%, borde inferior, kicker + título + metadato.
+5. **Inset:** `--bg-inset` + borde tenue, para fórmulas, celdas y vacíos.
+6. **Activo:** inversión a `--white` con texto negro; en canvas, disco blanco puro sobre el gris tramado del resto.
 
 **Reglas**
-- Un panel debe leerse como una unidad: cabecera, cuerpo, borde y sombra consistentes.
-- El overlay de scanlines va por encima del contenido visual pero con `pointer-events: none`.
-- No usar elevación por blur. La elevación se expresa con borde + sombra desplazada.
+- Un panel se lee como unidad: cabecera, cuerpo, borde y sombra consistentes.
+- Elevación = borde + sombra desplazada; nunca blur.
 - Las superficies claras (`--paper`) son escasas y siempre indican estado o énfasis.
 
----
+## 6. Componentes
 
-## 6. Componentes: reglas de uso
+Las clases reutilizables viven en `src/styles/ui.ts` (`panel`, `panelHead`, `panelKicker`, `panelTitle`, `panelMeta`, `panelBody`, `btnBase`, `btnNormal`, `btnActive`, `btnGhost`, `btnPrimary`, `matrixCell`). Se componen; no se reescriben.
 
 ### 6.1 Panel
-
-- Cabecera obligatoria con **kicker numerado** (`01 / FAMILIAS`), título y metadato a la derecha (conteo, `AUTO`, dimensiones).
-- Cuerpo con padding `13px`.
-- Título en sentence case; kicker en mayúsculas mono.
-- El metadato de cabecera nunca es interactivo.
+- Cabecera con **kicker numerado** (`01 / FAMILIAS`), título y metadato no interactivo a la derecha.
+- Cuerpo con padding `13px`. Título en sentence case; kicker en mayúsculas mono.
 
 ### 6.2 Botón
-
-- Forma: rectángulo, borde 1px, fondo oscuro, texto mono 10px uppercase.
-- Hover: invierte a blanco con texto negro. Activo: se desplaza `1px` y gana sombra dura corta.
-- Deshabilitado: opacidad `0.35`, cursor `not-allowed`, `title` explicativo.
-- Variante fantasma: sin fondo, solo borde/texto; para acciones terciarias como "Limpiar".
-
-**Regla:** toda acción con icono debe conservar etiqueta textual. Si el espacio es crítico, el icono necesita `title` y `aria-label`.
+- Rectángulo, borde 1px, mono 10px uppercase.
+- Hover: invierte a blanco/negro. Activo: `translate(1px,1px)` + sombra dura corta.
+- Deshabilitado: opacidad `0.35`, `not-allowed`, `title` explicativo.
+- Variantes: `btnPrimary` (relleno `--paper`, una por contexto), `btnGhost` (terciaria).
+- Toda acción con icono conserva etiqueta; si no cabe, `title` + `aria-label`.
 
 ### 6.3 Toggle
-
-- Track de `30×16px`, thumb cuadrado de `10×10px`, sin radio.
-- Off: borde gris, thumb gris. On: track claro, thumb negro.
-- Etiqueta mono uppercase a la derecha.
-- El input real permanece accesible (no `display:none`), con foco visible sobre el track.
+- Track `30×16px`, thumb cuadrado `10×10px`, sin radio. Off: gris; On: track claro, thumb negro.
+- Input real accesible (no `display:none`), foco visible sobre el track.
 
 ### 6.4 Slider
-
-- Fila superior: etiqueta + valor numérico en caja con borde.
-- Riel de 4px con textura de puntos; thumb rectangular claro con sombra dura.
-- Debajo, rango mínimo/máximo en mono 8px.
-- El valor siempre visible; no depender del tooltip nativo.
+- Etiqueta + valor en caja; riel de 4px con puntos; thumb rectangular claro con sombra dura; rango min/max en mono 8px. El valor siempre visible.
 
 ### 6.5 Badge de estado
-
-- Dos columnas; variante `wide` ocupa toda la fila.
-- Estructura: etiqueta pequeña arriba + valor con icono `check` o `x`.
-- `ok` refuerza borde y texto; `no` baja el contraste pero no oculta el valor.
-- Nunca usar color para el estado.
+- Etiqueta pequeña + valor con icono `check`/`x`. `ok` refuerza borde y texto; `no` baja contraste sin ocultar.
 
 ### 6.6 Tabs
-
-- Contenedor segmentado con borde y fondo inset.
-- Pestaña activa: inversión total (fondo claro, texto negro).
-- `role="tablist"` / `role="tab"` + `aria-selected`.
+- Segmentado con borde y fondo inset; activa con inversión total; `role="tablist"`/`role="tab"` + `aria-selected`.
 
 ### 6.7 Estadísticas
-
-- Rejilla de 3 columnas; valor grande en mono, etiqueta pequeña arriba.
-- El número es el protagonista; la unidad va en la etiqueta, no pegada al número.
-- Los totales derivados (suma de grados) deben poder verificarse visualmente con su fórmula al lado.
+- Rejilla de 3 columnas; valor grande mono; unidad en la etiqueta; totales derivados con su fórmula al lado.
 
 ### 6.8 Chips y leyendas
-
-- Chips flotantes sobre el canvas: fondo negro translúcido, borde tenue, mono 9px, `backdrop-filter` sutil.
-- Chip activo: inversión total. Se usa para "ORIGEN" y "MOSTRANDO Ḡ".
-- Leyenda inferior: swatches de 10px + línea de muestra + estado de hover a la derecha.
-- La leyenda debe ser contextual: muestra solo lo relevante al modo, dirección y preset actual.
+- Chips sobre canvas: negro translúcido, borde tenue, mono 9px. Activo: inversión (`ORIGEN`, `MOSTRANDO Ḡ`).
+- Leyenda contextual: swatches 10px + línea de muestra + estado de hover.
 
 ### 6.9 Estados vacíos
-
-- Siempre explican **qué falta** y **cómo resolverlo**.
-- En paneles: borde discontinuo, fondo inset con puntos, icono tenue y mensaje mono centrado.
-- En canvas: mensaje central `SIN VÉRTICES` + instrucción (`ELIGE UNA FAMILIA O USA + VÉRTICE`).
-- No mostrar tablas vacías ni métricas inventadas; el vacío es un estado diseñado.
+- Explican **qué falta** y **cómo resolverlo**. Borde discontinuo, inset con puntos, icono tenue, mensaje mono.
+- Canvas: `SIN VÉRTICES` + instrucción. Nunca tablas vacías ni métricas inventadas.
 
 ### 6.10 Tabla / matriz
-
-- Cabeceras sticky; esquina superior izquierda sticky en ambos ejes.
-- Celdas cuadradas de `28×28px`, centradas, mono 10px.
-- Celda con valor: inversión clara. Valor fuerte/múltiple: inversión + borde interior.
-- Celda negativa: fondo oscuro + contorno claro.
-- Celda de bucle: fondo claro tramado.
-- Hover de celda: contorno blanco interior, sin cambiar el layout.
-- La tabla debe poder desplazarse en ambos ejes sin perder cabeceras.
+- Cabeceras y esquina sticky; celdas `28×28px` mono 10px.
+- Valor: inversión clara; múltiple: inversión + borde interior; negativa: oscuro + contorno claro; bucle: claro tramado.
+- Hover: contorno blanco interior sin mover el layout. Scroll en ambos ejes dentro del panel.
 
 ### 6.11 Tarjeta de definición
+- Kicker `DEFINICIÓN FORMAL`, título, glifo `§`; badge del preset, título matemático, descripción y fórmula tipo terminal como cierre. Sin acciones.
 
-- Kicker `DEFINICIÓN FORMAL`, título y glifo `§` en la cabecera.
-- Badge del preset, título matemático, descripción breve y bloque de fórmula tipo terminal.
-- La fórmula es el cierre visual de la tarjeta; no añadir acciones aquí.
+## 7. Interacción en el laboratorio
 
----
+### 7.1 Modos
+- `Mover`, `Vértice`, `Arista`, `Eliminar`; uno activo (inversión + `aria-pressed`).
+- Cursor por modo: `grab`, `grabbing`, `crosshair`, `not-allowed`. Pista contextual en chip sobre el canvas.
 
-## 7. Interacción y comportamiento
-
-### 7.1 Modos de herramienta
-
-- Modos: `Mover`, `Vértice`, `Arista`, `Eliminar`.
-- Solo un modo activo a la vez; se refleja con inversión y `aria-pressed`.
-- El cursor comunica el modo: `grab`, `grabbing`, `crosshair`, `not-allowed`.
-- En vista de complemento, las herramientas estructurales se deshabilitan y se explica por qué.
-- El modo activo muestra una pista contextual en un chip sobre el canvas.
-
-### 7.2 Manipulación directa en canvas
-
-- **Mover:** arrastrar un vértice; el arrastre se limita a los márgenes útiles del canvas.
-- **Añadir vértice:** clic en zona vacía. Clic sobre un vértice existente no crea nada.
-- **Añadir arista:** dos clics (origen → destino). El origen se marca con anillo discontinuo + chip `ORIGEN`. Repetir el mismo vértice crea un bucle. Clic en vacío cancela el origen.
-- **Eliminar:** clic sobre vértice o arista; el hover previsualiza el objetivo.
-- Las aristas múltiples se curvan para no superponerse; los bucles se dibujan como anillos separados.
-- Las aristas se dibujan desde el borde del vértice de origen hasta el borde del destino; en digrafos la flecha se dibuja en el borde de llegada, nunca dentro del trazo.
-- El hitbox debe ser mayor que el elemento visual (vértice visible ~20px, hitbox ~26px; arista tolerancia ~9px).
+### 7.2 Manipulación directa
+- **Mover:** arrastre limitado a márgenes útiles.
+- **Vértice:** clic en vacío; sobre un vértice no crea nada.
+- **Arista:** origen → destino; origen con anillo discontinuo + chip `ORIGEN`; mismo vértice = bucle; clic en vacío cancela.
+- **Eliminar:** clic sobre vértice o arista con previsualización en hover.
+- Aristas múltiples curvadas; bucles como anillos escalonados; aristas de borde a borde; flecha en el borde de llegada.
+- Hitbox mayor que el elemento (vértice ~20px visible / ~26px hitbox; arista ~9px de tolerancia).
 
 ### 7.3 Hover e inspección
-
-- Hover sobre vértice: halo tramado, inversión del vértice, resaltado de aristas incidentes y atenuación del resto.
-- Los vecinos reciben un halo más tenue.
-- El estado de hover se escribe en la leyenda: etiqueta + `deg` o `in/out` según dirección.
-- El hover no debe desplazar ni redimensionar el layout.
+- Vértice: halo tramado, inversión, aristas incidentes resaltadas, resto atenuado; vecinos con halo tenue.
+- El hover se escribe en la leyenda (`deg` o `in/out`) y no mueve el layout.
 
 ### 7.4 Bloqueo por contexto
-
-- En vista de complemento Ḡ: edición deshabilitada, chip de estado visible, herramienta estructural bloqueada y acción para volver a G.
-- Cualquier restricción debe tener una salida visible ("Volver a G"), no solo un estado bloqueado.
+- En Ḡ: edición deshabilitada, chip visible y salida explícita (`Volver a G`).
 
 ### 7.5 Feedback
+- Toda acción cambia de inmediato canvas, métricas o matrices.
+- Destructivas sin modal si son reversibles; si no, se confirman.
+- Footer: `nV / mE`, modo, dirección y vista Ḡ.
 
-- Toda acción debe producir un cambio inmediato en canvas, métricas o matrices.
-- Las acciones destructivas (Limpiar, Eliminar) no requieren modal si son reversibles por preset/deshacer; si no lo son, deben confirmarse.
-- El footer resume el estado global: `nV / mE`, modo, dirección y vista Ḡ.
-
----
-
-## 8. Semántica visual de los datos
-
-La codificación debe ser consistente en todos los canvas y miniaturas:
+## 8. Semántica visual de los datos (canvas del laboratorio)
 
 | Concepto | Codificación | Regla |
 |---|---|---|
-| Vértice base | Disco tramado con sombreado Bayer en blanco sobre negro (esfera, luz direccional); etiqueta mono fuera del disco, tamaño constante | Forma y tamaño estables |
-| Vértice raíz / activo | Disco blanco puro (`--white`); el resto de vértices en gris tramado | Punto focal único |
-| Vértice hover / origen | Disco blanco puro, radio +2px, halo tramado | El halo no tapa etiquetas |
-| Vecino en hover | Halo tramado tenue | No invertir el vecino |
-| Grado impar (no dirigido) | Anillo sólido a `radius + 5` sobre la esfera | Solo si `deg > 0` |
-| Partición V₂ | Anillo exterior discontinuo `[2,4]` a `radius + 5` | Debe distinguirse de hover |
-| Arista normal | Línea gris claro (blanco al 74% ≈ `#bdbdbd`) de 1.5px | — |
+| Vértice base | Disco con sombreado Bayer blanco sobre negro; etiqueta mono fuera del disco | Forma y tamaño estables |
+| Vértice raíz / activo | Disco `--white`; resto en gris tramado | Punto focal único |
+| Vértice hover / origen | Disco blanco, radio +2px, halo tramado | El halo no tapa etiquetas |
+| Vecino en hover | Halo tramado tenue | No invertir |
+| Grado impar (no dirigido) | Anillo sólido a `radius + 5` | Solo si `deg > 0` |
+| Partición V₂ | Anillo discontinuo `[2,4]` a `radius + 5` | Distinto de hover |
+| Arista normal | Blanco 74% (≈`#bdbdbd`), 1.5px | — |
 | Arista resaltada | Blanca 2.4px | Hover o incidencia |
 | Arista atenuada | Opacidad 0.24 | Contexto de hover |
-| Atenuación por profundidad | Arista más tenue (alpha) y fina (width) cuanto más lejos del origen del recorrido | Recorrido BFS |
-| Pulso de recorrido | Punto blanco que recorre las aristas en orden BFS | Continuo, sin UI nueva, off con `prefers-reduced-motion` |
-| Complemento | Línea discontinua `[5,5]` | Nunca sólida |
-| Guía de nueva arista | Línea discontinua blanca + punto en cursor | Solo en modo arista |
+| Atenuación por profundidad | Más tenue y fina cuanto más lejos del origen BFS | — |
+| Pulso de recorrido | Punto blanco que recorre aristas en orden BFS | Off con reduced-motion |
+| Complemento | Discontinua `[5,5]` | Nunca sólida |
+| Guía de nueva arista | Discontinua blanca + punto en cursor | Solo en modo arista |
 | Digrafo | Punta de flecha en destino | También en bucles |
-| Bucle | Anillo sobre el vértice, radios escalonados | No superponer bucles |
-| Grado visible | Badge inferior con `deg n` o `−in +out` | Cambia arriba si no cabe |
+| Grado visible | Badge `deg n` o `−in +out` | Cambia arriba si no cabe |
 
 **Reglas**
-- La forma nunca cambia por estado; solo relleno, borde, halo y tamaño mínimo.
-- El tramado no debe usarse para dos significados simultáneos en el mismo elemento. Si un vértice es impar y V₂, prioriza V₂ y comunica lo impar por el badge de grado.
-- El texto de las etiquetas debe mantener contraste WCAG AA sobre su relleno. Si el patrón reduce contraste, añade núcleo sólido.
-- Las flechas se dibujan fuera del vértice, no dentro de la etiqueta.
+- La forma nunca cambia por estado; solo relleno, borde, halo y tamaño.
+- Un elemento no lleva dos significados de tramado: si es impar y V₂, prioriza V₂ y comunica lo impar en el badge.
+- Etiquetas con contraste AA sobre su relleno; si el patrón lo reduce, núcleo sólido.
 
----
+> Esta tabla **no** aplica al espécimen del hero, que es decorativo y no codifica datos (§III.6).
 
-## 9. Copywriting y microcopy
+## 9. Microcopy
 
-- Idioma: **español**. Tono técnico, directo, sin humor ni signos de exclamación.
-- Títulos de panel: sentence case (`Estructura en vivo`).
-- Etiquetas de control, kickers y metadatos: MAYÚSCULAS mono.
-- Verbos en infinitivo para acciones (`Mover`, `Limpiar`, `Volver a G`).
-- Instrucciones en segunda persona, una sola frase (`Haz clic en una zona vacía para crear un vértice.`).
-- Notación matemática consistente: `|V|`, `|E|`, `deg(v)`, `Σ deg(v)`, `Kₙ`, `Kₘ,ₙ`, `Ḡ`, `V₁`, `V₂`.
-- Estados: `Sí` / `No`, `Vacío`, `Sin aristas`, `N/A · digrafo`. No usar "OK" salvo en metadatos de sistema.
-- Los mensajes de deshabilitado explican la causa y la solución, no solo "No disponible".
+- Títulos de panel en sentence case (`Estructura en vivo`); etiquetas, kickers y metadatos en MAYÚSCULAS mono.
+- Infinitivo para acciones (`Mover`, `Limpiar`, `Volver a G`); instrucciones en segunda persona, una frase.
+- Notación: `|V|`, `|E|`, `deg(v)`, `Σ deg(v)`, `Kₙ`, `Kₘ,ₙ`, `Ḡ`, `V₁`, `V₂`.
+- Estados: `Sí` / `No`, `Vacío`, `Sin aristas`, `N/A · digrafo`. "OK" solo en metadatos de sistema.
+- Deshabilitados explican causa y solución. Si un texto no cabe, primero se acorta; nunca <8px ni información esencial solo en tooltip.
 
-**Regla:** si un texto no cabe en una línea, primero acorta; no reduzcas por debajo de 8px ni escondas información esencial en un tooltip.
+## 10. Accesibilidad (sistema base)
 
----
+- `:focus-visible`: contorno blanco 2px, offset 2px (global en `base.css`).
+- Controles nativos (`button`, `input[type=checkbox|range]`).
+- ARIA: `aria-pressed` en modos y presets, `aria-selected` en tabs, `role="toolbar"`, `role="tablist"`.
+- Canvas del laboratorio: `role="img"` + `aria-label`; equivalente textual en métricas, matrices y leyenda.
+- No transmitir información solo por textura: acompañar con texto o icono.
+- Áreas táctiles: ~26px de radio en canvas; ≥40px en controles a ≤620px.
+- Tabulación: header → contexto → herramientas → canvas → análisis → matrices.
 
-## 10. Accesibilidad
+## 11. Movimiento (sistema base)
 
-- Contraste mínimo AA para texto; el texto pequeño mono necesita fondo suficientemente oscuro o claro.
-- `:focus-visible` siempre visible: contorno blanco de 2px con offset 2px.
-- Controles nativos cuando sea posible: `button`, `input[type=checkbox]`, `input[type=range]`.
-- Estados ARIA: `aria-pressed` en modos y presets, `aria-selected` en tabs, `role="toolbar"`, `role="tablist"`.
-- Iconos decorativos con `aria-hidden="true"`; iconos con significado acompañados de texto o `aria-label`.
-- El canvas es `role="img"` con `aria-label` que describe su función; la interacción debe tener equivalente textual en paneles (métricas, matrices, leyenda).
-- No transmitir información **solo** por color; ya se cumple por diseño, pero también aplica a texturas: acompaña con texto o icono.
-- Áreas táctiles: mínimo ~26px de radio efectivo en canvas; controles con padding suficiente.
-- Respetar `prefers-reduced-motion`: animaciones y transiciones a `0.01ms`, sin eliminar cambios de estado.
-- El orden de tabulación debe seguir el orden visual: header → contexto → herramientas → canvas → análisis → matrices.
-
----
-
-## 11. Movimiento
-
-- Transiciones cortas: `0.12–0.14s ease` para color, borde, fondo y transform.
-- El único movimiento continuo general es el cursor parpadeante de la fórmula (`steps(2, start)`, 1.1s).
-- El press de botones se expresa con `translate(1px, 1px)`, no con escala.
-- No usar animaciones de entrada, parallax, rebotes ni loaders decorativos.
-- Todo movimiento debe ser interrumpible y no bloquear la interacción.
-- **Excepción: movimiento de espécimen.** El panel de muestra del hero puede animar una transformación entre estructuras (grafo → lista → árbol) con estas condiciones: solo dentro del espécimen; duración de transición ≤1.2s; pausable con control visible; ciclo detenido al ocultar la pestaña; sin él con `prefers-reduced-motion`; y sin re-render continuo cuando no hay transición. El recorrido decorativo se implementa con animación declarativa del SVG y se pausa con el ciclo.
-- **Excepción: pulso de recorrido.** El lienzo puede animar un pulso que recorre las aristas en orden BFS desde el origen. Condiciones: movimiento dentro del canvas; interrumpe y no bloquea la interacción; sin movimiento con `prefers-reduced-motion`; sin re-render continuo (la animación es interna del canvas). El pulso no añade UI.
-
----
+- Transiciones `0.12–0.14s ease` en color, borde, fondo y transform.
+- Único movimiento continuo general: cursor de fórmula (`steps(2, start)`, 1.1s).
+- Press con `translate(1px,1px)`, nunca escala.
+- Prohibido: animaciones de entrada, parallax, rebotes, loaders decorativos.
+- **Excepción — pulso de recorrido:** el lienzo puede animar un pulso BFS dentro del canvas, sin UI nueva, sin bloquear la interacción y sin movimiento con `prefers-reduced-motion`.
+- Con `prefers-reduced-motion`, `base.css` reduce animaciones y transiciones a `0.01ms` sin eliminar cambios de estado.
 
 ## 12. Iconografía
 
-- Estilo lineal, trazo `1.8`, esquinas redondeadas, viewBox `24×24`.
-- Tamaños: 11–12px en badges/leyenda, 15px en botones, 26px en estados vacíos.
-- Color: `currentColor`. Nunca iconos multicolor ni rellenos.
-- Un icono debe ser reconocible a 12px; si no, se acompaña siempre de texto.
-- No mezclar sets de iconos. Si falta un glifo, se dibuja con el mismo trazo y grid.
-
----
+- Lineal, trazo `1.8`, viewBox `24×24`, `currentColor`, sin rellenos ni multicolor.
+- 11–12px en badges/leyenda, 14–15px en botones, 26px en vacíos.
+- Un solo set; si falta un glifo, se dibuja con el mismo trazo y grid.
 
 ## 13. Scroll y densidad
 
-- Scrollbars finas de 8px, pista casi negra, thumb gris con borde negro.
-- Las tablas y listas largas scrollean dentro de su panel; nunca hacen scrollear la página completa.
-- Altura máxima de matrices: ~320px en escritorio, ~360px en el layout de 2 columnas.
-- El canvas no scrollea: se adapta al contenedor y redistribuye los nodos al redimensionar.
+- Scrollbars de 8px, pista casi negra, thumb gris.
+- Tablas y listas scrollean dentro de su panel; matrices ~320px de alto máximo (~360px en 2 columnas).
+- El canvas no scrollea: se adapta y redistribuye nodos al redimensionar.
 
 ---
 
-## 14. Antipatrones (prohibido)
+# Parte III — Hero de portada
 
-- Colores de acento, gradientes llamativos o sombras difusas.
-- Cards con radios grandes, glassmorphism o bordes "suaves".
-- Iconos sin etiqueta en acciones principales.
-- Texto gris claro sobre fondo claro o texto blanco puro para párrafos.
-- Mezclar tipografía display en datos numéricos.
-- Ocultar errores o estados vacíos detrás de un panel en blanco.
-- Deshabilitar un control sin explicar cómo habilitarlo.
-- Usar textura de tramado como decoración de texto.
-- Añadir animaciones de entrada o transiciones largas.
-- Duplicar la misma información en tres sitios sin jerarquía (elegir: canvas, panel, footer).
-- Cambiar la forma de un elemento para indicar estado; usar relleno/borde.
+Lenguaje propio, aprobado en `DESIGNHERO.md`, que **sustituye** las reglas en conflicto de la Parte II solo dentro del hero (tabla en §III.10).
 
----
+## III.1 Intención
 
-## 15. Checklist para nuevas implementaciones
+- El hero es una **portada**, no un panel de instrumento: comunica identidad (`DS/LAB`), propuesta (ver la estructura antes de escribir código) y una sola acción (entrar al laboratorio).
+- El espécimen (grafo → lista → árbol) es **atmósfera**, no contenido: tenue, difuso, sin etiquetas, siempre por detrás del texto.
+- **Pantalla limpia:** sin paneles de cristal, capas esmeriladas, bordes gruesos ni sombras. Se probó y se descartó.
 
-Antes de dar por terminada una pantalla o componente:
+## III.2 Composición y capas
 
-- [ ] ¿Usa solo tokens de la rampa monocroma?
-- [ ] ¿La jerarquía se entiende sin color?
-- [ ] ¿Los datos están en mono y la prosa en display?
-- [ ] ¿Hay una sola acción primaria visible por contexto?
-- [ ] ¿Los estados activo/hover/foco/deshabilitado están definidos y son distinguibles?
-- [ ] ¿Los controles deshabilitados explican cómo habilitarse?
-- [ ] ¿El estado vacío explica qué falta y cómo resolverlo?
-- [ ] ¿La textura no compite con la legibilidad?
-- [ ] ¿Los bordes son de 1px y las sombras duras?
-- [ ] ¿Los radios no superan 3px en contenedores?
-- [ ] ¿El layout colapsa por contenido y mantiene el canvas útil?
-- [ ] ¿Funciona con teclado y con `prefers-reduced-motion`?
-- [ ] ¿La semántica visual de vértices/aristas es consistente con la tabla de la sección 8?
-- [ ] ¿El copy es breve, técnico y en español?
-- [ ] ¿El footer o la leyenda reflejan el estado global?
+- Sección a pantalla completa: `h-[100svh]`, `min-h: 720px` (640px en <768px), `overflow: hidden`, fondo `--hero-bg`.
+- Capas (z), de atrás hacia adelante:
 
----
+| z | Capa | Interacción |
+|---|---|---|
+| 0 | Espécimen (canvas o SVG de respaldo), opacidad de reposo `0.82` | `pointer-events: none`; el puntero se escucha en el `<section>` |
+| 2 | Degradado inferior `transparent → #050505` (22vh) | ninguna |
+| 5 | Bloques informativos e indicador de fase | texto seleccionable |
+| 10 | Título `DS/LAB` | — |
+| 20 | Nav + CTA | — |
+| 30 | Cortina negra de entrada (se elimina al terminar) | ninguna |
 
-## 16. Cómo reutilizar este documento
+- Distribución: nav arriba; título centrado a ~19% de la altura; bloques anclados abajo (izquierda/derecha) sobre una retícula `minmax(0,420px) · 1fr · minmax(0,336px)`; indicador de fase centrado abajo.
+- Márgenes laterales fluidos `clamp(20px, 4.4vw, 64px)`, compartidos por nav y bloques.
+- El espécimen evita las zonas de texto (bloques e indicador): la escena se centra a ~44% de la altura y se limita en el renderer.
 
-1. **Empieza por los tokens**, no por los componentes. Define la rampa, las texturas, la geometría y las dos familias tipográficas.
-2. **Define superficies y jerarquía** antes de maquetar: body → panel → cabecera → inset → activo.
-3. **Elige el modo de codificación** de los datos (forma, inversión, patrón, línea) y respétalo en todas las vistas.
-4. **Diseña primero el estado vacío y el estado deshabilitado**; son los que más suelen romper la coherencia.
-5. **Escribe el microcopy** junto al componente, no después.
-6. **Valida con el checklist** de la sección 15 antes de añadir cualquier excepción.
-7. Si una nueva necesidad no encaja, **extiende la rampa o la semántica**, nunca introduzcas color, blur o radios nuevos de forma aislada.
+## III.3 Tokens del hero
 
-> La estructura de archivos, el framework y los nombres de clases son libres. Lo que no es libre es el **lenguaje visual**: monocromo, 1-bit, duro, medible y coherente.
+Definidos en `tokens.css` con prefijo `--hero-*` y alias Tailwind (`text-hero-text`, `text-hero-secondary`, `text-hero-tertiary`, `text-hero-muted`, `text-hero-faint`, `text-hero-accent`, `hero-edge`, `font-display-hero`).
 
----
+| Token | Valor | Uso |
+|---|---|---|
+| `--hero-bg` | radial `#1a1a17 → #0a0a0a (55%) → #050505` en 60% 40% | fondo del hero |
+| `--hero-text` | `#f2f2f2` | titulares, enlaces activos |
+| `--hero-text-secondary` | `#bdbdb5` | enlaces del nav, párrafo izquierdo |
+| `--hero-text-tertiary` | `#a9a9a2` | párrafo del bloque derecho |
+| `--hero-text-muted` | `#9a9a93` | barra del logo, enlace secundario |
+| `--hero-text-faint` | `#8a8a84` | métrica de fase |
+| `--hero-accent` | `#e6e34f` | etiquetas mono, flechas, barra de progreso, fallback del título |
+| `--hero-title-gradient` | `#e6e34f → #6fae34 (55%) → #2f7d2a` | capa sólida del título |
+| `--hero-title-dither-gradient` | `#a9d142 → #2f7d2a` | capa tramada del título |
+| `--hero-edge` | `#cfd8b0` | aristas del espécimen |
+| `--hero-cta-bg` / `-hover` | `rgba(255,255,255,.07)` / `.12` | CTA |
+| `--hero-block-bg` | `rgba(255,255,255,.035)` | bloque derecho |
+| `--hero-dither-checker` | `conic-gradient` tablero 4px | máscara de tramado (`.hero-dither`) |
 
-## 17. Excepción: hero de la home (rediseño DS/LAB)
+**Reglas**
+- El acento amarillo es **el único** color fuera de la rampa, y el degradado amarillo→verde vive **solo** en el título. Nada más introduce color.
+- El acento marca identidad y orientación (etiquetas, flechas, progreso), nunca estado válido/inválido.
+- Los grises cálidos del hero (`#bdbdb5`…) son exclusivos del hero; fuera de él se usa la rampa base.
+- Ampliar el acento o las manchas solo a través de estos tokens. Los grises inline que aún quedan en componentes (`#6b6b66`, `#4a4a45`, `#9a9a93`) deben migrarse a tokens.
 
-El hero de la pantalla de inicio se rige por un lenguaje propio aprobado en
-`DESIGNHERO.md`. Esta sección **sustituye** las reglas en conflicto solo dentro
-del hero; el resto de la home, los laboratorios y los componentes compartidos
-siguen siendo monocromos, 1-bit y duros.
+## III.4 Tipografía del hero
 
-### 17.1 Reglas que el hero deja en suspenso
+| Rol | Familia | Tamaño | Detalle |
+|---|---|---|---|
+| Título `DS/LAB` (`h1`) | Anton 400 | `clamp(84px, 23.6vw, 380px)` | `letter-spacing: 2px`, `line-height: .9`, estirado `scaleY(1.35)` desde arriba |
+| Logo del nav | Anton | 28px | barra `/` en `--hero-text-muted` |
+| Titular de bloque | Anton | `clamp(22px, 2.1vw, 30px)` | uppercase, `line-height: 1.04` |
+| Etiqueta de bloque | JetBrains Mono 500 | 11px | uppercase, `0.16em`, `--hero-accent` |
+| Párrafo | Space Grotesk (body) | 13–14px | `line-height: 1.6`, `max-width: 44ch`, `text-wrap: pretty` |
+| Nav / CTA | Space Grotesk | 14px / 13px (500) | sentence case |
+| Indicador de fase | JetBrains Mono 700 | 12px | uppercase, `0.16em` |
+| Métrica de fase | JetBrains Mono | 11px | `0.08em`, `tabular-nums` |
 
-| Regla general | En el hero |
+**Reglas**
+- Anton solo para marca y titulares del hero; nunca en datos ni en párrafos.
+- El título gigante es la única jerarquía por tamaño permitida en el proyecto.
+- Párrafos en sentence case; las mayúsculas quedan para Anton y etiquetas mono.
+
+## III.5 Título `DS/LAB`
+
+- Un solo `h1` accesible con dos capas visuales:
+  1. **Sólida** (`.hero-title__solid`): `--hero-title-gradient` con un oscurecimiento hacia abajo (hasta `rgba(5,5,5,.82)`), opaca para tapar el espécimen.
+  2. **Tramada** (`.hero-title__dither`, `aria-hidden`): `--hero-title-dither-gradient` al 75%, enmascarada con el tablero 4px y desvanecida hacia abajo.
+- `background-clip: text` con prefijo `-webkit-`; sin soporte → color plano `--hero-accent`.
+- El tramado vive en el título, no en los nodos.
+
+## III.6 Espécimen de fondo
+
+Motor: `SpecimenRenderer` (`lib/specimenRenderer.ts`, Canvas 2D, sin WebGL ni librerías 3D), consumido por `SpecimenPanel.tsx`.
+
+**Estructura**
+- Seis nodos (`NODE_IDS` A–F) que mutan en ciclo: grafo (`n=6 · e=7`) → lista enlazada (`n=6 · e=5`) → árbol binario (`n=6 · h=3`), en 3D con perspectiva.
+- Ciclo: transición `1500ms` (`easeInOutCubic`) + reposo `3800ms`, con stagger de nodos y aristas.
+
+**Nodos: manchas de luz**
+- Sprite pre-renderizado de **tres lóbulos radiales desfasados** (perfil irregular, no esfera), gris casi neutro `rgb(242,242,238)`, alpha pico ~.42/.26/.18 que cae a 0 antes del borde.
+- Blur por remuestreo a baja resolución (sprites de 128px y 56px), generado **una vez**, nunca por frame.
+- Profundidad por tamaño, opacidad y niebla (más lejos = más pequeño, tenue y difuso).
+- **Prohibido en nodos:** silueta, borde, brillo especular, sombra, tramado, etiqueta. No se identifican individualmente ni contrastan con el título.
+
+**Aristas**
+- Punteadas `[1, 6]`, `lineCap: round`, color `--hero-edge`, opacidad por profundidad; se pintan antes de las manchas.
+- Morph: persistentes fijas, nuevas se dibujan, retiradas se retraen; el dash se ancla a la longitud dibujada para no "nadar".
+
+**Interacción**
+- El puntero se escucha sobre el hero completo; el canvas tiene `pointer-events: none`.
+- Inclinación máx. ±13°, suavizado `0.08`, parallax por capa 7px·persp, idle lento.
+- Puntero grueso (táctil): presupuesto de píxeles reducido. (Pendiente según `DESIGNHERO.md` T9: desactivar la inclinación por puntero en táctil y dejar solo el movimiento idle.)
+
+**Rendimiento**
+- DPR tope 2 y presupuesto de píxeles (`1.6 MP`, `0.7 MP` en puntero grueso).
+- Pausa con `document.hidden` y fuera de viewport; sprites y patrones cacheados.
+
+## III.7 Nav, CTA y bloques
+
+**Nav** (`HomeNav`)
+- Overlay absoluto de 64px, sin fondo ni borde. Logo a la izquierda, enlaces centrados (`Laboratorios`, `Método`, `GitHub`), CTA a la derecha.
+- Enlaces: 14px `--hero-text-secondary`, hover a `--hero-text`. En <768px se ocultan; el CTA permanece.
+
+**CTA** (acción primaria única del hero)
+- `<a href="#/grafos">` real: `Entrar al laboratorio` + flecha 16px en `--hero-accent`.
+- Píldora: alto 40px, padding `0 18px`, radio 999px, `--hero-cta-bg`, **sin borde, sombra ni blur**. Hover: `--hero-cta-bg-hover` y la flecha avanza 2px.
+- Foco: `outline` 2px offset 2px en `--hero-text`.
+
+**Bloque izquierdo — «Ayuda para LeetCode»**: etiqueta mono acento, titular Anton, párrafo. Sin contenedor.
+
+**Bloque derecho — «Por qué importa»**: `<aside>` con `--hero-block-bg`, radio 16px, padding `20px 22px`, **sin borde, sombra ni `backdrop-filter`**; enlace `Explorar estructuras →` en `--hero-text-muted`. Oculto en <768px.
+
+**Copy**: todo en `src/data/heroContent.ts` (`HERO_NAV_LINKS`, `HERO_CTA`, `HERO_BRAND`, `LEETCODE_BLOCK`, `WHY_BLOCK`). Los textos de los bloques son provisionales.
+
+## III.8 Indicador de fase
+
+- Centrado abajo (`bottom: clamp(18px, 4.2vh, 42px)`): `GRAFO · LISTA · ÁRBOL`, activa en `--hero-text`, inactivas atenuadas.
+- Barra de `200×2px` con relleno `--hero-accent` que avanza durante el reposo (`scaleX`, escrita directamente desde `onProgress`, sin re-render de React).
+- Métrica de fase (`PHASE_METRIC`) debajo.
+- Es la **única fuente accesible** del espécimen: `role="status"` + `aria-live="polite"` con texto `sr-only` (`PHASE_LABEL`, `PHASE_DESCRIPTION`, métrica). El canvas es `aria-hidden`.
+- No interactivo (las fases no son clicables).
+
+## III.9 Movimiento del hero
+
+**Secuencia de entrada** (GSAP + `@gsap/react`, una vez al montar):
+1. Cortina negra que se funde (0.9s).
+2. Espécimen aparece a su opacidad de reposo con leve escala `1.04 → 1` (1.4s).
+3. Título se revela con `clip-path` y desplazamiento (1.1s, `expo.out`).
+4. Nav desciende; bloques e indicador suben con stagger de 0.12s.
+5. Se retiran la cortina y las propiedades temporales (`clearProps`).
+
+**Reglas**
+- Los estados iniciales se aplican antes del primer paint (sin parpadeo).
+- La entrada no bloquea la interacción ni se repite al volver a la home dentro de la misma montura.
+- Hover de enlaces y CTA: `150ms ease-in-out`.
+- **`prefers-reduced-motion`:** sin secuencia de entrada (la cortina se oculta de inmediato), el renderer dibuja un frame estático sin rAF continuo.
+- **Fallo del canvas** (`start()` falla o lanza): se muestra `StaticSpecimen`, SVG con las mismas manchas (gradientes radiales + `feGaussianBlur`) y aristas punteadas.
+
+## III.10 Reglas de la Parte II que el hero deja en suspenso
+
+| Regla del sistema base | En el hero |
 |---|---|
-| Solo rampa negro → gris → blanco (§1.1, §2.1, §14) | Se admite **un** acento amarillo (`#e6e34f`) y el degradado del título `#e6e34f → #6fae34 → #2f7d2a`. Nada más introduce color. |
-| Prohibido glassmorphism y blur decorativo (§2.3, §14) | Los **nodos del espécimen** son **manchas de luz difusas** (tres lóbulos desfasados, gris bajo congruente con el fondo, sin silueta, borde, brillo ni tramado, sin etiqueta, blur considerable); son parte del fondo, no protagonistas. **No** hay paneles de cristal ni `backdrop-filter` sobre el fondo. |
-| Sin gradientes llamativos ni sombras difusas (§14) | Fondo radial del hero, degradado del título y manchas difusas de los nodos. El CTA y los bloques de texto no llevan borde, sombra ni blur. |
-| Radios ≤ 3px en contenedores (§2.3) | CTA en píldora (999px) y tarjeta informativa derecha con radio 16px. |
-| Una tercera familia tipográfica prohibida (§3.1) | Se añade **Anton** para el título gigante y los titulares del hero. Inter/Space Grotesk y JetBrains Mono siguen para el resto. |
-| Texto de lectura ≥ 10px y sin jerarquía por tamaño excesivo (§1.2, §3.2) | El título `DS/LAB` es deliberadamente gigante (`clamp(120px, 23.6vw, 380px)`) y el dithering se usa como textura del propio título. |
+| Solo rampa monocroma (§1.1, §2.1) | Un acento `#e6e34f`, degradado amarillo→verde en el título y grises cálidos `--hero-text-*` |
+| Sin blur ni gradientes llamativos (§2.3) | Fondo radial, degradado del título y manchas difusas en los nodos |
+| Radios ≤3px (§2.3) | CTA en píldora (999px) y bloque derecho con 16px |
+| Bordes 1px + sombra dura en contenedores (§2.3, §5) | CTA y bloques sin borde ni sombra |
+| Dos familias tipográficas (§3.1) | Se añade Anton para marca y titulares |
+| Sin jerarquía por tamaño excesivo (§1.2) | Título gigante `clamp(84px, 23.6vw, 380px)` |
+| Sin animaciones de entrada ni parallax (§11) | Secuencia de entrada GSAP, ciclo del espécimen y parallax por puntero |
+| Paneles con kicker numerado (§6.1) | El hero no usa paneles ni kickers `NN /` |
+| Semántica de vértices (§8) | El espécimen no codifica datos: sin etiquetas, grados ni estados |
 
-### 17.2 Reglas que el hero conserva
+## III.11 Accesibilidad y responsive del hero
 
-- Fondo oscuro y texto claro; el texto siempre domina sobre el espécimen.
-- Dithering ordenado (tablero 4px en el título; sin tramado en los nodos).
-- Movimiento interrumpible y desactivado con `prefers-reduced-motion`
-  (fallback SVG estático `StaticSpecimen`).
-- Un solo `h1` accesible; la copia dithered es `aria-hidden`.
-- Foco visible en todos los controles y áreas táctiles ≥ 44px en móvil.
-- El canvas es decorativo y su información equivalente vive en el indicador
-  de fase (`role="status"`, `aria-live="polite"`).
-- Copy en español, técnico y directo, centralizado en `src/data/heroContent.ts`.
+- Un solo `h1` (`#hero-title`, referenciado por `aria-labelledby` de la sección); copia tramada `aria-hidden`.
+- Tabulación: logo → enlaces → CTA → enlace del bloque derecho. Foco visible en todos.
+- Contraste ≥4.5:1 para texto sobre las zonas más claras del espécimen; ≥3:1 para el título.
+- CTA con alto efectivo ≥44px en táctil.
 
-### 17.3 Tokens del hero
+| Ancho | Comportamiento |
+|---|---|
+| `≥ 1200px` | Retícula de tres columnas en la franja inferior (bloque · vacío · aside) |
+| `768–1199px` | Dos columnas (bloque · aside) |
+| `< 768px` | Una columna; enlaces del nav y bloque derecho ocultos; `min-h: 640px` |
+| `≤ 620px` | CTA compacto (padding 14px, 12px) |
 
-Definidos en `src/styles/tokens.css` con prefijo `--hero-*` y expuestos a
-Tailwind en `src/styles/tailwind.css` (`hero-text`, `hero-secondary`,
-`hero-accent`, `hero-edge`, `font-display-hero`). Cualquier ampliación futura
-del acento o de las manchas debe hacerse a través de esos tokens, nunca con
-valores sueltos en los componentes.
+Sin scroll horizontal a ningún ancho; el título nunca excede `96vw`.
+
+---
+
+# Parte IV — Resto de la home
+
+## IV.1 Continuidad con el hero
+
+- La home es un único registro: bajo el hero continúa el lenguaje de la Parte III (fondo `#050505`, Anton, acento, grises cálidos, superficies suaves). El degradado inferior del hero funde con el fondo sin corte ni borde.
+- Lo que **no** cruza: el degradado amarillo→verde (solo en el título), las manchas difusas y la secuencia de entrada GSAP.
+- Body sin puntos ni scanlines (`body:has(.home)`).
+
+## IV.2 Secciones inferiores
+
+`pages/Home.tsx` monta, bajo el hero: `BentoGrid` (`LabSelector`, `MethodPanel`, `RoadmapPanel`) y `HomeFooter`. El copy vive en `src/data/homeContent.ts` (los módulos, en `labs.ts`).
+
+```
+01 / LABORATORIOS      filas (7fr) | ficha del módulo (5fr)
+02 / MÉTODO            tres pasos en columnas
+03 / HOJA DE RUTA      cuatro tarjetas
+FOOTER de estado
+```
+
+Reglas:
+- Secciones apiladas sin contenedor, separadas por `clamp(96px, 14vh, 160px)`; contenedor `1640px` con los márgenes del hero `clamp(20px, 4.4vw, 64px)`.
+- Cabecera `HomeSectionHeader`: etiqueta mono 11px en acento (`01 / Laboratorios`…), titular Anton uppercase `clamp(34px, 4.4vw, 64px)`; a la derecha, en la columna de 336px del aside del hero, entradilla (`lede`) en `--hero-text-tertiary` y metadato mono en `--hero-text-faint`.
+- Superficies: `heroCard` (`--hero-block-bg`, radio 16px, **sin borde, sombra ni blur**), como el bloque «Por qué importa». Hover `--hero-block-bg-hover`, seleccionado `--hero-block-bg-active`. Separadores internos 1px `--hero-line`.
+- Clases compartidas en `styles/ui.ts`: `heroCard`, `heroLabel`, `heroHeadline`, `heroBody`, `heroFocus`.
+- Estado (`StatusPill`): píldora; `ACTIVO` invertido (`--hero-text` sobre `#050505`, punto sólido), `EN DISEÑO` atenuado (`--hero-cta-bg`, punto en contorno). Nunca en acento: el acento orienta, no indica estado.
+- Selector de laboratorio: **solo selección visual**, ningún módulo navega desde la home (el acceso es el CTA del hero). Filas con `aria-pressed`; seleccionada con superficie más clara, índice y flecha en acento; ↑/↓ selecciona y mueve el foco.
+- Ficha del módulo: `heroCard` sin acciones, `aria-live="polite"`; nombre en Anton, lista `INCLUYE`, y nota si está en diseño. A ≤980px baja bajo las filas.
+- Método: tres columnas (una a ≤980px) con barra de 2px `--hero-line` y tramo de 40px en acento (eco del indicador de fase), `Paso NN` mono y titular Anton.
+- Hoja de ruta: cuatro `heroCard` (2 a ≤1199px, 1 a ≤620px) con glifo, nombre y píldora `EN DISEÑO`. No repite los labs del selector.
+- Footer: borde superior `--hero-line`, logo Anton, resumen mono 11px derivado de `LABS` y enlace al repositorio con icono en acento.
+- Foco visible (`heroFocus`) en todo control; `section[id]` con `scroll-margin-top` para el anclaje desde el nav.
+
+---
+
+# Parte V — Antipatrones y verificación
+
+## V.1 Antipatrones (prohibido)
+
+**En todo el proyecto**
+- Color para estados válido/inválido o alertas.
+- Ruido aleatorio como textura; tramado sobre texto de lectura.
+- Deshabilitar un control sin explicar cómo habilitarlo.
+- Animaciones que bloquean la interacción o ignoran `prefers-reduced-motion`.
+- Valores de color sueltos repetidos en componentes en lugar de tokens.
+- Duplicar la misma información en tres sitios sin jerarquía.
+
+**En el sistema base**
+- Colores de acento, gradientes llamativos, sombras difusas, glassmorphism.
+- Radios grandes o bordes "suaves"; Anton o cualquier tercera fuente.
+- Display en datos numéricos; texto blanco puro en párrafos.
+- Animaciones de entrada o transiciones largas.
+- Cambiar la forma de un elemento para indicar estado.
+
+**En el hero**
+- Paneles de cristal, `backdrop-filter`, capas esmeriladas sobre el fondo.
+- Bordes o sombras en CTA y bloques.
+- Nodos con borde, brillo, sombra, tramado o etiqueta; nodos que compiten con el título.
+- Usar el acento en más elementos que etiquetas, flechas, progreso y fallback del título.
+- Una segunda acción primaria junto al CTA.
+
+## V.2 Checklist
+
+**Común**
+- [ ] ¿El texto domina sobre fondos, texturas y animación? ¿Contraste AA?
+- [ ] ¿Ningún estado depende del color?
+- [ ] ¿Valores salen de tokens?
+- [ ] ¿Funciona con teclado, foco visible y `prefers-reduced-motion`?
+- [ ] ¿Copy breve, técnico, en español y centralizado si es editorial?
+- [ ] ¿Una sola acción primaria por contexto?
+
+**Sistema base**
+- [ ] ¿Solo la rampa monocroma?
+- [ ] ¿Datos en mono, prosa en display?
+- [ ] ¿Bordes 1px, sombras duras, radios ≤3px?
+- [ ] ¿Estados activo/hover/foco/deshabilitado definidos y distinguibles?
+- [ ] ¿Estado vacío explica qué falta y cómo resolverlo?
+- [ ] ¿Layout colapsa por contenido y mantiene el canvas útil?
+- [ ] ¿Semántica de vértices/aristas consistente con §8?
+- [ ] ¿Footer o leyenda reflejan el estado global?
+
+**Hero**
+- [ ] ¿El color se limita al acento y al degradado del título?
+- [ ] ¿Sin paneles de cristal, bordes ni sombras en CTA y bloques?
+- [ ] ¿Nodos difusos, tenues y sin etiqueta; no tapan bloques ni indicador?
+- [ ] ¿El indicador de fase coincide con la fase visible y la anuncia (`aria-live`)?
+- [ ] ¿Fallback `StaticSpecimen` visible si el canvas falla?
+- [ ] ¿Sin desbordes a 360, 768, 1024, 1440 y 1920px?
+
+## V.3 Cómo reutilizar este documento
+
+1. **Decide el registro** (§0): ¿es una portada o un instrumento? Por defecto, instrumento (Parte II).
+2. **Empieza por los tokens**, no por los componentes.
+3. **Define superficies y jerarquía** antes de maquetar.
+4. **Elige la codificación de los datos** (forma, inversión, patrón, línea) y respétala en todas las vistas.
+5. **Diseña primero el estado vacío y el deshabilitado.**
+6. **Escribe el microcopy** junto al componente.
+7. **Valida con el checklist** antes de añadir una excepción; toda excepción nueva se documenta como tabla de suspensión, igual que §III.10.
+
+> La estructura de archivos, el framework y los nombres de clases son libres. Lo que no es libre es el **lenguaje visual**: un instrumento monocromo, 1-bit, duro y medible, con una portada atmosférica que respeta los mismos principios.

@@ -1,131 +1,183 @@
-import type { LabId } from '../../data/labs';
-import { LABS, STATUS_LABEL } from '../../data/labs';
-import type { LabModule } from '../../data/labs';
-import { Icon } from '../ui/Icon';
-import { panelBody, panelHead, panelKicker, panelMeta, panelTitle } from '../../styles/ui';
-import { HOME_PANEL } from '../../styles/ui';
+import { useRef } from 'react';
+import type { LabId, LabModule } from '../../data/labs';
+import { LABS, STATUS_LABEL, getLab } from '../../data/labs';
+import { HOME_SECTIONS, LAB_DETAIL_COPY } from '../../data/homeContent';
+import { heroBody, heroCard, heroFocus, heroHeadline, heroLabel } from '../../styles/ui';
+import { HomeSectionHeader, StatusPill } from './HomePanels';
 
 interface LabSelectorProps {
   selectedLabId: LabId;
   onSelect: (id: LabId) => void;
-  onOpenGraph: () => void;
 }
 
+const DETAIL_ID = 'lab-detail';
+
 const LAB_TAB =
-  'grid grid-cols-[26px_minmax(0,1fr)_auto_16px] items-center gap-[10px] w-full p-[10px] border text-left cursor-pointer ' +
-  'transition-[background-color,border-color,color,transform] duration-[0.14s] ease-in-out active:translate-x-px active:translate-y-px ' +
-  'max-[980px]:grid-cols-[24px_minmax(0,1fr)_auto] max-[620px]:grid-cols-[22px_minmax(0,1fr)] max-[620px]:min-h-[40px]';
+  `grid grid-cols-[32px_minmax(0,1fr)_auto_16px] items-center gap-[14px] w-full px-[22px] py-[18px] rounded-[16px] border-0 text-left cursor-pointer ${heroFocus} ` +
+  'transition-colors duration-150 ease-in-out ' +
+  'max-[980px]:grid-cols-[32px_minmax(0,1fr)_auto] max-[620px]:grid-cols-[28px_minmax(0,1fr)] max-[620px]:px-[18px] max-[620px]:min-h-[44px]';
 
-const LAB_TAB_NORMAL = 'border-line bg-[#090909] text-text hover:border-[#555] hover:bg-[#141414]';
+const LAB_TAB_NORMAL = 'bg-[var(--hero-block-bg)] hover:bg-[var(--hero-block-bg-hover)]';
 
-const LAB_TAB_SELECTED =
-  'border-line-strong border-l-2 border-l-white bg-bg-elevated text-text shadow-none hover:bg-bg-panel hover:border-line-strong hover:border-l-white';
+/* Seleccionado: superficie más clara + índice y flecha en acento (orientación, no estado). */
+const LAB_TAB_SELECTED = 'bg-[var(--hero-block-bg-active)]';
+
+function LabStatus({ lab, className = '' }: { lab: LabModule; className?: string }) {
+  return (
+    <StatusPill active={lab.status === 'active'} className={className}>
+      {STATUS_LABEL[lab.status]}
+    </StatusPill>
+  );
+}
 
 function LabTab({
   lab,
   selected,
   onSelect,
-  onOpenGraph,
+  onStep,
+  buttonRef,
 }: {
   lab: LabModule;
   selected: boolean;
   onSelect: (id: LabId) => void;
-  onOpenGraph: () => void;
+  onStep: (delta: number) => void;
+  buttonRef: (el: HTMLButtonElement | null) => void;
 }) {
-  const buttonId = `lab-tab-${lab.id}-button`;
-
   return (
     <button
+      ref={buttonRef}
       type="button"
-      id={buttonId}
       aria-pressed={selected}
+      aria-controls={DETAIL_ID}
       className={`${LAB_TAB} ${selected ? LAB_TAB_SELECTED : LAB_TAB_NORMAL}`}
-      onClick={() => {
-        onSelect(lab.id);
-        if (lab.status === 'active') {
-          onOpenGraph();
-        }
-      }}
+      // Solo selección visual: por ahora ningún módulo navega desde la home.
+      onClick={() => onSelect(lab.id)}
       onKeyDown={(event) => {
-        if (event.key === 'ArrowDown') {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
-          const currentIndex = LABS.findIndex((item) => item.id === lab.id);
-          const next = (currentIndex + 1) % LABS.length;
-          const nextLab = LABS[next];
-          const nextButton = document.getElementById(
-            `lab-tab-${nextLab.id}-button`,
-          ) as HTMLButtonElement | null;
-          nextButton?.focus();
-        }
-        if (event.key === 'ArrowUp') {
-          event.preventDefault();
-          const currentIndex = LABS.findIndex((item) => item.id === lab.id);
-          const next = (currentIndex - 1 + LABS.length) % LABS.length;
-          const nextLab = LABS[next];
-          const nextButton = document.getElementById(
-            `lab-tab-${nextLab.id}-button`,
-          ) as HTMLButtonElement | null;
-          nextButton?.focus();
+          onStep(event.key === 'ArrowDown' ? 1 : -1);
         }
       }}
     >
-      <span className={`text-text-faint font-mono text-[10px] ${selected ? 'text-text-dim' : ''}`}>
+      <span
+        className={`font-mono text-[11px] font-medium tracking-[0.08em] tabular-nums ${
+          selected ? 'text-hero-accent' : 'text-hero-faint'
+        }`}
+      >
         {lab.index}
       </span>
-      <span className="flex flex-col gap-[2px] min-w-0">
-        <span className="text-[12px] font-semibold tracking-[-0.01em]">
-          {lab.name}
-        </span>
-        <span className="overflow-hidden text-[10px] text-text-dim text-ellipsis whitespace-nowrap">
+      <span className="flex flex-col gap-[3px] min-w-0">
+        <span className="text-[16px] font-medium tracking-[-0.01em] text-hero-text">{lab.name}</span>
+        <span className="overflow-hidden text-[13px] text-hero-tertiary text-ellipsis whitespace-nowrap max-[620px]:whitespace-normal">
           {lab.summary}
         </span>
       </span>
-      <span
-        className={`inline-flex items-center px-[5px] py-[2px] border border-current font-mono text-[9px] tracking-[0.06em] whitespace-nowrap ${
-          selected ? 'opacity-100' : 'opacity-70'
-        } max-[620px]:col-[2] max-[620px]:justify-self-start`}
+      <LabStatus lab={lab} className="max-[620px]:col-[2] max-[620px]:justify-self-start" />
+      {/* Indica qué fila describe la ficha; no es una acción. */}
+      <svg
+        aria-hidden="true"
+        className={`text-hero-accent transition-[opacity,transform] duration-150 ease-in-out max-[980px]:hidden ${
+          selected ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-[4px]'
+        }`}
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        fill="none"
       >
-        {STATUS_LABEL[lab.status]}
-      </span>
-      <Icon name="arrow" size={14} />
+        <path
+          d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
     </button>
   );
 }
 
-export function LabSelector({
-  selectedLabId,
-  onSelect,
-  onOpenGraph,
-}: LabSelectorProps) {
+function LabDetail({ lab }: { lab: LabModule }) {
+  const design = lab.status === 'design';
+
   return (
-    <section
-      className={`${HOME_PANEL} col-[1/-1] mt-0 max-[1280px]:col-span-12 max-[620px]:col-span-12`}
-      id="laboratorios"
+    <div
+      id={DETAIL_ID}
+      aria-live="polite"
+      className={`${heroCard} flex flex-col gap-[20px] p-[clamp(22px,2.2vw,32px)]`}
     >
-      <div className={panelHead}>
-        <div>
-          <span className={panelKicker}>02 / LABORATORIOS</span>
-          <h2 className={panelTitle}>Selector de laboratorio</h2>
-        </div>
-        <span className={panelMeta}>{LABS.length}</span>
+      <div className="flex items-start justify-between gap-[12px]">
+        <span className={heroLabel}>
+          {LAB_DETAIL_COPY.kicker} · {lab.index} · {lab.domain}
+        </span>
+        <LabStatus lab={lab} />
       </div>
 
-      <div className={`${panelBody} flex flex-col`}>
-        <div
-          className="flex flex-col gap-[6px]"
-          role="group"
-          aria-label="Laboratorios del proyecto"
-        >
-          {LABS.map((lab) => (
+      <div>
+        <h3 className={`${heroHeadline} text-[clamp(34px,3.6vw,52px)]`}>{lab.name}</h3>
+        <p className={`${heroBody} mt-[12px] max-w-[48ch]`}>{lab.detail}</p>
+      </div>
+
+      <div className="pt-[18px] border-t border-hero-line">
+        <span className="block mb-[10px] font-mono text-[11px] font-medium tracking-[0.16em] uppercase text-hero-faint">
+          {LAB_DETAIL_COPY.featuresLabel}
+        </span>
+        <ul className="m-0 p-0 list-none flex flex-col gap-[8px]">
+          {lab.features.map((feature, i) => (
+            <li
+              key={feature}
+              className="grid grid-cols-[28px_minmax(0,1fr)] text-[14px] leading-[1.5] text-hero-secondary"
+            >
+              <span className="font-mono text-[11px] leading-[1.9] text-hero-faint tabular-nums">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              {feature}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {design && (
+        <p className="mt-auto mb-0 font-mono text-[11px] leading-[1.6] text-hero-muted">
+          {LAB_DETAIL_COPY.designNote}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function LabSelector({ selectedLabId, onSelect }: LabSelectorProps) {
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const section = HOME_SECTIONS.labs;
+  const selectedIndex = LABS.findIndex((lab) => lab.id === selectedLabId);
+
+  // ↑/↓ selecciona y mueve el foco (selección en roving, con bucle).
+  const step = (delta: number) => {
+    const next = (selectedIndex + delta + LABS.length) % LABS.length;
+    onSelect(LABS[next].id);
+    buttons.current[next]?.focus();
+  };
+
+  return (
+    <section className="scroll-mt-32" id={section.id} aria-labelledby={`${section.id}-title`}>
+      <HomeSectionHeader section={section} meta={`${String(LABS.length).padStart(2, '0')} módulos`} />
+
+      <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-4 max-[980px]:grid-cols-1 max-[620px]:gap-3">
+        <div className="flex flex-col gap-[8px]" role="group" aria-label="Laboratorios del proyecto">
+          {LABS.map((lab, i) => (
             <LabTab
               key={lab.id}
               lab={lab}
               selected={lab.id === selectedLabId}
               onSelect={onSelect}
-              onOpenGraph={onOpenGraph}
+              onStep={step}
+              buttonRef={(el) => {
+                buttons.current[i] = el;
+              }}
             />
           ))}
         </div>
+
+        <LabDetail lab={getLab(selectedLabId)} />
       </div>
     </section>
   );

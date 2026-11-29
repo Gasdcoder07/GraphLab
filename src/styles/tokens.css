@@ -19,7 +19,7 @@
 
   /* ---------------------------------------------------------------------
      Hero DS/LAB (rediseño): tokens del lienzo de referencia.
-     El resto de la home conserva la rampa monocroma de DESIGN.md.
+     También rigen las secciones de la home bajo el hero (DESIGN.md §IV).
      --------------------------------------------------------------------- */
   --font-display-hero: 'Anton', Impact, 'Arial Narrow', sans-serif;
 
@@ -52,6 +52,9 @@
   --hero-cta-bg: rgba(255, 255, 255, 0.07);
   --hero-cta-bg-hover: rgba(255, 255, 255, 0.12);
   --hero-block-bg: rgba(255, 255, 255, 0.035);
+  --hero-block-bg-hover: rgba(255, 255, 255, 0.06);
+  --hero-block-bg-active: rgba(255, 255, 255, 0.09);
+  --hero-line: rgba(255, 255, 255, 0.08);
 
   /* Patrón de tablero 4 px para el dithering del título (máscara). */
   --hero-dither-checker: conic-gradient(

@@ -36,6 +36,7 @@
   --color-hero-faint: var(--hero-text-faint);
   --color-hero-accent: var(--hero-accent);
   --color-hero-edge: var(--hero-edge);
+  --color-hero-line: var(--hero-line);
 
   /* Geometría. */
   --radius: var(--radius);
