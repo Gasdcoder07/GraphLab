@@ -56,6 +56,13 @@
   --hero-block-bg-active: rgba(255, 255, 255, 0.09);
   --hero-line: rgba(255, 255, 255, 0.08);
 
+  /* Laboratorio en registro hero (DESIGN.md Parte VI). */
+  --hero-ink: #050505;
+  --hero-inset: rgba(0, 0, 0, 0.42);
+  --hero-header-bg: rgba(5, 5, 5, 0.82);
+  --hero-chip-bg: rgba(5, 5, 5, 0.72);
+  --hero-matrix-head: #0d0d0c;
+
   /* Patrón de tablero 4 px para el dithering del título (máscara). */
   --hero-dither-checker: conic-gradient(
     #000 25%,

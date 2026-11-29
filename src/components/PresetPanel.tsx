@@ -1,26 +1,37 @@
-import { PRESETS } from '../data/presets';
+import { PRESETS, type PresetDefinition } from '../data/presets';
 import type { PresetId, PresetParams } from '../types';
+import { LabCardHead } from './ui/LabCardHead';
 import { Slider } from './ui/Slider';
-import { panel, panelBody, panelHead, panelKicker, panelMeta, panelTitle } from '../styles/ui';
+import {
+  heroBody,
+  heroCard,
+  heroCardBody,
+  heroFocus,
+  heroInset,
+  heroLabel,
+  heroMeta,
+} from '../styles/ui';
 
 interface PresetPanelProps {
+  preset: PresetDefinition;
   activePreset: PresetId;
   params: PresetParams;
   onSelectPreset: (preset: PresetId) => void;
   onParamChange: (key: keyof PresetParams, value: number) => void;
 }
 
-const PRESET_BASE =
-  'flex items-center justify-between gap-2 w-full px-[10px] py-[9px] border text-left cursor-pointer ' +
-  'transition-[background-color,border-color,color,transform] duration-[0.14s] ease-in-out active:translate-x-px active:translate-y-px';
+/* Fila como las del selector de la home: superficie más clara al seleccionar,
+   índice y flecha en acento (orientación, no estado). */
+const PRESET_ROW =
+  `grid grid-cols-[22px_minmax(0,1fr)_14px] items-center gap-[10px] w-full px-[14px] py-[9px] rounded-[12px] border-0 text-left cursor-pointer ${heroFocus} ` +
+  'transition-colors duration-150 ease-in-out max-[620px]:min-h-[44px]';
 
-const PRESET_NORMAL =
-  'border-line bg-[#090909] text-text hover:border-[#555] hover:bg-[#141414]';
+const PRESET_NORMAL = 'bg-transparent hover:bg-[var(--hero-block-bg-hover)]';
 
-const PRESET_ACTIVE =
-  'border-white bg-paper text-black shadow-[3px_3px_0_#2a2a2a] hover:border-white hover:bg-[#e8e8e8] hover:text-black';
+const PRESET_ACTIVE = 'bg-[var(--hero-block-bg-active)]';
 
 export function PresetPanel({
+  preset: activeDefinition,
   activePreset,
   params,
   onSelectPreset,
@@ -30,44 +41,64 @@ export function PresetPanel({
   const showKmn = activePreset === 'bipartite';
 
   return (
-    <section className={panel}>
-      <div className={panelHead}>
-        <div>
-          <span className={panelKicker}>01 / FAMILIAS</span>
-          <h2 className={panelTitle}>Tipos de grafo</h2>
-        </div>
-        <span className={panelMeta}>{PRESETS.length}</span>
-      </div>
+    <section className={heroCard}>
+      <LabCardHead
+        kicker="01 / Familias"
+        title="Tipos de grafo"
+        meta={<span className={heroMeta}>{String(PRESETS.length).padStart(2, '0')}</span>}
+      />
 
-      <div className={panelBody}>
-        <div className="grid grid-cols-1 gap-[6px] max-[980px]:grid-cols-2 max-[620px]:grid-cols-1">
-          {PRESETS.map((preset) => {
+      <div className="p-[10px]">
+        <div className="grid grid-cols-1 gap-[2px] max-[980px]:grid-cols-2 max-[620px]:grid-cols-1">
+          {PRESETS.map((preset, index) => {
             const active = preset.id === activePreset;
             return (
               <button
                 key={preset.id}
                 type="button"
-                className={`${PRESET_BASE} ${active ? PRESET_ACTIVE : PRESET_NORMAL}`}
+                className={`${PRESET_ROW} ${active ? PRESET_ACTIVE : PRESET_NORMAL}`}
                 onClick={() => onSelectPreset(preset.id)}
                 aria-pressed={active}
                 title={preset.title}
               >
-                <span className="overflow-hidden text-[11px] font-semibold tracking-[-0.01em] text-ellipsis whitespace-nowrap">
+                <span
+                  className={`font-mono text-[11px] tabular-nums ${active ? 'text-hero-accent' : 'text-hero-faint'}`}
+                >
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <span
+                  className={`min-w-0 overflow-hidden text-[14px] font-medium tracking-[-0.01em] text-ellipsis whitespace-nowrap ${
+                    active ? 'text-hero-text' : 'text-hero-secondary'
+                  }`}
+                >
                   {preset.name}
                 </span>
-                <span className="flex-none px-1 py-[1px] border border-current font-mono text-[8px] opacity-65 whitespace-nowrap">
-                  {preset.badge}
-                </span>
+                <svg
+                  className={`text-hero-accent transition-opacity duration-150 ease-in-out ${active ? 'opacity-100' : 'opacity-0'}`}
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </button>
             );
           })}
         </div>
 
         {(showKn || showKmn) && (
-          <div className="flex flex-col gap-3 mt-[14px] pt-3 border-t border-dashed border-[#333]">
-            <div className="flex justify-between text-[#777] font-mono text-[8px] tracking-[0.14em]">
-              <span>PARÁMETROS</span>
-              <span className="text-white">
+          <div className="flex flex-col gap-[16px] mt-[12px] mx-[4px] pt-[16px] pb-[6px] border-t border-hero-line">
+            <div className="flex justify-between">
+              <span className={heroMeta}>Parámetros</span>
+              <span className="font-mono text-[11px] text-hero-text">
                 {showKn ? 'Kₙ' : 'Kₘ,ₙ'}
               </span>
             </div>
@@ -103,6 +134,40 @@ export function PresetPanel({
           </div>
         )}
       </div>
+
+      {/* Definición formal del preset activo: sección al pie, sin titular propio. */}
+      <section
+        className={`${heroCardBody} border-t border-hero-line`}
+        aria-labelledby="preset-definition-label"
+      >
+        <div className="flex items-center justify-between mb-[12px]">
+          <span className={heroLabel} id="preset-definition-label">
+            Definición formal
+          </span>
+          <span className="font-mono text-[18px] leading-none text-hero-muted" aria-hidden="true">
+            §
+          </span>
+        </div>
+        <span className="inline-flex items-center h-[24px] px-[10px] rounded-full bg-[var(--hero-cta-bg)] font-mono text-[10px] tracking-[0.08em] text-hero-muted">
+          {activeDefinition.badge}
+        </span>
+        <h3 className="mx-0 mt-[12px] mb-[6px] text-[16px] font-medium leading-[1.3] tracking-[-0.01em] text-hero-text">
+          {activeDefinition.title}
+        </h3>
+        <p className={`${heroBody} text-[13px] mb-[12px]`}>{activeDefinition.description}</p>
+        <div
+          className={`${heroInset} relative wrap-anywhere py-[12px] pr-[14px] pl-[30px] font-mono text-[12px] leading-[1.6] text-hero-text`}
+        >
+          <span className="absolute top-[12px] left-[14px] text-hero-accent" aria-hidden="true">
+            &gt;
+          </span>
+          <code className="[font-family:inherit]">{activeDefinition.formula}</code>
+          <span
+            className="inline-block w-[7px] h-[13px] ml-[3px] bg-hero-text align-[-2px] animate-cursor-blink"
+            aria-hidden="true"
+          />
+        </div>
+      </section>
     </section>
   );
 }

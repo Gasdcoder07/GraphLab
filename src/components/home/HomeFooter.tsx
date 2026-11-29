@@ -6,6 +6,7 @@ import { Icon } from '../ui/Icon';
 export function HomeFooter({ className = '' }: { className?: string }) {
   return (
     <footer
+      data-reveal-group="fade"
       className={`flex flex-wrap items-center justify-between gap-y-3 gap-x-[24px] w-full max-w-[1640px] mx-auto pt-[24px] pb-[28px] border-t border-hero-line ${className}`}
     >
       <span className="font-display-hero text-[22px] leading-none tracking-[0.02em] text-hero-text">

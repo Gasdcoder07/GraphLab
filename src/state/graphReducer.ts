@@ -24,7 +24,12 @@ export type GraphAction =
   | { type: 'TOGGLE_COMPLEMENT' }
   | { type: 'SET_PARAM'; key: keyof PresetParams; value: number; size: Size }
   | { type: 'SET_MATRIX_TAB'; tab: MatrixTab }
-  | { type: 'RESIZE_GRAPH'; from: Size; to: Size };
+  | { type: 'RESIZE_GRAPH'; from: Size; to: Size }
+  | { type: 'SET_ADJACENCY'; u: number; v: number; count: number }
+  | { type: 'SET_EDGE_ENDPOINTS'; id: number; u: number; v: number };
+
+/** Tope de aristas paralelas editables desde una celda de A. */
+export const MAX_PARALLEL_EDGES = 9;
 
 export const initialGraphState: GraphState = {
   nodes: [],
@@ -303,6 +308,60 @@ export function graphReducer(
           x: clamp(node.x * sx, 30, Math.max(30, action.to.width - 30)),
           y: clamp(node.y * sy, 34, Math.max(34, action.to.height - 48)),
         })),
+      };
+    }
+
+    case 'SET_ADJACENCY': {
+      if (state.complement.active) return state;
+      const { u, v } = action;
+      const ids = new Set(state.nodes.map((node) => node.id));
+      if (!ids.has(u) || !ids.has(v)) return state;
+
+      const matches = (edge: GraphEdge) =>
+        state.directed
+          ? edge.u === u && edge.v === v
+          : (edge.u === u && edge.v === v) || (edge.u === v && edge.v === u);
+      const current = state.edges.filter(matches);
+      const target = clamp(Math.round(action.count), 0, MAX_PARALLEL_EDGES);
+      if (target === current.length) return state;
+
+      if (target < current.length) {
+        const removed = new Set(
+          current.slice(target).map((edge) => edge.id),
+        );
+        return {
+          ...state,
+          edges: state.edges.filter((edge) => !removed.has(edge.id)),
+          edgeSource: null,
+        };
+      }
+
+      const added: GraphEdge[] = [];
+      let nextEdgeId = state.nextEdgeId;
+      for (let k = current.length; k < target; k++) {
+        added.push({ id: nextEdgeId++, u, v });
+      }
+      return {
+        ...state,
+        edges: [...state.edges, ...added],
+        nextEdgeId,
+        edgeSource: null,
+      };
+    }
+
+    case 'SET_EDGE_ENDPOINTS': {
+      if (state.complement.active) return state;
+      const ids = new Set(state.nodes.map((node) => node.id));
+      if (!ids.has(action.u) || !ids.has(action.v)) return state;
+      if (!state.edges.some((edge) => edge.id === action.id)) return state;
+      return {
+        ...state,
+        edges: state.edges.map((edge) =>
+          edge.id === action.id
+            ? { ...edge, u: action.u, v: action.v }
+            : edge,
+        ),
+        edgeSource: null,
       };
     }
 

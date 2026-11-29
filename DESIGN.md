@@ -12,12 +12,12 @@ DS/LAB tiene **dos registros** que comparten principios (Parte I) pero no estét
 
 | Registro | Dónde aplica | Estética | Normativa |
 |---|---|---|---|
-| **Sistema base 1-bit** | Laboratorios (GRAFO/LAB y futuros), componentes compartidos (`components/ui`) | Monocromo estricto, tramado ordenado, bordes 1px, sombras duras, radios ≤3px | Parte II |
-| **Hero de portada** | Toda la pantalla de inicio: el `hero` (`Hero.tsx`, `HomeNav.tsx`, `SpecimenPanel.tsx`) y las secciones bajo él (`components/home/*`, Parte IV) | Fondo atmosférico oscuro, título gigante con degradado tramado, un acento amarillo, espécimen difuso de fondo | Parte III |
+| **Registro del hero** | Toda la home (Partes III y IV) **y el marco de los laboratorios**: cabecera, tarjetas, controles, chips, matrices, badges y footer (Parte VI) | Fondo oscuro atmosférico, Anton para marca y titulares, un acento amarillo, grises cálidos, superficies suaves de radio 12–16px sin borde ni sombra, píldoras | Partes III, IV y VI |
+| **Sistema base 1-bit** | **El lienzo** de cada laboratorio (canvas) y la codificación de datos que reproduce (leyenda, celdas de matriz) | Monocromo estricto, tramado ordenado Bayer, discos y aristas blancos | Parte II (§7–§8 vigentes; §2.3, §5, §6 y §13 sustituidos por la Parte VI fuera del canvas) |
 
-**Regla de frontera:** nada del registro del hero (acento, Anton, píldoras, radios 16px, manchas difusas, animación de entrada) sale de la home. Si un componente se reutiliza en un laboratorio, se rige por la Parte II. La continuidad del hero con el resto de la home se define en la Parte IV.
+**Regla de frontera:** al laboratorio cruzan el acento, Anton, las píldoras, los radios suaves y los grises cálidos. **No** cruzan el degradado amarillo→verde (solo en el título del hero), las manchas difusas del espécimen ni la secuencia de entrada GSAP o el *scroll reveal*. Dentro del canvas nada del hero entra: la semántica de §8 sigue en monocromo.
 
-En caso de conflicto: Parte III gana **dentro** de la home; Parte II gana en cualquier otro lugar; la Parte I no admite excepciones.
+En caso de conflicto: Parte III gana dentro del hero; Parte VI gana en el marco del laboratorio; Parte II gana dentro del canvas; la Parte I no admite excepciones.
 
 ---
 
@@ -37,7 +37,9 @@ Se cumplen en ambos registros, sin excepción.
 
 ---
 
-# Parte II — Sistema base 1-bit (laboratorios y componentes compartidos)
+# Parte II — Sistema base 1-bit (lienzo de los laboratorios)
+
+> Desde la Parte VI, el marco del laboratorio (cabecera, tarjetas, controles, matrices, footer) sigue el registro del hero. Esta parte rige el canvas y su codificación de datos (§7–§8); §2.3, §5, §6 y §13 quedan como referencia histórica fuera del canvas.
 
 ## 1. Principios del sistema base
 
@@ -548,9 +550,13 @@ Reglas:
 - Valores de color sueltos repetidos en componentes en lugar de tokens.
 - Duplicar la misma información en tres sitios sin jerarquía.
 
-**En el sistema base**
+**En el sistema base (canvas)**
 - Colores de acento, gradientes llamativos, sombras difusas, glassmorphism.
 - Radios grandes o bordes "suaves"; Anton o cualquier tercera fuente.
+
+**En el laboratorio (Parte VI)**
+- Acento para estados seleccionado/activo/ok; bordes o sombras duras en tarjetas; `backdrop-filter`.
+- Degradado amarillo→verde, manchas difusas o animaciones de entrada.
 - Display en datos numéricos; texto blanco puro en párrafos.
 - Animaciones de entrada o transiciones largas.
 - Cambiar la forma de un elemento para indicar estado.
@@ -601,3 +607,70 @@ Reglas:
 7. **Valida con el checklist** antes de añadir una excepción; toda excepción nueva se documenta como tabla de suspensión, igual que §III.10.
 
 > La estructura de archivos, el framework y los nombres de clases son libres. Lo que no es libre es el **lenguaje visual**: un instrumento monocromo, 1-bit, duro y medible, con una portada atmosférica que respeta los mismos principios.
+
+---
+
+# Parte VI — Laboratorio en registro hero
+
+El laboratorio adopta el lenguaje del hero para todo lo que rodea al lienzo. El canvas (`lib/canvasRenderer.ts`) y su semántica (§7–§8) **no cambian**.
+
+## VI.1 Página y retícula
+
+- Raíz `.lab` sobre `--hero-ink` (`#050505`); radial `--hero-bg` tras la cabecera que funde con el fondo mediante máscara. `body:has(.lab)` desactiva puntos y scanlines.
+- Márgenes laterales `heroGutter` (`clamp(20px, 4.4vw, 64px)`), compartidos con la home. Contenedor `1640px`.
+- Se conserva la retícula de §4 (`280px · 1fr · 390px`) y sus breakpoints; separación `20px` (12px a ≤620px).
+
+## VI.2 Cabecera
+
+- Barra de ≥64px, sticky con `--hero-header-bg` y borde inferior `--hero-line`, **sin `backdrop-filter`**; estática a ≤620px.
+- Izquierda: enlace `DS/LAB` con flecha en acento (vuelve a la home), separador 1px, `h1` Anton 28px `GRAFO/LAB` (barra en `--hero-text-muted`) y metadato mono 10px (oculto a <768px).
+- Derecha: `Complemento Ḡ` en píldora (`aria-pressed`; activo invertido con texto `Volver a G`) y toggles `Dirigido` / `Grados`.
+
+## VI.3 Tarjetas
+
+- `heroCard` (radio 16px, `--hero-block-bg`, sin borde ni sombra). Cabecera `LabCardHead`: `heroLabel` en acento (`01 / Familias`, `02 / Análisis`, `03 / Matrices`), titular Anton uppercase `clamp(20px, 1.6vw, 26px)` y metadato `heroMeta` a la derecha; separador `--hero-line`.
+- La definición formal del preset activo no tiene tarjeta propia: es una sección al pie de `01 / Familias`, tras un separador `--hero-line`, con `heroLabel` `Definición formal` y glifo `§` (sin titular Anton). Así la columna izquierda cabe sin scroll.
+- Superficies hundidas (`heroInset`, radio 12px, `--hero-inset`) para fórmula, lema, tabla y vacíos.
+- Estadísticas en mini-superficies `--hero-block-bg-hover`, valor mono 28px `tabular-nums`.
+
+## VI.4 Controles
+
+| Control | Regla |
+|---|---|
+| Píldora (`heroPill`) | 36px (44px a ≤620px), radio 999px, `--hero-cta-bg`; fantasma para `Limpiar` |
+| Segmentado (`heroSegment`) | Modos del lienzo y pestañas de matriz; contenedor `--hero-inset`; activo **invertido** (`--hero-text` / `--hero-ink`) |
+| Fila de preset | Una sola línea (índice · nombre · flecha); el badge vive en la definición formal. Como las filas del selector de la home: seleccionada con superficie `--hero-block-bg-active`, índice y flecha en acento; `aria-pressed` |
+| Toggle | Píldora con pista redondeada; on = pista `--hero-text`, botón `--hero-ink` |
+| Slider | Riel 2px `--hero-line` con tramo en acento hasta el valor (`--fill`), thumb circular `--hero-text`, valor en píldora mono |
+| Badge | Radio 12px; `ok` = superficie `-active` + texto pleno + `check`; `no` = `--hero-inset` + texto atenuado + `x` |
+| `StatusPill` | Compartida con la home (`components/ui/StatusPill.tsx`); `Vista Ḡ` invertida |
+
+- El acento orienta (etiquetas, índices, flechas, prefijo `>` de fórmula, check del lema, esquina de la matriz, tramo del slider). **Nunca** marca seleccionado, activo, ok o error: eso es inversión, superficie y forma.
+- Deshabilitados: opacidad `0.35` y `title` con causa y solución.
+
+## VI.5 Lienzo, chips y leyenda
+
+- Contenedor `heroCard` con el canvas en un hueco `--hero-ink` de radio 12px.
+- Chips sobre el canvas: píldoras `--hero-chip-bg`, mono 11px, icono en acento; `ORIGEN` y `MOSTRANDO Ḡ` invertidos. Sin blur.
+- Leyenda mono 11px `--hero-text-faint`; las muestras reproducen la codificación monocroma del canvas (disco claro, disco tramado, anillo discontinuo V₂, línea discontinua Ḡ).
+
+## VI.6 Matrices
+
+- Tabla dentro de `heroInset` con scroll en ambos ejes; cabeceras sticky sobre `--hero-matrix-head`; celdas 30px mono 11px con líneas `--hero-line`.
+- Valor: inversión `--hero-text`; múltiple: inversión + contorno interior `--hero-ink`; negativa: `--hero-ink` + contorno `--hero-text-muted`; bucle: inversión tramada (`--dots-black-40`, el tramado codifica dato).
+
+## VI.7 Footer
+
+- Patrón del footer de la home: borde superior `--hero-line`, logo Anton `GRAFO/LAB`, datos mono 11px (`nV / mE`, modo, dirección, `Vista Ḡ`).
+
+## VI.8 Reglas de la Parte II que el laboratorio deja en suspenso (fuera del canvas)
+
+| Regla del sistema base | En el laboratorio |
+|---|---|
+| Solo rampa monocroma (§2.1) | Acento `#e6e34f` para orientación y grises cálidos `--hero-text-*` |
+| Radios ≤3px (§2.3) | Tarjetas 16px, huecos 12px, controles en píldora |
+| Bordes 1px + sombra dura (§2.3, §5) | Superficies sin borde ni sombra; separadores `--hero-line` |
+| Texturas de panel (§2.2) | Sin puntos ni scanlines en body ni tarjetas |
+| Dos familias tipográficas (§3.1) | Anton para marca y titulares de tarjeta |
+| Botón mono uppercase con hover invertido (§6.2) | Píldora Space Grotesk 13px; inversión solo para activo |
+| Press `translate(1px,1px)` (§11) | Cambio de superficie en 150ms, sin desplazamiento |

@@ -1,6 +1,6 @@
 import { Icon } from './ui/Icon';
 import { Toggle } from './ui/Toggle';
-import { btnActive, btnBase, btnNormal } from '../styles/ui';
+import { heroFocus, heroGutter, heroPill, heroPillActive, heroPillNormal } from '../styles/ui';
 
 interface HeaderProps {
   directed: boolean;
@@ -12,6 +12,7 @@ interface HeaderProps {
   onToggleComplement: () => void;
 }
 
+/** Barra del laboratorio con el patrón del nav del hero (DESIGN.md §VI.2). */
 export function Header({
   directed,
   showDegrees,
@@ -22,24 +23,41 @@ export function Header({
   onToggleComplement,
 }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-[rgba(5,5,5,0.93)] backdrop-blur-[12px] max-[620px]:static">
-      <div className="flex flex-wrap items-center justify-between gap-[14px] w-[min(1640px,100%)] mx-auto px-4 py-3 max-[620px]:items-start">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="min-w-0">
-            <a
-              className="inline-block mb-[2px] text-text-faint font-mono text-[8px] tracking-[0.16em] uppercase no-underline hover:text-white"
-              href="#/"
+    <header className="sticky top-0 z-30 border-b border-hero-line bg-[var(--hero-header-bg)] max-[620px]:static">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-3 w-full max-w-[1640px] min-h-[64px] mx-auto py-[12px] ${heroGutter}`}
+      >
+        <div className="flex items-center gap-[18px] min-w-0">
+          <a
+            className={`group inline-flex items-center gap-[6px] text-[14px] text-hero-secondary no-underline whitespace-nowrap transition-colors duration-150 ease-in-out hover:text-hero-text rounded-[4px] ${heroFocus}`}
+            href="#/"
+            aria-label="Volver a DS/LAB"
+          >
+            <svg
+              className="shrink-0 text-hero-accent transition-transform duration-150 ease-in-out group-hover:-translate-x-[2px]"
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
             >
-              ← DSLAB
-            </a>
-            <h1 className="m-0 text-[20px] font-bold leading-none tracking-[-0.04em] max-[620px]:text-[18px] [&_span]:text-[#777]">
-              GRAFO<span>/</span>LAB
+              <path
+                d="M13 8H4M7.5 4.5 4 8l3.5 3.5"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            DS/LAB
+          </a>
+          <span className="w-px h-[24px] bg-hero-line" aria-hidden="true" />
+          <div className="min-w-0">
+            <h1 className="m-0 font-display-hero font-normal text-[28px] leading-none tracking-[0.02em] text-hero-text whitespace-nowrap">
+              GRAFO<span className="text-hero-muted">/</span>LAB
             </h1>
-            <h2 className="mt-[5px] m-0 text-text-dim font-mono text-[9px] tracking-[0.13em] uppercase max-[620px]:text-[8px]">
-              BY: Gasdcoder07
-            </h2>
-            <p className="mt-[5px] m-0 text-text-dim font-mono text-[9px] tracking-[0.13em] uppercase max-[620px]:text-[8px]">
-              Laboratorio de teoría de grafos · análisis en tiempo real
+            <p className="mt-[4px] m-0 font-mono text-[10px] tracking-[0.12em] uppercase text-hero-faint max-[767px]:hidden">
+              Teoría de grafos · análisis en tiempo real
             </p>
           </div>
         </div>
@@ -47,15 +65,18 @@ export function Header({
         <div className="flex flex-wrap items-center gap-2 max-[620px]:w-full">
           <button
             type="button"
-            className={`${btnBase} ${
-              complementActive ? btnActive : btnNormal
-            }`}
+            className={`${heroPill} ${complementActive ? heroPillActive : heroPillNormal}`}
             onClick={onToggleComplement}
             disabled={!canComplement}
-            title="Alternar entre el grafo G y su complemento Ḡ"
+            aria-pressed={complementActive}
+            title={
+              canComplement
+                ? 'Alternar entre el grafo G y su complemento Ḡ'
+                : 'Agrega vértices al lienzo para calcular el complemento Ḡ'
+            }
           >
             <Icon name="complement" size={15} />
-            {complementActive ? 'Volver a G' : 'Complemento Ḡ'}
+            {complementActive ? 'Volver a G' : 'Complemento Ḡ'}
           </button>
 
           <Toggle
@@ -76,19 +97,8 @@ export function Header({
             label="Grados"
             title="Mostrar la valencia de cada vértice"
           />
-
-          <span
-            className="px-[6px] py-1 border border-line text-[#777] font-mono text-[8px] tracking-[0.14em] max-[620px]:hidden"
-            aria-hidden="true"
-          >
-            MONO / 1-BIT
-          </span>
         </div>
       </div>
-      <div
-        className="h-[6px] border-t border-[#111] bg-[image:var(--dots-white-20)] bg-[length:4px_4px] opacity-60"
-        aria-hidden="true"
-      />
     </header>
   );
 }

@@ -1,15 +1,19 @@
 import type { GraphAnalysis } from '../lib/analysis';
 import { Badge } from './ui/Badge';
 import { Icon } from './ui/Icon';
-import { panel, panelBody, panelHead, panelKicker, panelMeta, panelTitle } from '../styles/ui';
+import { LabCardHead } from './ui/LabCardHead';
+import { heroCard, heroCardBody, heroInset, heroMeta } from '../styles/ui';
 
 interface AnalysisPanelProps {
   analysis: GraphAnalysis;
   directed: boolean;
 }
 
-const STAT =
-  'p-[8px] px-[6px] border border-line bg-[#060606] bg-[image:var(--dots-white-6)] text-center';
+const STAT = 'flex flex-col gap-[8px] px-[12px] py-[14px] rounded-[12px] bg-[var(--hero-block-bg-hover)]';
+
+const STAT_LABEL = 'font-mono text-[10px] tracking-[0.1em] uppercase text-hero-faint';
+
+const STAT_VALUE = 'font-mono text-[28px] font-normal leading-none tabular-nums text-hero-text';
 
 export function AnalysisPanel({
   analysis,
@@ -25,54 +29,54 @@ export function AnalysisPanel({
     analysis.eulerStatus === 'Camino de Euler';
 
   return (
-    <section className={panel}>
-      <div className={panelHead}>
-        <div>
-          <span className={panelKicker}>02 / ANÁLISIS</span>
-          <h2 className={panelTitle}>Estructura en vivo</h2>
-        </div>
-        <span className={panelMeta}>AUTO</span>
-      </div>
+    <section className={heroCard}>
+      <LabCardHead
+        kicker="02 / Análisis"
+        title="Estructura en vivo"
+        meta={<span className={heroMeta}>Auto</span>}
+      />
 
-      <div className={panelBody}>
-        <div className="grid grid-cols-3 gap-[6px]">
+      <div className={heroCardBody}>
+        <div className="grid grid-cols-3 gap-[8px]">
           <div className={STAT}>
-            <span className="block mb-[3px] text-[#777] font-mono text-[8px] tracking-[0.05em] uppercase">
+            <span className={STAT_LABEL}>
               Orden |V|
             </span>
-            <strong className="text-white font-mono text-[20px] leading-none">
+            <strong className={STAT_VALUE}>
               {analysis.n}
             </strong>
           </div>
           <div className={STAT}>
-            <span className="block mb-[3px] text-[#777] font-mono text-[8px] tracking-[0.05em] uppercase">
+            <span className={STAT_LABEL}>
               Tamaño |E|
             </span>
-            <strong className="text-white font-mono text-[20px] leading-none">
+            <strong className={STAT_VALUE}>
               {analysis.m}
             </strong>
           </div>
           <div className={STAT}>
-            <span className="block mb-[3px] text-[#777] font-mono text-[8px] tracking-[0.05em] uppercase">
+            <span className={STAT_LABEL}>
               Σ deg(v)
             </span>
-            <strong className="text-white font-mono text-[20px] leading-none">
+            <strong className={STAT_VALUE}>
               {analysis.degSum}
             </strong>
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 mt-2 px-[8px] py-[7px] border border-[#2e2e2e] bg-[#050505] font-mono text-[9px]">
-          <span className="text-[#888]">
+        <div className={`${heroInset} flex items-center justify-between gap-3 mt-[8px] px-[14px] py-[11px]`}>
+          <span className="text-[13px] text-hero-secondary">
             Lema del apretón de manos
           </span>
-          <span className="inline-flex items-center gap-1 text-white whitespace-nowrap">
-            <Icon name="check" size={12} />
+          <span className="inline-flex items-center gap-[6px] font-mono text-[12px] tabular-nums text-hero-text whitespace-nowrap">
+            <span className="text-hero-accent">
+              <Icon name="check" size={13} />
+            </span>
             {analysis.degSum} = 2 · {analysis.m}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-[6px] mt-[10px] max-[620px]:grid-cols-1">
+        <div className="grid grid-cols-2 gap-[8px] mt-[12px] max-[620px]:grid-cols-1">
           <Badge
             label="Grafo simple"
             value={
@@ -133,15 +137,15 @@ export function AnalysisPanel({
           />
         </div>
 
-        <div className="flex flex-wrap gap-y-2 gap-x-3 mt-[10px] pt-[9px] border-t border-dashed border-[#333] text-[#777] font-mono text-[8px] tracking-[0.04em] uppercase">
+        <div className="flex flex-wrap gap-y-2 gap-x-[18px] mt-[16px] pt-[14px] border-t border-hero-line font-mono text-[10px] tracking-[0.08em] uppercase text-hero-faint">
           <span>
-            Componentes <b className="text-[#ccc] font-semibold">{analysis.components}</b>
+            Componentes <b className="ml-[4px] font-semibold tabular-nums text-hero-text">{analysis.components}</b>
           </span>
           <span>
-            Grados impares <b className="text-[#ccc] font-semibold">{analysis.oddDegreeCount}</b>
+            Grados impares <b className="ml-[4px] font-semibold tabular-nums text-hero-text">{analysis.oddDegreeCount}</b>
           </span>
           <span>
-            Bucles <b className="text-[#ccc] font-semibold">{analysis.hasLoops ? 'sí' : 'no'}</b>
+            Bucles <b className="ml-[4px] font-semibold tabular-nums text-hero-text">{analysis.hasLoops ? 'sí' : 'no'}</b>
           </span>
         </div>
       </div>

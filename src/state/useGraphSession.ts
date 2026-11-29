@@ -133,6 +133,32 @@ export function useGraphSession() {
     dispatch({ type: 'SET_MATRIX_TAB', tab });
   }, []);
 
+  const handleSetAdjacency = useCallback(
+    (u: number, v: number, count: number) => {
+      dispatch({ type: 'SET_ADJACENCY', u, v, count });
+    },
+    [],
+  );
+
+  const handleSetEdgeEndpoints = useCallback(
+    (id: number, u: number, v: number) => {
+      dispatch({ type: 'SET_EDGE_ENDPOINTS', id, u, v });
+    },
+    [],
+  );
+
+  /* Vértice creado desde la matriz: espiral de ángulo áureo alrededor del
+     centro del lienzo, para que los nuevos no se apilen en el mismo punto. */
+  const handleAddNodeAuto = useCallback(() => {
+    const size = canvasSize ?? { width: 640, height: 480 };
+    const k = state.nodes.length;
+    const angle = k * 2.399963;
+    const radius = Math.min(size.width, size.height) * 0.12 * Math.sqrt(k % 12 + 1) * 0.6;
+    const x = Math.min(Math.max(size.width / 2 + Math.cos(angle) * radius, 30), Math.max(30, size.width - 30));
+    const y = Math.min(Math.max(size.height / 2 + Math.sin(angle) * radius, 34), Math.max(34, size.height - 48));
+    dispatch({ type: 'ADD_NODE', x, y });
+  }, [canvasSize, state.nodes.length]);
+
   return {
     state,
     analysis,
@@ -153,6 +179,9 @@ export function useGraphSession() {
     handleToggleDegrees,
     handleToggleComplement,
     handleMatrixTab,
+    handleSetAdjacency,
+    handleSetEdgeEndpoints,
+    handleAddNodeAuto,
   };
 }
 

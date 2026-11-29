@@ -84,12 +84,15 @@
     background: #555;
   }
 
-  /* Fondo limpio de la home: sin puntos ni scanlines decorativos. */
-  body:has(.home) {
+  /* Fondo limpio en el registro del hero (home y laboratorios):
+     sin puntos ni scanlines decorativos. */
+  body:has(.home),
+  body:has(.lab) {
     background-image: none;
   }
 
-  body:has(.home)::before {
+  body:has(.home)::before,
+  body:has(.lab)::before {
     background-image: none;
   }
 
@@ -185,6 +188,14 @@
   }
 }
 
+/* Cambio de ficha en el selector de laboratorios: fundido y ascenso corto. */
+@keyframes lab-swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
 /* Cursor parpadeante de la fórmula tipo terminal. */
 @keyframes cursor-blink {
   50% {
@@ -193,43 +204,56 @@
 }
 
 /* --------------------------------------------------------------------------
-   Slider — pseudo-elementos nativos del `input[type=range]`
-   (irreducibles como utilidades Tailwind; el elemento usa `appearance-none`).
+   Slider (registro hero) — pseudo-elementos nativos del `input[type=range]`.
+   Riel de 2px con tramo en acento hasta el valor (eco de la barra de fase);
+   el porcentaje llega por `--fill` desde el componente.
    -------------------------------------------------------------------------- */
 
 .slider input[type="range"]::-webkit-slider-runnable-track {
-  height: 4px;
-  border: 1px solid #333;
-  background-color: #1a1a1a;
-  background-image: var(--dots-white-12);
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--hero-accent) 0 var(--fill, 0%),
+    var(--hero-line) var(--fill, 0%) 100%
+  );
 }
 
 .slider input[type="range"]::-webkit-slider-thumb {
-  width: 12px;
-  height: 18px;
-  margin-top: -8px;
-  border: 1px solid #000;
-  border-radius: 0;
-  background: var(--paper);
-  box-shadow: 2px 2px 0 #000;
+  width: 14px;
+  height: 14px;
+  margin-top: -6px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--hero-text);
   appearance: none;
   -webkit-appearance: none;
 }
 
 .slider input[type="range"]::-moz-range-track {
-  height: 4px;
-  border: 1px solid #333;
-  background-color: #1a1a1a;
-  background-image: var(--dots-white-12);
+  height: 2px;
+  border-radius: 999px;
+  background: var(--hero-line);
+}
+
+.slider input[type="range"]::-moz-range-progress {
+  height: 2px;
+  border-radius: 999px;
+  background: var(--hero-accent);
 }
 
 .slider input[type="range"]::-moz-range-thumb {
-  width: 12px;
-  height: 18px;
-  border: 1px solid #000;
-  border-radius: 0;
-  background: var(--paper);
-  box-shadow: 2px 2px 0 #000;
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--hero-text);
+}
+
+.slider input[type="range"]:focus-visible {
+  outline: 2px solid var(--hero-text);
+  outline-offset: 4px;
+  border-radius: 999px;
 }
 
 /* --------------------------------------------------------------------------
@@ -260,21 +284,21 @@
 }
 
 /* --------------------------------------------------------------------------
-   Toggle — estado `:checked`/`:focus-visible` sobre hermanos
+   Toggle (registro hero) — estado `:checked`/`:focus-visible` sobre hermanos
    (irreducibles como utilidades Tailwind; el input real sigue accesible).
+   On = inversión: pista clara, botón oscuro.
    -------------------------------------------------------------------------- */
 
 .toggle input:checked + .toggle__track {
-  border-color: #fff;
-  background: var(--paper);
+  background: var(--hero-text);
 }
 
 .toggle input:checked + .toggle__track .toggle__thumb {
   left: 16px;
-  background: #000;
+  background: var(--hero-ink);
 }
 
 .toggle input:focus-visible + .toggle__track {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--hero-text);
   outline-offset: 2px;
 }

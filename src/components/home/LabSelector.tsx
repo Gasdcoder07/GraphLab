@@ -3,7 +3,8 @@ import type { LabId, LabModule } from '../../data/labs';
 import { LABS, STATUS_LABEL, getLab } from '../../data/labs';
 import { HOME_SECTIONS, LAB_DETAIL_COPY } from '../../data/homeContent';
 import { heroBody, heroCard, heroFocus, heroHeadline, heroLabel } from '../../styles/ui';
-import { HomeSectionHeader, StatusPill } from './HomePanels';
+import { HomeSectionHeader } from './HomePanels';
+import { StatusPill } from '../ui/StatusPill';
 
 interface LabSelectorProps {
   selectedLabId: LabId;
@@ -46,6 +47,7 @@ function LabTab({
   return (
     <button
       ref={buttonRef}
+      data-reveal
       type="button"
       aria-pressed={selected}
       aria-controls={DETAIL_ID}
@@ -102,9 +104,12 @@ function LabDetail({ lab }: { lab: LabModule }) {
   return (
     <div
       id={DETAIL_ID}
+      data-reveal
       aria-live="polite"
-      className={`${heroCard} flex flex-col gap-[20px] p-[clamp(22px,2.2vw,32px)]`}
+      className={`${heroCard} flex flex-col p-[clamp(22px,2.2vw,32px)]`}
     >
+      {/* Re-montado por módulo: el contenido entra con un fundido corto al cambiar la selección. */}
+      <div key={lab.id} className="flex flex-1 flex-col gap-[20px] animate-lab-swap">
       <div className="flex items-start justify-between gap-[12px]">
         <span className={heroLabel}>
           {LAB_DETAIL_COPY.kicker} · {lab.index} · {lab.domain}
@@ -141,6 +146,7 @@ function LabDetail({ lab }: { lab: LabModule }) {
           {LAB_DETAIL_COPY.designNote}
         </p>
       )}
+      </div>
     </div>
   );
 }
@@ -161,7 +167,7 @@ export function LabSelector({ selectedLabId, onSelect }: LabSelectorProps) {
     <section className="scroll-mt-32" id={section.id} aria-labelledby={`${section.id}-title`}>
       <HomeSectionHeader section={section} meta={`${String(LABS.length).padStart(2, '0')} módulos`} />
 
-      <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-4 max-[980px]:grid-cols-1 max-[620px]:gap-3">
+      <div data-reveal-group className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-4 max-[980px]:grid-cols-1 max-[620px]:gap-3">
         <div className="flex flex-col gap-[8px]" role="group" aria-label="Laboratorios del proyecto">
           {LABS.map((lab, i) => (
             <LabTab

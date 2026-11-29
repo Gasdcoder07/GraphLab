@@ -37,7 +37,7 @@ There is no linter configured; `tsc` (strict, `noUnusedLocals`, `noUnusedParamet
 
 ## Design rules
 
-`DESIGN.md` is the normative UI/UX spec (also summarized in `.opencode/skills/grafo-lab-design/SKILL.md`; `DESIGN.md` wins on conflict). Read it before touching UI. Key constraints:
+`DESIGN.md` is the normative UI/UX spec (also summarized in `.opencode/skills/grafo-lab-design/SKILL.md`; `DESIGN.md` wins on conflict). Read it before touching UI. The hero register (Anton, `--hero-*` tokens, yellow accent for orientation only, soft `heroCard` surfaces, pills) now covers the home **and the lab chrome** (Parte VI); the 1-bit monochrome system only governs the canvas and its data encodings. Key constraints:
 
 - Strict monochrome ramp from `tokens.css` — no semantic color (no red/green for valid/invalid); encode state with contrast, inversion, pattern, border and shape. Inversion = active/selected state.
 - 1px borders, radius ≤3px, hard offset shadows only. Monospace for data/labels/metadata, display font for titles and prose.

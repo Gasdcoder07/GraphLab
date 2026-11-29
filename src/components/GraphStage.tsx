@@ -4,10 +4,20 @@ import type { GraphAnalysis } from '../lib/analysis';
 import { GraphRenderer, type Scene } from '../lib/canvasRenderer';
 import type { GraphMode, GraphState, Size } from '../types';
 import { Icon } from './ui/Icon';
-import { panel } from '../styles/ui';
+import { heroCard } from '../styles/ui';
 
 const CHIP =
-  'inline-flex items-center gap-[5px] max-w-full px-[7px] py-[5px] border border-[#333] bg-black/[0.72] text-[#aaa] font-mono text-[9px] leading-[1.35] backdrop-blur-[4px]';
+  'inline-flex items-center gap-[6px] max-w-full min-h-[28px] px-[12px] py-[5px] rounded-full font-mono text-[11px] leading-[1.35]';
+
+const CHIP_NORMAL = 'bg-[var(--hero-chip-bg)] text-hero-secondary';
+
+/* Estado activo sobre el lienzo = inversión. */
+const CHIP_ACTIVE = 'bg-hero-text text-hero-ink font-semibold tracking-[0.06em]';
+
+const LEGEND_ITEM = 'inline-flex items-center gap-[6px] whitespace-nowrap';
+
+/* Las muestras reproducen la codificación monocroma del canvas (§8). */
+const SWATCH = 'inline-block w-[10px] h-[10px] rounded-full border border-hero-text';
 
 interface GraphStageProps {
   state: GraphState;
@@ -336,8 +346,8 @@ export function GraphStage({
       : 'par / V₁';
 
   return (
-    <section className={`${panel} flex flex-1 flex-col min-h-0`}>
-      <div className="relative flex-1 min-h-[440px] overflow-hidden bg-[#050505] max-[620px]:min-h-[380px]" ref={wrapRef}>
+    <section className={`${heroCard} flex flex-1 flex-col min-h-0 overflow-hidden`}>
+      <div className="relative flex-1 min-h-[440px] overflow-hidden m-[8px] mb-0 rounded-[12px] bg-hero-ink max-[620px]:min-h-[380px]" ref={wrapRef}>
         <canvas
           ref={canvasRef}
           className={`absolute inset-0 block touch-none ${cursorClass}`}
@@ -350,54 +360,56 @@ export function GraphStage({
           aria-label="Lienzo interactivo del grafo. Usa las herramientas para mover, añadir o eliminar vértices y aristas."
         />
 
-        <div className="absolute inset-x-[10px] top-[10px] z-2 flex flex-wrap justify-between gap-[6px] pointer-events-none">
-          <span className={CHIP}>
-            <Icon name="info" size={12} />
+        <div className="absolute inset-x-[12px] top-[12px] z-2 flex flex-wrap justify-between gap-[6px] pointer-events-none">
+          <span className={`${CHIP} ${CHIP_NORMAL}`}>
+            <span className="flex-none text-hero-accent">
+              <Icon name="info" size={13} />
+            </span>
             {hint}
           </span>
           {sourceLabel && (
-            <span className={`${CHIP} border-white bg-paper text-black`}>
+            <span className={`${CHIP} ${CHIP_ACTIVE}`}>
               ORIGEN: {sourceLabel}
             </span>
           )}
           {state.complement.active && (
-            <span className={`${CHIP} border-white bg-paper text-black`}>
+            <span className={`${CHIP} ${CHIP_ACTIVE}`}>
               MOSTRANDO Ḡ
             </span>
           )}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 px-[10px] py-2 border-t border-line bg-[#080808] text-[#888] font-mono text-[9px] max-[620px]:text-[8px]">
-        <div className="flex flex-wrap items-center gap-[10px]">
-          <span className="inline-flex items-center gap-[5px] whitespace-nowrap">
-            <span className="inline-block w-[10px] h-[10px] border border-white bg-paper" />
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-[20px] py-[12px] font-mono text-[11px] text-hero-faint max-[620px]:px-[16px]">
+        <div className="flex flex-wrap items-center gap-x-[16px] gap-y-2">
+          <span className={LEGEND_ITEM}>
+            <span className={`${SWATCH} bg-paper`} />
             {vertexLegend}
           </span>
           {!state.directed && !bipartitePreset && (
-            <span className="inline-flex items-center gap-[5px] whitespace-nowrap">
-              <span className="inline-block w-[10px] h-[10px] border border-white bg-paper bg-[image:var(--dots-black-40)]" />
+            <span className={LEGEND_ITEM}>
+              <span className={`${SWATCH} bg-paper bg-[image:var(--dots-black-40)]`} />
               impar / Euler
             </span>
           )}
           {bipartitePreset && (
-            <span className="inline-flex items-center gap-[5px] whitespace-nowrap">
-              <span className="inline-block w-[10px] h-[10px] border border-white bg-[#0a0a0a]" />
+            <span className={LEGEND_ITEM}>
+              <span className={`${SWATCH} border-dashed bg-hero-ink`} />
               V₂ / bipartido
             </span>
           )}
-          <span className="inline-flex items-center gap-[5px] whitespace-nowrap">
-            <span className="inline-block w-[16px] h-0 border-t border-dashed border-[#aaa]" />
+          <span className={LEGEND_ITEM}>
+            <span className="inline-block w-[16px] h-0 border-t border-dashed border-hero-secondary" />
             complemento
           </span>
           {state.directed && (
-            <span className="inline-flex items-center gap-[5px] whitespace-nowrap">
+            <span className={LEGEND_ITEM}>
               <Icon name="arrow" size={12} />
               digrafo
             </span>
           )}
         </div>
-        <span className="text-[#ddd] whitespace-nowrap max-[620px]:w-full">{hoverStatus}</span>
+        <span className="tabular-nums text-hero-text whitespace-nowrap max-[620px]:w-full">{hoverStatus}</span>
       </div>
     </section>
   );
