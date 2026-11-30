@@ -12,6 +12,11 @@ describe('parseRoute', () => {
     expect(parseRoute('#/grafos/')).toEqual({ name: 'graph' });
   });
 
+  it('resuelve el laboratorio de árboles', () => {
+    expect(parseRoute('#/arboles')).toEqual({ name: 'tree' });
+    expect(parseRoute('#/trees/')).toEqual({ name: 'tree' });
+  });
+
   it('resuelve rutas desconocidas como home', () => {
     expect(parseRoute('#/varios')).toEqual({ name: 'home' });
   });

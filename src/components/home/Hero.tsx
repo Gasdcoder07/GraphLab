@@ -1,21 +1,17 @@
-import { useRef } from 'react';
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
-import { HomeNav } from './HomeNav';
-import { SpecimenPanel } from './SpecimenPanel';
-import {
-  HERO_BRAND,
-  LEETCODE_BLOCK,
-  WHY_BLOCK,
-} from '../../data/heroContent';
+import { useRef } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import { HomeNav } from "./HomeNav";
+import { SpecimenPanel } from "./SpecimenPanel";
+import { HERO_BRAND, LEETCODE_BLOCK, WHY_BLOCK } from "../../data/heroContent";
 
 /*
  * Recorte del título como polígono que excede la caja del h1: los spans usan
  * scaleY(1.35) desde arriba y desbordan ~35% por debajo; un inset() sobre la
  * caja cortaría ese desborde (el título se veía a 3/4 de altura).
  */
-const TITLE_CLIP_HIDDEN = 'polygon(0% -10%, 100% -10%, 100% -10%, 0% -10%)';
-const TITLE_CLIP_SHOWN = 'polygon(0% -10%, 100% -10%, 100% 150%, 0% 150%)';
+const TITLE_CLIP_HIDDEN = "polygon(0% -10%, 100% -10%, 100% -10%, 0% -10%)";
+const TITLE_CLIP_SHOWN = "polygon(0% -10%, 100% -10%, 100% 150%, 0% 150%)";
 
 interface HeroProps {
   onOpenGraph: () => void;
@@ -33,44 +29,52 @@ export function Hero({ onOpenGraph }: HeroProps) {
     () => {
       const mm = gsap.matchMedia();
       const q = (name: string) => `[data-hero-anim="${name}"]`;
-      const slides = `${q('block')}, ${q('status')}`;
+      const slides = `${q("block")}, ${q("status")}`;
 
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
         gsap
-          .timeline({ defaults: { ease: 'power3.out' } })
-          .set(q('specimen'), { opacity: 0, scale: 1.04 })
-          .set(q('title'), {
+          .timeline({ defaults: { ease: "power3.out" } })
+          .set(q("specimen"), { opacity: 0, scale: 1.04 })
+          .set(q("title"), {
             opacity: 0,
             yPercent: 18,
             clipPath: TITLE_CLIP_HIDDEN,
           })
-          .set(q('nav'), { yPercent: -100, opacity: 0 })
+          .set(q("nav"), { yPercent: -100, opacity: 0 })
           .set(slides, { y: 40, opacity: 0 })
           // 1. Fondo negro sostenido y fundido.
-          .to(q('curtain'), { opacity: 0, duration: 0.9, ease: 'power2.inOut' }, 0.4)
+          .to(
+            q("curtain"),
+            { opacity: 0, duration: 0.9, ease: "power2.inOut" },
+            0.4,
+          )
           // 2. Espécimen (vuelve a la opacidad de reposo 0.82).
-          .to(q('specimen'), { opacity: 0.82, scale: 1, duration: 1.4 }, '<0.2')
+          .to(q("specimen"), { opacity: 0.82, scale: 1, duration: 1.4 }, "<0.2")
           // 3. Título.
           .to(
-            q('title'),
+            q("title"),
             {
               opacity: 1,
               yPercent: 0,
               clipPath: TITLE_CLIP_SHOWN,
               duration: 1.1,
-              ease: 'expo.out',
+              ease: "expo.out",
             },
-            '-=0.6',
+            "-=0.6",
           )
           // 4. Nav y párrafos se deslizan.
-          .to(q('nav'), { yPercent: 0, opacity: 1, duration: 0.8 }, '-=0.4')
-          .to(slides, { y: 0, opacity: 1, duration: 0.8, stagger: 0.12 }, '<0.1')
-          .set(q('curtain'), { display: 'none' })
-          .set(q('title'), { clearProps: 'clipPath,transform' });
+          .to(q("nav"), { yPercent: 0, opacity: 1, duration: 0.8 }, "-=0.4")
+          .to(
+            slides,
+            { y: 0, opacity: 1, duration: 0.8, stagger: 0.12 },
+            "<0.1",
+          )
+          .set(q("curtain"), { display: "none" })
+          .set(q("title"), { clearProps: "clipPath,transform" });
       });
 
-      mm.add('(prefers-reduced-motion: reduce)', () => {
-        gsap.set(q('curtain'), { display: 'none' });
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        gsap.set(q("curtain"), { display: "none" });
       });
     },
     { scope: heroRef },
@@ -126,7 +130,7 @@ export function Hero({ onOpenGraph }: HeroProps) {
 
           <aside
             data-hero-anim="block"
-            className="min-w-0 rounded-[16px] bg-[var(--hero-block-bg)] p-[20px_22px] max-[767px]:hidden"
+            className="min-w-0 rounded-[16px]  p-[20px_22px] max-[767px]:hidden"
           >
             <span className="block font-mono text-[11px] font-medium tracking-[0.16em] uppercase text-hero-accent">
               {WHY_BLOCK.label}

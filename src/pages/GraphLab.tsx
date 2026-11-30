@@ -7,20 +7,11 @@ import { PresetPanel } from '../components/PresetPanel';
 import { Toolbar } from '../components/Toolbar';
 import type { GraphSession } from '../state/useGraphSession';
 import type { GraphMode } from '../types';
-import { heroGutter } from '../styles/ui';
+import { heroGutter, labFooterItem, labMain, labSide } from '../styles/ui';
 
 interface GraphLabProps {
   session: GraphSession;
 }
-
-/* Retícula del laboratorio (DESIGN.md §4, §VI.1): contexto · lienzo · análisis. */
-const APP_MAIN =
-  `grid grid-cols-[280px_minmax(0,1fr)_390px] gap-[20px] items-start w-full max-w-[1640px] mx-auto pt-[24px] pb-[48px] flex-1 ${heroGutter} ` +
-  'max-[1280px]:grid-cols-[260px_minmax(0,1fr)] max-[980px]:grid-cols-1 max-[620px]:gap-3 max-[620px]:pt-[16px]';
-
-const APP_SIDE =
-  'flex flex-col gap-[20px] min-w-0 ' +
-  'max-[980px]:grid max-[980px]:grid-cols-1 max-[980px]:gap-3';
 
 const MODE_LABEL: Record<GraphMode, string> = {
   move: 'Mover',
@@ -28,8 +19,6 @@ const MODE_LABEL: Record<GraphMode, string> = {
   addEdge: 'Arista',
   delete: 'Eliminar',
 };
-
-const FOOTER_ITEM = 'font-mono text-[11px] tracking-[0.1em] uppercase tabular-nums text-hero-faint';
 
 export function GraphLab({ session }: GraphLabProps) {
   const {
@@ -76,8 +65,8 @@ export function GraphLab({ session }: GraphLabProps) {
         onToggleComplement={handleToggleComplement}
       />
 
-      <main className={`relative ${APP_MAIN}`}>
-        <aside className={APP_SIDE}>
+      <main className={`relative ${labMain}`}>
+        <aside className={labSide}>
           <PresetPanel
             preset={preset}
             activePreset={state.activePreset}
@@ -109,7 +98,7 @@ export function GraphLab({ session }: GraphLabProps) {
           />
         </section>
 
-        <aside className={`${APP_SIDE} max-[1280px]:col-[1/-1]`}>
+        <aside className={`${labSide} max-[1280px]:col-[1/-1]`}>
           <AnalysisPanel analysis={analysis} directed={state.directed} />
         </aside>
       </main>
@@ -131,12 +120,12 @@ export function GraphLab({ session }: GraphLabProps) {
           <span className="font-display-hero text-[22px] leading-none tracking-[0.02em] text-hero-text">
             GRAFO<span className="text-hero-muted">/</span>LAB
           </span>
-          <span className={FOOTER_ITEM}>
+          <span className={labFooterItem}>
             {state.nodes.length}V / {state.edges.length}E
           </span>
-          <span className={FOOTER_ITEM}>Modo {MODE_LABEL[state.mode]}</span>
-          <span className={FOOTER_ITEM}>{state.directed ? 'Digrafo' : 'No dirigido'}</span>
-          {state.complement.active && <span className={FOOTER_ITEM}>Vista Ḡ</span>}
+          <span className={labFooterItem}>Modo {MODE_LABEL[state.mode]}</span>
+          <span className={labFooterItem}>{state.directed ? 'Digrafo' : 'No dirigido'}</span>
+          {state.complement.active && <span className={labFooterItem}>Vista Ḡ</span>}
         </footer>
       </div>
     </div>

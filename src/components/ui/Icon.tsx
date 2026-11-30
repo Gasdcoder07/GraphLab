@@ -22,7 +22,11 @@ export type IconName =
   | 'external'
   | 'clock'
   | 'pause'
-  | 'play';
+  | 'play'
+  | 'step-back'
+  | 'step-forward'
+  | 'undo'
+  | 'search';
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
   name: IconName;
@@ -192,6 +196,32 @@ export function Icon({ name, size = 16, ...rest }: IconProps) {
       return (
         <svg {...common}>
           <path d="M8 5v14l11-7Z" />
+        </svg>
+      );
+    case 'step-back':
+      return (
+        <svg {...common}>
+          <path d="M6 5v14M18 6l-8 6 8 6Z" />
+        </svg>
+      );
+    case 'step-forward':
+      return (
+        <svg {...common}>
+          <path d="M18 5v14M6 6l8 6-8 6Z" />
+        </svg>
+      );
+    case 'undo':
+      return (
+        <svg {...common}>
+          <path d="M9 14 4 9l5-5" />
+          <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+        </svg>
+      );
+    case 'search':
+      return (
+        <svg {...common}>
+          <circle cx="11" cy="11" r="6" />
+          <path d="m20 20-4.2-4.2" />
         </svg>
       );
     case 'external':

@@ -257,6 +257,73 @@
 }
 
 /* --------------------------------------------------------------------------
+   Desenfoque progresivo superior (home, `ScrollBlur.tsx`).
+   Seis capas `backdrop-filter`, radio doble en cada una (0.5 → 16px); cada
+   máscara abre una ventana que sube por la franja, así el desenfoque crece
+   sin escalones hacia el borde superior. `to top`: 0% = abajo, 100% = arriba.
+   -------------------------------------------------------------------------- */
+
+.scroll-blur > span {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+}
+
+.scroll-blur > span:nth-child(1) {
+  --blur: 0.5px;
+  --mask: linear-gradient(to top, transparent 0%, #000 14.3%, #000 28.6%, transparent 42.9%);
+}
+
+.scroll-blur > span:nth-child(2) {
+  --blur: 1px;
+  --mask: linear-gradient(to top, transparent 14.3%, #000 28.6%, #000 42.9%, transparent 57.1%);
+}
+
+.scroll-blur > span:nth-child(3) {
+  --blur: 2px;
+  --mask: linear-gradient(to top, transparent 28.6%, #000 42.9%, #000 57.1%, transparent 71.4%);
+}
+
+.scroll-blur > span:nth-child(4) {
+  --blur: 4px;
+  --mask: linear-gradient(to top, transparent 42.9%, #000 57.1%, #000 71.4%, transparent 85.7%);
+}
+
+.scroll-blur > span:nth-child(5) {
+  --blur: 8px;
+  --mask: linear-gradient(to top, transparent 57.1%, #000 71.4%, #000 85.7%, transparent 100%);
+}
+
+.scroll-blur > span:nth-child(6) {
+  --blur: 16px;
+  --mask: linear-gradient(to top, transparent 71.4%, #000 85.7%);
+}
+
+/* Tinte sutil del fondo: el texto claro no "brilla" a través del desenfoque. */
+.scroll-blur::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(5, 5, 5, 0.55), rgba(5, 5, 5, 0));
+}
+
+/* Sin backdrop-filter: queda solo el fundido a negro. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .scroll-blur > span {
+    display: none;
+  }
+
+  .scroll-blur::after {
+    background: linear-gradient(to bottom, rgba(5, 5, 5, 0.9), rgba(5, 5, 5, 0));
+  }
+}
+
+/* --------------------------------------------------------------------------
    Marcas de esquina tipo crosshair (pseudo-elementos `::before/::after`).
    -------------------------------------------------------------------------- */
 

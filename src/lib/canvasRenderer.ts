@@ -1,6 +1,5 @@
 import type { GraphAnalysis } from './analysis';
 import type { GraphEdge, GraphMode, GraphNode } from '../types';
-import { BAYER_8, bayerThreshold, makeDitherCanvas } from './dither';
 import { buildTraversal, computeDepths } from './traversal';
 
 const NODE_RADIUS = 20;
@@ -17,6 +16,28 @@ const PULSE_SPEED_PX_PER_MS = 0.09;
 const EDGE_COLOR = 'rgba(255, 255, 255, 0.74)';
 const EDGE_COLOR_HOVERED = '#ffffff';
 
+/*
+ * Feedback gelatinoso al manipular un vértice: muelles amortiguados sobre la
+ * escala y el estiramiento. Subamortiguados para un rebote leve, no elástico.
+ */
+const JELLY_STIFFNESS = 320;
+const JELLY_DAMPING = 15;
+const JELLY_GRAB_SCALE = 1.07;
+const JELLY_MAX_STRETCH = 0.12;
+const JELLY_SPEED_FOR_MAX = 1400; // px/s que producen el estiramiento máximo
+const JELLY_REST_EPSILON = 0.0005;
+
+interface JellyState {
+  lastX: number;
+  lastY: number;
+  speed: number;
+  angle: number;
+  scale: number;
+  scaleVelocity: number;
+  stretch: number;
+  stretchVelocity: number;
+}
+
 export interface Scene {
   nodes: GraphNode[];
   edges: GraphEdge[];
@@ -30,6 +51,10 @@ export interface Scene {
   edgeSource: number | null;
   pointer: { x: number; y: number } | null;
   analysis: GraphAnalysis;
+  /** Vértice que se está arrastrando (recibe el feedback gelatinoso). */
+  draggingId: number | null;
+  /** false con prefers-reduced-motion: sin deformaciones animadas. */
+  motion: boolean;
 }
 
 interface EdgeGeometry {
@@ -245,12 +270,12 @@ export class GraphRenderer {
   private width = 0;
   private height = 0;
   private background: HTMLCanvasElement | null = null;
-  private patterns = new Map<string, CanvasPattern>();
   private geometries: EdgeGeometry[] = [];
   private nodes: GraphNode[] = [];
-  private sphereCache = new Map<number, HTMLCanvasElement>();
   private pulseKey = '';
   private pulseStartedAt = 0;
+  private jelly = new Map<number, JellyState>();
+  private lastFrameAt = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -270,7 +295,6 @@ export class GraphRenderer {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.ctx.imageSmoothingEnabled = true;
     this.background = this.buildBackground();
-    this.patterns.clear();
   }
 
   draw(scene: Scene): void {
@@ -283,6 +307,7 @@ export class GraphRenderer {
     }
 
     this.nodes = scene.nodes;
+    this.updateJelly(scene);
     this.geometries = buildEdgeGeometries(scene.nodes, scene.edges);
     this.drawEdges(scene);
     this.drawEdgeGuide(scene);
@@ -331,99 +356,42 @@ export class GraphRenderer {
     return null;
   }
 
-  private pattern(
-    foreground: string,
-    background: string | null,
-    density: number,
-    cellSize = 1,
-  ): CanvasPattern | null {
-    const key = `${foreground}|${background ?? 'none'}|${density}|${cellSize}`;
-    const cached = this.patterns.get(key);
-    if (cached) return cached;
-    const tile = makeDitherCanvas(
-      foreground,
-      background,
-      density,
-      8,
-      cellSize,
-    );
-    const pattern = this.ctx.createPattern(tile, 'repeat');
-    if (pattern) this.patterns.set(key, pattern);
-    return pattern;
-  }
-
   /**
-   * Esfera con sombreado tramado (Bayer) en blanco sobre negro.
+   * Esfera con sombreado continuo (degradado radial) en grises sobre negro.
    *
-   * El sombreado es direccional (luz desde la esquina superior izquierda) y se
-   * trama con la matriz Bayer 8×8, la misma del resto de la escena. El resultado
-   * es un relieve gris cuya intensidad depende de la inclinación del normal,
-   * leído como un objeto 3D minimalista en lugar de un disco plano.
+   * La luz viene de la esquina superior izquierda; el relieve se lee como un
+   * objeto 3D minimalista sin tramado, distinto del disco blanco del foco.
    */
-  private ditheredSphereCanvas(radius: number): HTMLCanvasElement {
-    const key = Math.max(4, Math.round(radius));
-    const cached = this.sphereCache.get(key);
-    if (cached) return cached;
-
-    const size = key * 2;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return canvas;
-
-    const image = ctx.createImageData(size, size);
-    const data = image.data;
-    const center = size / 2;
-    const lightLength = Math.hypot(0.42, 0.55);
-
-    for (let y = 0; y < size; y += 1) {
-      for (let x = 0; x < size; x += 1) {
-        const distance = Math.hypot(x - center, y - center);
-        let shading = 0;
-        if (distance === 0) {
-          shading = 1;
-        } else if (distance <= key) {
-          const normalX = (x - center) / distance;
-          const normalY = (y - center) / distance;
-          const cosTheta = Math.max(
-            0,
-            (normalX * 0.42 + normalY * 0.55) / lightLength,
-          );
-          shading = Math.pow(cosTheta, 1.6);
-        }
-        const on = shading > bayerThreshold(x, y);
-        const value = on ? 255 : 0;
-        const offset = (y * size + x) * 4;
-        data[offset] = value;
-        data[offset + 1] = value;
-        data[offset + 2] = value;
-        data[offset + 3] = 255;
-      }
-    }
-    ctx.putImageData(image, 0, 0);
-
-    this.sphereCache.set(key, canvas);
-    return canvas;
-  }
-
-  private drawDitheredSphere(
+  private drawShadedSphere(
     ctx: CanvasRenderingContext2D,
     x: number,
     y: number,
     radius: number,
   ): void {
-    const canvas = this.ditheredSphereCanvas(radius);
-    if (canvas.width === 0) return;
+    const gradient = ctx.createRadialGradient(
+      x - radius * 0.35,
+      y - radius * 0.4,
+      radius * 0.1,
+      x,
+      y,
+      radius,
+    );
+    gradient.addColorStop(0, '#e6e6e6');
+    gradient.addColorStop(0.55, '#8a8a8a');
+    gradient.addColorStop(1, '#2a2a2a');
+
     ctx.save();
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.closePath();
-    ctx.clip();
-    ctx.drawImage(canvas, x - radius, y - radius, canvas.width, canvas.height);
+    ctx.fillStyle = gradient;
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.stroke();
     ctx.restore();
   }
 
+  /** Fondo liso: viñeta radial suave y retícula de puntos, sin tramado. */
   private buildBackground(): HTMLCanvasElement {
     const width = Math.max(1, Math.round(this.width));
     const height = Math.max(1, Math.round(this.height));
@@ -433,39 +401,27 @@ export class GraphRenderer {
     const ctx = canvas.getContext('2d');
     if (!ctx) return canvas;
 
-    const image = ctx.createImageData(width, height);
-    const data = image.data;
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const nx = x / width - 0.5;
-        const ny = y / height - 0.32;
-        const distance = Math.min(
-          1,
-          Math.hypot(nx * 1.15, ny * 1.35) / 0.78,
-        );
-        const brightness = 10 + 36 * Math.pow(1 - distance, 2.2);
-        const threshold = (BAYER_8[y & 7][x & 7] + 0.5) / 64;
-        const on = brightness / 255 > threshold;
-        const value = on ? 40 : 8;
-        const offset = (y * width + x) * 4;
-        data[offset] = value;
-        data[offset + 1] = value;
-        data[offset + 2] = value;
-        data[offset + 3] = 255;
-      }
-    }
-    ctx.putImageData(image, 0, 0);
+    ctx.fillStyle = '#080808';
+    ctx.fillRect(0, 0, width, height);
+
+    const glow = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.32,
+      0,
+      width * 0.5,
+      height * 0.32,
+      Math.max(width, height) * 0.62,
+    );
+    glow.addColorStop(0, 'rgba(255, 255, 255, 0.07)');
+    glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.075)';
     for (let x = 14; x < width; x += 24) {
       for (let y = 14; y < height; y += 24) {
         ctx.fillRect(x, y, 1, 1);
       }
-    }
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
-    for (let y = 0; y < height; y += 4) {
-      ctx.fillRect(0, y, width, 1);
     }
 
     return canvas;
@@ -713,6 +669,99 @@ export class GraphRenderer {
     ctx.restore();
   }
 
+  /** Integra los muelles de cada vértice manipulado (Euler semi-implícito). */
+  private updateJelly(scene: Scene): void {
+    const now = performance.now();
+    const dt = Math.min(1 / 30, Math.max(0, (now - this.lastFrameAt) / 1000));
+    this.lastFrameAt = now;
+
+    if (!scene.motion) {
+      this.jelly.clear();
+      return;
+    }
+
+    if (
+      scene.draggingId !== null &&
+      !this.jelly.has(scene.draggingId)
+    ) {
+      const node = scene.nodes.find((item) => item.id === scene.draggingId);
+      if (node) {
+        this.jelly.set(node.id, {
+          lastX: node.x,
+          lastY: node.y,
+          speed: 0,
+          angle: 0,
+          scale: 1,
+          scaleVelocity: 0,
+          stretch: 0,
+          stretchVelocity: 0,
+        });
+      }
+    }
+
+    if (dt === 0) return;
+
+    for (const [id, state] of this.jelly) {
+      const node = scene.nodes.find((item) => item.id === id);
+      if (!node) {
+        this.jelly.delete(id);
+        continue;
+      }
+      const dragging = scene.draggingId === id;
+
+      const dx = node.x - state.lastX;
+      const dy = node.y - state.lastY;
+      state.lastX = node.x;
+      state.lastY = node.y;
+      const instantSpeed = dragging ? Math.hypot(dx, dy) / dt : 0;
+      // Suavizado exponencial de la velocidad para evitar tirones.
+      state.speed += (instantSpeed - state.speed) * Math.min(1, dt * 14);
+      if (dragging && Math.hypot(dx, dy) > 0.5) {
+        state.angle = Math.atan2(dy, dx);
+      }
+
+      const scaleTarget = dragging ? JELLY_GRAB_SCALE : 1;
+      const stretchTarget = dragging
+        ? Math.min(1, state.speed / JELLY_SPEED_FOR_MAX) * JELLY_MAX_STRETCH
+        : 0;
+
+      state.scaleVelocity +=
+        (JELLY_STIFFNESS * (scaleTarget - state.scale) -
+          JELLY_DAMPING * state.scaleVelocity) *
+        dt;
+      state.scale += state.scaleVelocity * dt;
+
+      state.stretchVelocity +=
+        (JELLY_STIFFNESS * (stretchTarget - state.stretch) -
+          JELLY_DAMPING * state.stretchVelocity) *
+        dt;
+      state.stretch += state.stretchVelocity * dt;
+
+      const atRest =
+        !dragging &&
+        Math.abs(state.scale - 1) < JELLY_REST_EPSILON &&
+        Math.abs(state.scaleVelocity) < JELLY_REST_EPSILON * 10 &&
+        Math.abs(state.stretch) < JELLY_REST_EPSILON &&
+        Math.abs(state.stretchVelocity) < JELLY_REST_EPSILON * 10;
+      if (atRest) this.jelly.delete(id);
+    }
+  }
+
+  /** Aplica la deformación gelatinosa del vértice al contexto (si la hay). */
+  private applyJelly(ctx: CanvasRenderingContext2D, node: GraphNode): void {
+    const state = this.jelly.get(node.id);
+    if (!state) return;
+    // Conserva aproximadamente el área: se estira en la dirección del
+    // movimiento y se estrecha en la perpendicular.
+    const along = state.scale * (1 + state.stretch);
+    const across = state.scale * (1 - state.stretch * 0.6);
+    ctx.translate(node.x, node.y);
+    ctx.rotate(state.angle);
+    ctx.scale(along, across);
+    ctx.rotate(-state.angle);
+    ctx.translate(-node.x, -node.y);
+  }
+
   private drawNodes(scene: Scene): void {
     const { ctx } = this;
     const hoveredNodeId = scene.hoveredNodeId;
@@ -724,17 +773,11 @@ export class GraphRenderer {
       });
     }
 
-    let rootId: number | null = null;
-    for (const node of scene.nodes) {
-      if (rootId === null || node.id < rootId) rootId = node.id;
-    }
-
     scene.nodes.forEach((node, index) => {
       const degree = scene.analysis.deg[index] ?? 0;
       const isHovered = hoveredNodeId === node.id;
       const isNeighbor = neighborIds.has(node.id);
       const isSource = scene.edgeSource === node.id;
-      const isRoot = node.id === rootId;
       const isV2 =
         node.partition === 2 ||
         (scene.showBipartition &&
@@ -744,31 +787,36 @@ export class GraphRenderer {
         !scene.directed && degree > 0 && degree % 2 !== 0;
       const radius =
         isHovered || isSource ? NODE_HOVER_RADIUS : NODE_RADIUS;
-      const isActive = isHovered || isSource || isRoot;
+      const isActive = isHovered || isSource;
+
+      ctx.save();
+      this.applyJelly(ctx, node);
 
       if (isHovered || isNeighbor || isSource) {
         ctx.save();
-        ctx.globalAlpha = isHovered || isSource ? 0.55 : 0.24;
-        const halo = this.pattern('#ffffff', null, 0.3);
-        ctx.fillStyle = halo ?? 'rgba(255, 255, 255, 0.12)';
+        ctx.globalAlpha = isActive ? 0.32 : 0.16;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
         ctx.beginPath();
         ctx.arc(node.x, node.y, radius + 10, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
+      // Todos los nodos se dibujan como esfera sombreada; el foco (nodo
+      // activo) solo añade un contorno fino y un halo suave, sin invertir.
+      this.drawShadedSphere(ctx, node.x, node.y, radius);
+
       if (isActive) {
-        // Foco (raíz o nodo activo): disco blanco puro. El resto de nodos se
-        // dibuja como esfera con sombreado de tramado Bayer en blanco sobre negro.
+        ctx.save();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
         ctx.beginPath();
         ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
-        ctx.fill();
-      } else {
-        this.drawDitheredSphere(ctx, node.x, node.y, radius);
+        ctx.stroke();
+        ctx.restore();
       }
 
-      const ringColor = isActive ? '#000000' : '#ffffff';
+      const ringColor = '#ffffff';
 
       if (isV2) {
         // Partición V₂: anillo exterior discontinuo.
@@ -781,7 +829,7 @@ export class GraphRenderer {
         ctx.stroke();
         ctx.restore();
       } else if (isOdd) {
-        // Grado impar: anillo sólido sobre la esfera tramada.
+        // Grado impar: anillo sólido sobre la esfera.
         ctx.save();
         ctx.lineWidth = 1;
         ctx.strokeStyle = ringColor;
@@ -801,6 +849,8 @@ export class GraphRenderer {
         ctx.stroke();
         ctx.restore();
       }
+
+      ctx.restore();
 
       // Etiqueta: mono pequeño, tamaño constante (billboard), fuera del disco.
       ctx.save();
@@ -872,8 +922,7 @@ export class GraphRenderer {
 
     ctx.save();
     ctx.globalAlpha = 0.5;
-    const tile = this.pattern('#ffffff', null, 0.32, 2);
-    ctx.fillStyle = tile ?? 'rgba(255, 255, 255, 0.12)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
     ctx.fillRect(centerX - 44, centerY - 64, 88, 26);
     ctx.restore();
 

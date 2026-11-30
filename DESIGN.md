@@ -674,3 +674,51 @@ El laboratorio adopta el lenguaje del hero para todo lo que rodea al lienzo. El 
 | Dos familias tipográficas (§3.1) | Anton para marca y titulares de tarjeta |
 | Botón mono uppercase con hover invertido (§6.2) | Píldora Space Grotesk 13px; inversión solo para activo |
 | Press `translate(1px,1px)` (§11) | Cambio de superficie en 150ms, sin desplazamiento |
+
+---
+
+# Parte VII — ÁRBOL/LAB (laboratorio de árboles)
+
+ÁRBOL/LAB replica la arquitectura de GRAFO/LAB (Parte VI) pero se guía por **operaciones con traza**: cada operación produce una secuencia de pasos navegable. Ruta `#/arboles`. El canvas (`lib/treeRenderer.ts`) mantiene la codificación monocroma de §7–§8; no introduce color semántico.
+
+## VII.1 Módulos
+
+| Módulo | Contenido |
+|---|---|
+| Cabecera `LabHeader` | Marca `ÁRBOL/LAB`; toggles `Claves` (`Índices` en heap), `Altura`, `Nulos` (solo binarios) y `Animar` |
+| `01 / Variantes` | Seis filas (BST, AVL, heap, rojo-negro, B-tree, trie), definición formal y semillas: `Ordenada`, `Aleatoria`, `Ejemplo`. Controles propios: `n`, tipo de heap (`Min-heap` / `Max-heap`) y orden `t ∈ {2, 3, 4}` |
+| Barra de operaciones | Campo de clave (`−999…999`) o palabra (`a–z`, 1–12 letras); `Insertar`, `Buscar`, `Eliminar`. Heap: `Insertar` y `Extraer raíz`. Además `Deshacer`, `Representaciones`, `Limpiar` |
+| Lienzo | Layout automático ordenado, sin arrastre. Interpolación entre pasos (240 ms); sin ella con `prefers-reduced-motion` o el toggle `Animar` apagado |
+| Controles de paso | `|◀ ◀ ▶/❚❚ ▶ ▶|`, contador `paso k/n` y chip con el mensaje del paso actual. Atajos `←`, `→` y `Espacio` con foco dentro del laboratorio |
+| `02 / Análisis` | `|V|`, `h`, `hojas`; cota `⌊log₂ n⌋ ≤ h ≤ n − 1` en binarios y heap; badges de invariante; costo de la última operación (comparaciones, y rotaciones, intercambios o divisiones según la variante) |
+| `03 / Representaciones` | Pestañas `Recorridos` (inorden, preorden, postorden, por niveles; palabras en el trie), `Arreglo` (posición i con hijos 2i+1 y 2i+2; `·` = hueco) y `Paréntesis` |
+| Pie | `ÁRBOL/LAB`, `n claves` (`palabras` en el trie), `h`, variante, `paso k/n` |
+
+## VII.2 Codificación del árbol (extiende §8)
+
+| Elemento | Codificación |
+|---|---|
+| Foco del paso | Disco invertido + halo de 1 px |
+| Ruta recorrida | Aristas blancas de 2.4 px; resto de aristas atenuadas; nodos fuera de la ruta al 40 % |
+| Pivote de rotación | Anillo discontinuo `[2, 4]` |
+| Hijo nulo (toggle `Nulos`) | Cuadrado hueco en la posición del hueco; en rojo-negro representa NIL negro |
+| Rojo | Disco tramado (dither Bayer) + glifo `R` en el nodo |
+| Negro (rojo-negro) | Disco oscuro sólido con borde 1 px |
+| Nodo de B-tree | Rectángulo redondeado (≤3 px) con celdas por clave; forma fija por variante |
+| Trie | Carácter sobre la arista; nodo terminal con doble anillo; raíz `ε` |
+| Badges | `bf ±k` (AVL), `[i]` (heap), `h` con el toggle `Altura` |
+
+Siempre hay texto que acompaña a cada codificación (§10): el chip del paso, el badge o el mensaje del campo.
+
+## VII.3 Microcopy
+
+- `h`: altura en aristas (hoja = 0). `bf`: factor de equilibrio `h(izq) − h(der)`. `NIL`: hoja negra implícita. `t`: orden mínimo del B-tree (nodo no raíz con `t−1 … 2t−1` claves). `⌊log₂ n⌋`: cota inferior de altura.
+- Acciones en infinitivo (`Insertar`, `Buscar`, `Eliminar`, `Deshacer`). Mensajes de estado sin signos de exclamación.
+- Entrada inválida: el mensaje dice la regla (`Introduce un entero entre −999 y 999.`). Clave repetida: el paso `found` indica `La clave k ya existe; el árbol no cambia`.
+- Deshabilitados con `title` que explica causa y solución (p. ej. `El heap está vacío: inserta una clave antes de extraer`).
+
+## VII.4 Estado y ciclo de vida
+
+- La sesión (`state/useTreeSession.ts`, reducer en `state/treeReducer.ts`) vive en `App.tsx`, como la de grafos: sobrevive a la navegación.
+- Cada variante conserva su árbol al cambiar de pestaña. `Deshacer` restaura el modelo previo de la variante activa.
+- Insertar una clave repetida o buscar no añade entrada al historial.

@@ -1,6 +1,6 @@
 export type LabStatus = 'active' | 'design';
 
-export type LabId = 'graphs' | 'linked-lists' | 'bst' | 'hash-maps';
+export type LabId = 'graphs' | 'linked-lists' | 'trees' | 'hash-maps';
 
 export interface LabModule {
   id: LabId;
@@ -47,18 +47,18 @@ export const LABS: LabModule[] = [
     ],
   },
   {
-    id: 'bst',
+    id: 'trees',
     index: '03',
-    name: 'Árboles BST',
+    name: 'Árboles',
     domain: 'ESTRUCTURAS DE DATOS',
     status: 'design',
-    summary: 'Búsqueda, recorridos y altura.',
+    summary: 'BST, AVL, heap, rojo-negro, B-tree y trie.',
     detail:
-      'Árboles binarios de búsqueda con inserción, búsqueda, recorridos y análisis de altura.',
+      'Inserción, búsqueda y eliminación paso a paso sobre BST, AVL, heap binario, rojo-negro, B-tree y trie, con invariantes en vivo.',
     features: [
-      'Inserción y búsqueda',
-      'Recorridos inorden, preorden y postorden',
-      'Altura y factor de equilibrio',
+      'BST, AVL, rojo-negro y B-tree',
+      'Heap binario y trie de palabras',
+      'Traza paso a paso con rotaciones',
     ],
   },
   {

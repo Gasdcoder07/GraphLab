@@ -3,6 +3,7 @@ import { Hero } from '../components/home/Hero';
 import { BentoGrid } from '../components/home/BentoGrid';
 import { HomeFooter } from '../components/home/HomeFooter';
 import { useScrollReveal } from '../components/home/useScrollReveal';
+import { ScrollBlur } from '../components/home/ScrollBlur';
 import type { LabId } from '../data/labs';
 import { heroGutter } from '../styles/ui';
 
@@ -17,6 +18,7 @@ export function Home({ onOpenGraph }: HomeProps) {
 
   return (
     <div ref={rootRef} className="home relative isolation-isolate flex flex-col min-h-screen">
+      <ScrollBlur />
       <Hero onOpenGraph={onOpenGraph} />
 
       {/* Bajo el hero continúa el registro del hero (§IV). */}

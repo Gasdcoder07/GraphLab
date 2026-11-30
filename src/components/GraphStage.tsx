@@ -83,6 +83,8 @@ export function GraphStage({
     edgeSource: state.edgeSource,
     pointer,
     analysis,
+    draggingId,
+    motion: motionEnabled,
   };
 
   useEffect(() => {

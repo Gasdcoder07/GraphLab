@@ -77,3 +77,17 @@ export const heroSegmentActive = 'bg-hero-text text-hero-ink';
 export const matrixCell =
   'w-[30px] h-[30px] p-0 border-r border-b border-hero-line tabular-nums transition-[background-color,color] duration-150 ease-in-out ' +
   'hover:outline hover:outline-1 hover:outline-hero-text hover:outline-offset-[-1px]';
+
+/* ---- Retícula de laboratorio (DESIGN.md §4, §VI.1), compartida por GRAFO/LAB y ÁRBOL/LAB ---- */
+
+/** Contexto · lienzo · análisis. */
+export const labMain =
+  `grid grid-cols-[280px_minmax(0,1fr)_390px] gap-[20px] items-start w-full max-w-[1640px] mx-auto pt-[24px] pb-[48px] flex-1 ${heroGutter} ` +
+  'max-[1280px]:grid-cols-[260px_minmax(0,1fr)] max-[980px]:grid-cols-1 max-[620px]:gap-3 max-[620px]:pt-[16px]';
+
+/** Columna lateral: apila paneles. */
+export const labSide =
+  'flex flex-col gap-[20px] min-w-0 ' + 'max-[980px]:grid max-[980px]:grid-cols-1 max-[980px]:gap-3';
+
+/** Ítem mono del pie de laboratorio. */
+export const labFooterItem = 'font-mono text-[11px] tracking-[0.1em] uppercase tabular-nums text-hero-faint';
