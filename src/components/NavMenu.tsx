@@ -227,7 +227,7 @@ function NavDrawer({ open, panelId, panelRef, current, onClose }: NavDrawerProps
                   style={style}
                   className={`${ROW} opacity-35 cursor-not-allowed ${open ? `duration-320 ${EASE_OUT} [transition-delay:calc(var(--i)*40ms+80ms)] motion-reduce:[transition-delay:0ms]` : 'translate-x-[12px] duration-150'} bg-[var(--hero-block-bg)]`}
                   aria-disabled="true"
-                  title="Laboratorio en diseño: aún no disponible. Explora Grafos o Árboles."
+                  title="Laboratorio en diseño: aún no disponible. Explora Grafos, Listas enlazadas o Árboles."
                 >
                   {body}
                 </span>

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 
-export type Route = { name: 'home' } | { name: 'graph' } | { name: 'tree' };
+export type Route = { name: 'home' } | { name: 'graph' } | { name: 'tree' } | { name: 'list' };
 
 const HOME_HASH = '#/';
 const GRAPH_HASH = '#/grafos';
 const TREE_HASH = '#/arboles';
+const LIST_HASH = '#/listas';
 
 export function parseRoute(hash: string): Route {
   const clean = hash
@@ -21,11 +22,15 @@ export function parseRoute(hash: string): Route {
     return { name: 'tree' };
   }
 
+  if (clean === 'listas' || clean === 'lists') {
+    return { name: 'list' };
+  }
+
   return { name: 'home' };
 }
 
-export function navigate(path: '/grafos' | '/arboles' | '/') {
-  const target = path === '/grafos' || path === '/arboles' ? path : '/';
+export function navigate(path: '/grafos' | '/arboles' | '/listas' | '/') {
+  const target = path === '/grafos' || path === '/arboles' || path === '/listas' ? path : '/';
   window.location.hash = `#${target}`;
 }
 
@@ -52,4 +57,4 @@ export function scrollToSection(id: string) {
   document.getElementById(id)?.scrollIntoView({ block: 'start' });
 }
 
-export { GRAPH_HASH, HOME_HASH, TREE_HASH };
+export { GRAPH_HASH, HOME_HASH, LIST_HASH, TREE_HASH };

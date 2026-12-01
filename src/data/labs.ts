@@ -36,15 +36,16 @@ export const LABS: LabModule[] = [
     index: '02',
     name: 'Listas enlazadas',
     domain: 'ESTRUCTURAS DE DATOS',
-    status: 'design',
+    status: 'active',
     summary: 'Nodos, punteros, inserción y recorrido.',
     detail:
-      'Construcción de listas simples y dobles con operaciones de inserción, eliminación y recorrido.',
+      'Listas simples, dobles y circulares con inserción, búsqueda, eliminación e inversión paso a paso, mostrando cada puntero reasignado.',
     features: [
-      'Lista simple y lista doble',
-      'Inserción y eliminación',
-      'Recorrido paso a paso',
+      'Simple, doble y circulares',
+      'Inserción y eliminación por posición',
+      'Inversión con prev, curr y next',
     ],
+    href: '#/listas',
   },
   {
     id: 'trees',

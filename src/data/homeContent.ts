@@ -19,7 +19,7 @@ export const HOME_SECTIONS = {
     id: 'laboratorios',
     kicker: '01 / Laboratorios',
     title: 'Selector de laboratorio',
-    lede: 'Cada laboratorio aísla una estructura. Grafos ya está operativo; el resto se diseña sobre la misma base.',
+    lede: 'Cada laboratorio aísla una estructura. Grafos, Listas enlazadas y Árboles ya están operativos; el resto se diseña sobre la misma base.',
   },
   method: {
     id: 'metodo',

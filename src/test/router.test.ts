@@ -17,6 +17,11 @@ describe('parseRoute', () => {
     expect(parseRoute('#/trees/')).toEqual({ name: 'tree' });
   });
 
+  it('resuelve el laboratorio de listas enlazadas', () => {
+    expect(parseRoute('#/listas')).toEqual({ name: 'list' });
+    expect(parseRoute('#/lists/')).toEqual({ name: 'list' });
+  });
+
   it('resuelve rutas desconocidas como home', () => {
     expect(parseRoute('#/varios')).toEqual({ name: 'home' });
   });

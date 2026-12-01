@@ -61,7 +61,7 @@ export const heroPillGhost =
 
 /** Control segmentado: modos del lienzo y pestañas de matriz. */
 export const heroSegment =
-  'flex flex-wrap gap-[4px] p-[4px] rounded-full bg-[var(--hero-inset)]';
+  'flex flex-wrap gap-[4px] p-[4px] rounded-[20px] max-[620px]:rounded-[24px] bg-[var(--hero-inset)]';
 
 export const heroSegmentItem =
   `inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] rounded-full border-0 text-[13px] font-medium whitespace-nowrap cursor-pointer ${heroFocus} ` +

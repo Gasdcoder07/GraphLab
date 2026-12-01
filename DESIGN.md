@@ -680,7 +680,7 @@ El laboratorio adopta el lenguaje del hero para todo lo que rodea al lienzo. El 
 
 Navegación directa entre laboratorios sin pasar por la home (`components/NavMenu.tsx`).
 
-- **Botón**: círculo 40px `--hero-cta-bg` (hover `-hover`), último elemento de cada barra (nav del hero, cabeceras de GRAFO/LAB y ÁRBOL/LAB). A ≤620px los controles del lab bajan a una fila propia y el botón queda junto a la marca. Icono de tres líneas que morfa a `✕` (extremos rotan ±45°, la central colapsa) en 240ms.
+- **Botón**: círculo 40px `--hero-cta-bg` (hover `-hover`), último elemento de cada barra (nav del hero, cabeceras de GRAFO/LAB, ÁRBOL/LAB y LISTA/LAB). A ≤620px los controles del lab bajan a una fila propia y el botón queda junto a la marca. Icono de tres líneas que morfa a `✕` (extremos rotan ±45°, la central colapsa) en 240ms.
 - **Drawer**: panel derecho `min(380px, 100vw)` sobre `--hero-ink` con radial `--hero-bg`, borde izquierdo `--hero-line`; velo `--hero-ink` al 60 %, sin blur. `role="dialog"` modal, `heroLabel` `Navegación` y titular Anton `Laboratorios`.
 - **Filas**: patrón del selector de la home (índice en acento · nombre · dominio mono · `StatusPill` · flecha). El lab actual usa superficie `--hero-block-bg-active` y `aria-current="page"`; el acento solo orienta. Labs `EN DISEÑO`: visibles, opacidad `0.35`, no navegables, `title` con causa y alternativa.
 - **Pie**: `Inicio` (flecha en acento) y GitHub.
@@ -744,3 +744,55 @@ Siempre hay texto que acompaña a cada codificación (§10): el chip del paso, e
 - La sesión (`state/useTreeSession.ts`, reducer en `state/treeReducer.ts`) vive en `App.tsx`, como la de grafos: sobrevive a la navegación.
 - Cada variante conserva su árbol al cambiar de pestaña. `Deshacer` restaura el modelo previo de la variante activa.
 - Insertar una clave repetida o buscar no añade entrada al historial.
+
+---
+
+# Parte VIII — LISTA/LAB (laboratorio de listas enlazadas)
+
+LISTA/LAB replica la arquitectura de ÁRBOL/LAB (Parte VII): cada operación produce una traza navegable en la que cada paso es **una reasignación de puntero**. Ruta `#/listas`, accesible desde el menú de laboratorios (VI.9) y el selector de la home. El canvas (`lib/listRenderer.ts`) mantiene la codificación monocroma de §7–§8.
+
+## VIII.1 Módulos
+
+| Módulo | Contenido |
+|---|---|
+| Cabecera `LabHeader` | Marca `LISTA/LAB`; toggles `Índices`, `Direcciones`, `Nulos` y `Animar` |
+| `01 / Variantes` | Cuatro filas (lista simple `SLL`, doble `DLL`, circular simple `CSLL`, circular doble `CDLL`), definición formal y semillas `Ordenada`, `Aleatoria`, `Ejemplo` con slider `Nodos (n)` |
+| Barra de operaciones | Campos `valor` (`−999…999`) y `posición` (`0…n`). `Al inicio`, `Al final` (Enter), `En posición`, `Buscar`, `Eliminar valor`, `Eliminar en i`, `Invertir`; además `Deshacer`, `Representaciones`, `Limpiar`. Máximo 16 nodos |
+| Lienzo | Filas de izquierda a derecha; si no caben, la escala baja hasta 0.5 y luego salta de fila. Interpolación entre pasos (240 ms) salvo con `prefers-reduced-motion` o `Animar` apagado |
+| Controles de paso | Los de ÁRBOL/LAB (`StepControls` compartido), con atajos `←`, `→` y `Espacio` |
+| `02 / Análisis` | `n`, `enlaces`, `head`, `tail`; tabla de costes de la variante (con puntero tail); badges `Longitud`, `Fin`/`Cierre`, `Puntero tail`, `Enlaces dobles`/`Un sentido`; coste de la última operación (comparaciones, saltos, reenlaces) |
+| `03 / Representaciones` | Pestañas `Recorridos` (adelante; atrás solo en dobles), `Memoria` (dirección simulada, valor, next, prev) y `Notación` (`head → 3 → 7 → NULL`) |
+| Pie | `LISTA/LAB`, `n nodos`, `enlaces`, variante, `paso k/n` |
+
+## VIII.2 Codificación de la lista (extiende §8)
+
+| Elemento | Codificación |
+|---|---|
+| Nodo | Rectángulo radio ≤3 px con degradado vertical (como el nodo de B-tree) y celdas `[valor · next]` o `[prev · valor · next]` |
+| Puntero | Sale de un punto en su celda y acaba en flecha. Entre vecinos, recto (`next` arriba, `prev` abajo en las dobles); el resto (cierre circular, inversión, salto de fila) es una curva: `next` por debajo de la fila, `prev` por encima |
+| Puntero NULL | Barra diagonal en la celda; con `Nulos`, además un tramo corto hasta un cuadrado hueco |
+| Puntero reasignado en el paso | Línea blanca de 2.4 px; el resto de flechas baja al 50 % |
+| Foco del paso | Caja invertida + halo |
+| Ruta recorrida | Flechas de la ruta resaltadas; nodos fuera de ella al 40 % |
+| Nodo suelto | Recién creado o recién desenlazado: bajo la fila, entre sus vecinos, con contorno discontinuo exterior |
+| Etiquetas | Píldora sobre el nodo con `head`, `tail` (contorno) y los auxiliares del algoritmo `curr`, `prev`, `next`, `nuevo` (invertida). Si el paso reasigna `head`/`tail`, contorno de 1.5 px |
+| Bajo el nodo | `[i]` con `Índices` y dirección `0x…` con `Direcciones` (mono 10 px atenuado) |
+
+## VIII.3 Interacción del lienzo
+
+- **Hover**: halo en el nodo; se resaltan sus punteros entrantes y salientes y sus vecinos; el resto se atenúa.
+- **Arrastre elástico** y **clic** como VII.5; el clic carga el valor y la posición del nodo en los campos, sin ejecutar.
+- **Chrome**: chip de pista arriba a la izquierda; leyenda (`valor · next`, foco del paso, puntero reasignado, nodo suelto, NULL) bajo el lienzo; y chip de estado **dentro del lienzo**, abajo a la izquierda (`pos i · valor v · next → w · prev → u · 0x…`), que aparece con fundido (200 ms, desplazamiento de 6 px) solo durante el hover. Al vivir superpuesto, el hover nunca cambia el tamaño del lienzo.
+
+## VIII.4 Microcopy
+
+- Los pasos nombran el puntero que cambia en notación de código (`nuevo.next = head (12)`, `prev.next = curr.next`, `tail = nuevo`).
+- Entrada inválida: el mensaje dice la regla (`Introduce un valor entero entre −999 y 999.`, `La posición debe estar entre 0 y 4 para insertar.`).
+- Deshabilitados con `title` causa + solución (p. ej. `Con menos de dos nodos no hay nada que invertir: inserta más valores`).
+
+## VIII.5 Estado y ciclo de vida
+
+- La sesión (`state/useListSession.ts`, reducer `state/listReducer.ts`) vive en `App.tsx`: sobrevive a la navegación. Todas las variantes arrancan con la semilla de ejemplo.
+- Cada variante conserva su lista. `Deshacer` restaura la lista previa de la variante activa. `Buscar`, un valor ausente o una entrada inválida no añaden historial.
+- Sin scroll a ≥1281 px: la página ocupa `100dvh` como ÁRBOL/LAB y el lienzo absorbe el alto restante.
+

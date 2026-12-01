@@ -1,9 +1,9 @@
-import type { TraceStep } from '../../lib/trees/types';
 import { Icon } from '../ui/Icon';
 import { heroFocus, heroMeta, heroPill, heroPillGhost } from '../../styles/ui';
 
+/** Basta con el mensaje: lo comparten las trazas de ÁRBOL/LAB y LISTA/LAB. */
 interface StepControlsProps {
-  steps: TraceStep[] | null;
+  steps: readonly { message: string }[] | null;
   index: number;
   playing: boolean;
   onFirst: () => void;
