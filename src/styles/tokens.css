@@ -62,6 +62,8 @@
   --hero-header-bg: rgba(5, 5, 5, 0.82);
   --hero-chip-bg: rgba(5, 5, 5, 0.72);
   --hero-matrix-head: #0d0d0c;
+  /* Fondo ambiental «lava» del laboratorio (DESIGN.md §VI.1): único mando de intensidad. */
+  --lab-lava: color-mix(in srgb, var(--hero-accent) 9%, transparent);
 
   /* Patrón de tablero 4 px para el dithering del título (máscara). */
   --hero-dither-checker: conic-gradient(

@@ -15,7 +15,7 @@ DS/LAB tiene **dos registros** que comparten principios (Parte I) pero no estét
 | **Registro del hero** | Toda la home (Partes III y IV) **y el marco de los laboratorios**: cabecera, tarjetas, controles, chips, matrices, badges y footer (Parte VI) | Fondo oscuro atmosférico, Anton para marca y titulares, un acento amarillo, grises cálidos, superficies suaves de radio 12–16px sin borde ni sombra, píldoras | Partes III, IV y VI |
 | **Sistema base 1-bit** | **El lienzo** de cada laboratorio (canvas) y la codificación de datos que reproduce (leyenda, celdas de matriz) | Monocromo estricto, tramado ordenado Bayer, discos y aristas blancos | Parte II (§7–§8 vigentes; §2.3, §5, §6 y §13 sustituidos por la Parte VI fuera del canvas) |
 
-**Regla de frontera:** al laboratorio cruzan el acento, Anton, las píldoras, los radios suaves y los grises cálidos. **No** cruzan el degradado amarillo→verde (solo en el título del hero), las manchas difusas del espécimen ni la secuencia de entrada GSAP o el *scroll reveal*. Dentro del canvas nada del hero entra: la semántica de §8 sigue en monocromo.
+**Regla de frontera:** al laboratorio cruzan el acento, Anton, las píldoras, los radios suaves y los grises cálidos. **No** cruzan el degradado amarillo→verde (solo en el título del hero), las manchas difusas del espécimen (salvo el fondo ambiental «lava» de §VI.1) ni la secuencia de entrada GSAP o el *scroll reveal*. Dentro del canvas nada del hero entra: la semántica de §8 sigue en monocromo.
 
 En caso de conflicto: Parte III gana dentro del hero; Parte VI gana en el marco del laboratorio; Parte II gana dentro del canvas; la Parte I no admite excepciones.
 
@@ -556,7 +556,7 @@ Reglas:
 
 **En el laboratorio (Parte VI)**
 - Acento para estados seleccionado/activo/ok; bordes o sombras duras en tarjetas; `backdrop-filter`.
-- Degradado amarillo→verde, manchas difusas o animaciones de entrada.
+- Degradado amarillo→verde, manchas difusas (salvo el fondo «lava» de §VI.1) o animaciones de entrada.
 - Display en datos numéricos; texto blanco puro en párrafos.
 - Animaciones de entrada o transiciones largas.
 - Cambiar la forma de un elemento para indicar estado.
@@ -617,6 +617,7 @@ El laboratorio adopta el lenguaje del hero para todo lo que rodea al lienzo. El 
 ## VI.1 Página y retícula
 
 - Raíz `.lab` sobre `--hero-ink` (`#050505`); radial `--hero-bg` tras la cabecera que funde con el fondo mediante máscara. `body:has(.lab)` desactiva puntos y scanlines.
+- Fondo ambiental «lava» (`LabLava`, `.lab-lava`): cuatro manchas radiales en `--lab-lava` (acento al 9 %) que derivan despacio (45–80 s) en la capa más profunda, por encima solo del radial `--hero-bg` y por debajo de cabecera, tarjetas y footer. Nunca entra en el canvas (su contenedor es `--hero-ink` opaco), no codifica estado y queda estático con `prefers-reduced-motion`. Es la única mancha difusa permitida en el laboratorio.
 - Márgenes laterales `heroGutter` (`clamp(20px, 4.4vw, 64px)`), compartidos con la home. Contenedor `1640px`.
 - Se conserva la retícula de §4 (`280px · 1fr · 390px`) y sus breakpoints; separación `20px` (12px a ≤620px).
 

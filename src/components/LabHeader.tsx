@@ -13,7 +13,7 @@ interface LabHeaderProps {
 /** Cabecera de laboratorio en registro hero (DESIGN.md Parte VI.2), genérica para todos los labs. */
 export function LabHeader({ wordmark, subtitle, children }: LabHeaderProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-hero-line bg-[var(--hero-header-bg)] backdrop-blur-[14px] backdrop-saturate-150 max-[620px]:static">
+    <header className="sticky top-0 z-30 border-b border-hero-line bg-[var(--hero-header-bg)] backdrop-blur-[14px] backdrop-saturate-150 max-[620px]:relative">
       <div
         className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-3 w-full max-w-[1640px] min-h-[64px] mx-auto py-[12px] ${heroGutter}`}
       >

@@ -8,6 +8,7 @@ import { Toolbar } from '../components/Toolbar';
 import type { GraphSession } from '../state/useGraphSession';
 import type { GraphMode } from '../types';
 import { heroGutter, labFooterItem, labMain, labSide } from '../styles/ui';
+import { LabLava } from '../components/LabLava';
 
 interface GraphLabProps {
   session: GraphSession;
@@ -54,6 +55,8 @@ export function GraphLab({ session }: GraphLabProps) {
         className="absolute inset-x-0 top-0 h-[70vh] bg-[image:var(--hero-bg)] pointer-events-none [mask-image:linear-gradient(to_bottom,#000_40%,transparent)]"
         aria-hidden="true"
       />
+
+      <LabLava />
 
       <Header
         directed={state.directed}

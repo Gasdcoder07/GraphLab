@@ -13,6 +13,7 @@ import type { NodeId } from '../lib/trees/types';
 import type { TreeSession } from '../state/useTreeSession';
 import type { TreeOp } from '../state/treeReducer';
 import { heroCard, heroCardBody, heroGutter, labFooterItem, labMain, labSide } from '../styles/ui';
+import { LabLava } from '../components/LabLava';
 
 interface TreeLabProps {
   session: TreeSession;
@@ -92,6 +93,8 @@ export function TreeLab({ session }: TreeLabProps) {
         className="absolute inset-x-0 top-0 h-[70vh] bg-[image:var(--hero-bg)] pointer-events-none [mask-image:linear-gradient(to_bottom,#000_40%,transparent)]"
         aria-hidden="true"
       />
+
+      <LabLava />
 
       <LabHeader wordmark={['ÁRBOL', 'LAB']} subtitle="Estructuras de datos · trazas paso a paso">
         <Toggle
