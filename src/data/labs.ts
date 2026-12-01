@@ -51,7 +51,7 @@ export const LABS: LabModule[] = [
     index: '03',
     name: 'Árboles',
     domain: 'ESTRUCTURAS DE DATOS',
-    status: 'design',
+    status: 'active',
     summary: 'BST, AVL, heap, rojo-negro, B-tree y trie.',
     detail:
       'Inserción, búsqueda y eliminación paso a paso sobre BST, AVL, heap binario, rojo-negro, B-tree y trie, con invariantes en vivo.',
@@ -60,6 +60,7 @@ export const LABS: LabModule[] = [
       'Heap binario y trie de palabras',
       'Traza paso a paso con rotaciones',
     ],
+    href: '#/arboles',
   },
   {
     id: 'hash-maps',

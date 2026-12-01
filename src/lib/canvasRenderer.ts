@@ -1,6 +1,17 @@
 import type { GraphAnalysis } from './analysis';
 import type { GraphEdge, GraphMode, GraphNode } from '../types';
 import { buildTraversal, computeDepths } from './traversal';
+import {
+  PULSE_RADIUS,
+  PULSE_SPEED_PX_PER_MS,
+  applyJelly,
+  buildDotGridBackground,
+  createJelly,
+  drawShadedSphere,
+  roundRect,
+  stepJelly,
+  type JellyState,
+} from './canvasShared';
 
 const NODE_RADIUS = 20;
 const NODE_HOVER_RADIUS = 22;
@@ -11,32 +22,8 @@ const EDGE_WIDTH = 1.5;
 const HIGHLIGHT_WIDTH = 2.4;
 const MIN_EDGE_WIDTH = 0.6;
 const MAX_EDGE_ALPHA = 0.16;
-const PULSE_RADIUS = 2;
-const PULSE_SPEED_PX_PER_MS = 0.09;
 const EDGE_COLOR = 'rgba(255, 255, 255, 0.74)';
 const EDGE_COLOR_HOVERED = '#ffffff';
-
-/*
- * Feedback gelatinoso al manipular un vértice: muelles amortiguados sobre la
- * escala y el estiramiento. Subamortiguados para un rebote leve, no elástico.
- */
-const JELLY_STIFFNESS = 320;
-const JELLY_DAMPING = 15;
-const JELLY_GRAB_SCALE = 1.07;
-const JELLY_MAX_STRETCH = 0.12;
-const JELLY_SPEED_FOR_MAX = 1400; // px/s que producen el estiramiento máximo
-const JELLY_REST_EPSILON = 0.0005;
-
-interface JellyState {
-  lastX: number;
-  lastY: number;
-  speed: number;
-  angle: number;
-  scale: number;
-  scaleVelocity: number;
-  stretch: number;
-  stretchVelocity: number;
-}
 
 export interface Scene {
   nodes: GraphNode[];
@@ -67,24 +54,6 @@ interface EdgeGeometry {
   control: { x: number; y: number } | null;
   start: { x: number; y: number };
   end: { x: number; y: number };
-}
-
-function roundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  radius: number,
-): void {
-  const r = Math.min(radius, width / 2, height / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + width, y, x + width, y + height, r);
-  ctx.arcTo(x + width, y + height, x, y + height, r);
-  ctx.arcTo(x, y + height, x, y, r);
-  ctx.arcTo(x, y, x + width, y, r);
-  ctx.closePath();
 }
 
 function drawArrowHead(
@@ -294,7 +263,7 @@ export class GraphRenderer {
     this.canvas.style.height = `${height}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.ctx.imageSmoothingEnabled = true;
-    this.background = this.buildBackground();
+    this.background = buildDotGridBackground(this.width, this.height);
   }
 
   draw(scene: Scene): void {
@@ -354,77 +323,6 @@ export class GraphRenderer {
       if (distance <= 9) return geometry.edge;
     }
     return null;
-  }
-
-  /**
-   * Esfera con sombreado continuo (degradado radial) en grises sobre negro.
-   *
-   * La luz viene de la esquina superior izquierda; el relieve se lee como un
-   * objeto 3D minimalista sin tramado, distinto del disco blanco del foco.
-   */
-  private drawShadedSphere(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    radius: number,
-  ): void {
-    const gradient = ctx.createRadialGradient(
-      x - radius * 0.35,
-      y - radius * 0.4,
-      radius * 0.1,
-      x,
-      y,
-      radius,
-    );
-    gradient.addColorStop(0, '#e6e6e6');
-    gradient.addColorStop(0.55, '#8a8a8a');
-    gradient.addColorStop(1, '#2a2a2a');
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = gradient;
-    ctx.fill();
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  /** Fondo liso: viñeta radial suave y retícula de puntos, sin tramado. */
-  private buildBackground(): HTMLCanvasElement {
-    const width = Math.max(1, Math.round(this.width));
-    const height = Math.max(1, Math.round(this.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return canvas;
-
-    ctx.fillStyle = '#080808';
-    ctx.fillRect(0, 0, width, height);
-
-    const glow = ctx.createRadialGradient(
-      width * 0.5,
-      height * 0.32,
-      0,
-      width * 0.5,
-      height * 0.32,
-      Math.max(width, height) * 0.62,
-    );
-    glow.addColorStop(0, 'rgba(255, 255, 255, 0.07)');
-    glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, width, height);
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.075)';
-    for (let x = 14; x < width; x += 24) {
-      for (let y = 14; y < height; y += 24) {
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
-
-    return canvas;
   }
 
   private drawEdges(scene: Scene): void {
@@ -685,18 +583,7 @@ export class GraphRenderer {
       !this.jelly.has(scene.draggingId)
     ) {
       const node = scene.nodes.find((item) => item.id === scene.draggingId);
-      if (node) {
-        this.jelly.set(node.id, {
-          lastX: node.x,
-          lastY: node.y,
-          speed: 0,
-          angle: 0,
-          scale: 1,
-          scaleVelocity: 0,
-          stretch: 0,
-          stretchVelocity: 0,
-        });
-      }
+      if (node) this.jelly.set(node.id, createJelly(node.x, node.y));
     }
 
     if (dt === 0) return;
@@ -707,59 +594,9 @@ export class GraphRenderer {
         this.jelly.delete(id);
         continue;
       }
-      const dragging = scene.draggingId === id;
-
-      const dx = node.x - state.lastX;
-      const dy = node.y - state.lastY;
-      state.lastX = node.x;
-      state.lastY = node.y;
-      const instantSpeed = dragging ? Math.hypot(dx, dy) / dt : 0;
-      // Suavizado exponencial de la velocidad para evitar tirones.
-      state.speed += (instantSpeed - state.speed) * Math.min(1, dt * 14);
-      if (dragging && Math.hypot(dx, dy) > 0.5) {
-        state.angle = Math.atan2(dy, dx);
-      }
-
-      const scaleTarget = dragging ? JELLY_GRAB_SCALE : 1;
-      const stretchTarget = dragging
-        ? Math.min(1, state.speed / JELLY_SPEED_FOR_MAX) * JELLY_MAX_STRETCH
-        : 0;
-
-      state.scaleVelocity +=
-        (JELLY_STIFFNESS * (scaleTarget - state.scale) -
-          JELLY_DAMPING * state.scaleVelocity) *
-        dt;
-      state.scale += state.scaleVelocity * dt;
-
-      state.stretchVelocity +=
-        (JELLY_STIFFNESS * (stretchTarget - state.stretch) -
-          JELLY_DAMPING * state.stretchVelocity) *
-        dt;
-      state.stretch += state.stretchVelocity * dt;
-
-      const atRest =
-        !dragging &&
-        Math.abs(state.scale - 1) < JELLY_REST_EPSILON &&
-        Math.abs(state.scaleVelocity) < JELLY_REST_EPSILON * 10 &&
-        Math.abs(state.stretch) < JELLY_REST_EPSILON &&
-        Math.abs(state.stretchVelocity) < JELLY_REST_EPSILON * 10;
+      const atRest = stepJelly(state, scene.draggingId === id, node.x, node.y, dt);
       if (atRest) this.jelly.delete(id);
     }
-  }
-
-  /** Aplica la deformación gelatinosa del vértice al contexto (si la hay). */
-  private applyJelly(ctx: CanvasRenderingContext2D, node: GraphNode): void {
-    const state = this.jelly.get(node.id);
-    if (!state) return;
-    // Conserva aproximadamente el área: se estira en la dirección del
-    // movimiento y se estrecha en la perpendicular.
-    const along = state.scale * (1 + state.stretch);
-    const across = state.scale * (1 - state.stretch * 0.6);
-    ctx.translate(node.x, node.y);
-    ctx.rotate(state.angle);
-    ctx.scale(along, across);
-    ctx.rotate(-state.angle);
-    ctx.translate(-node.x, -node.y);
   }
 
   private drawNodes(scene: Scene): void {
@@ -790,7 +627,7 @@ export class GraphRenderer {
       const isActive = isHovered || isSource;
 
       ctx.save();
-      this.applyJelly(ctx, node);
+      applyJelly(ctx, node.x, node.y, this.jelly.get(node.id));
 
       if (isHovered || isNeighbor || isSource) {
         ctx.save();
@@ -804,7 +641,7 @@ export class GraphRenderer {
 
       // Todos los nodos se dibujan como esfera sombreada; el foco (nodo
       // activo) solo añade un contorno fino y un halo suave, sin invertir.
-      this.drawShadedSphere(ctx, node.x, node.y, radius);
+      drawShadedSphere(ctx, node.x, node.y, radius);
 
       if (isActive) {
         ctx.save();

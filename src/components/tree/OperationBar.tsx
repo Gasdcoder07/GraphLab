@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import type { FormEvent, Ref } from 'react';
 import type { TreeOp } from '../../state/treeReducer';
 import type { TreeVariant } from '../../lib/trees/types';
 import { Icon } from '../ui/Icon';
@@ -6,6 +6,10 @@ import { heroFocus, heroPill, heroPillGhost, heroPillNormal, heroMeta } from '..
 
 interface OperationBarProps {
   variant: TreeVariant;
+  /** Texto del campo: vive en TreeLab para que el clic sobre un nodo pueda cargarlo. */
+  text: string;
+  onTextChange: (text: string) => void;
+  inputRef?: Ref<HTMLInputElement>;
   notice: string | null;
   canUndo: boolean;
   isEmpty: boolean;
@@ -22,6 +26,9 @@ const FIELD =
 /** Operaciones sobre el árbol: campo de clave o palabra + acciones (DESIGN.md Parte VII). */
 export function OperationBar({
   variant,
+  text,
+  onTextChange,
+  inputRef,
   notice,
   canUndo,
   isEmpty,
@@ -30,7 +37,6 @@ export function OperationBar({
   onClear,
   onOpenRepresentations,
 }: OperationBarProps) {
-  const [text, setText] = useState('');
   const isHeap = variant === 'heap';
   const isTrie = variant === 'trie';
 
@@ -43,9 +49,10 @@ export function OperationBar({
     <div className="flex flex-col gap-[10px]">
       <form className="flex flex-wrap items-center gap-2" onSubmit={submit('insert')} role="search" aria-label="Operaciones">
         <input
+          ref={inputRef}
           className={FIELD}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => onTextChange(event.target.value)}
           placeholder={isTrie ? 'palabra (a–z)' : 'clave (−999…999)'}
           aria-label={isTrie ? 'Palabra' : 'Clave'}
           autoComplete="off"

@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import type { LabId, LabModule } from '../../data/labs';
 import { LABS, STATUS_LABEL, getLab } from '../../data/labs';
 import { HOME_SECTIONS, LAB_DETAIL_COPY } from '../../data/homeContent';
-import { heroBody, heroCard, heroFocus, heroHeadline, heroLabel } from '../../styles/ui';
+import { heroBody, heroCard, heroFocus, heroHeadline, heroLabel, heroPill, heroPillActive } from '../../styles/ui';
 import { HomeSectionHeader } from './HomePanels';
 import { StatusPill } from '../ui/StatusPill';
 
@@ -52,7 +52,6 @@ function LabTab({
       aria-pressed={selected}
       aria-controls={DETAIL_ID}
       className={`${LAB_TAB} ${selected ? LAB_TAB_SELECTED : LAB_TAB_NORMAL}`}
-      // Solo selección visual: por ahora ningún módulo navega desde la home.
       onClick={() => onSelect(lab.id)}
       onKeyDown={(event) => {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -141,10 +140,20 @@ function LabDetail({ lab }: { lab: LabModule }) {
         </ul>
       </div>
 
-      {design && (
-        <p className="mt-auto mb-0 font-mono text-[11px] leading-[1.6] text-hero-muted">
-          {LAB_DETAIL_COPY.designNote}
-        </p>
+      {lab.href ? (
+        <a
+          href={lab.href}
+          className={`${heroPill} ${heroPillActive} mt-auto self-start no-underline`}
+        >
+          Abrir laboratorio
+          <span aria-hidden="true">→</span>
+        </a>
+      ) : (
+        design && (
+          <p className="mt-auto mb-0 font-mono text-[11px] leading-[1.6] text-hero-muted">
+            {LAB_DETAIL_COPY.designNote}
+          </p>
+        )
       )}
       </div>
     </div>

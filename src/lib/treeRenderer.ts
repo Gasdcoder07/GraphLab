@@ -1,8 +1,29 @@
+import {
+  JELLY_DAMPING,
+  JELLY_REST_EPSILON,
+  JELLY_STIFFNESS,
+  PULSE_RADIUS,
+  PULSE_SPEED_PX_PER_MS,
+  applyJelly,
+  buildDotGridBackground,
+  createJelly,
+  drawShadedSphere,
+  pointAlongSegments,
+  stepJelly,
+  type JellyState,
+} from './canvasShared';
 import { makeDitherCanvas } from './dither';
 import { layoutTree, type LayoutResult } from './trees/layout';
+import { bfsEdges, pathTo, subtreeOf } from './trees/pick';
 import type { NodeId, TreeVariant, TreeView, ViewNode } from './trees/types';
 
-/* Renderer imperativo de ÁRBOL/LAB (PLAN_ARBOLLAB.md §2). Monocromo: sin color semántico. */
+/*
+ * Renderer imperativo de ÁRBOL/LAB (DESIGN.md Parte VII). Comparte con el lienzo
+ * de grafos la esfera sombreada, el fondo con retícula, el halo de hover, la
+ * gelatina al arrastrar y el pulso de recorrido. Monocromo: sin color semántico.
+ */
+
+export type Pos = { x: number; y: number };
 
 export interface TreeScene {
   view: TreeView;
@@ -15,26 +36,55 @@ export interface TreeScene {
   showNulls: boolean;
   /** Si es false, el paso se dibuja de inmediato (prefers-reduced-motion o toggle). */
   animate: boolean;
+  /** Nodo bajo el cursor: resalta su subárbol y la ruta desde la raíz. */
+  hoveredId: NodeId | null;
+  /** Nodo arrastrado: sigue al puntero y vuelve con muelle al soltarlo. */
+  draggingId: NodeId | null;
+  pointer: Pos | null;
+  /** false con prefers-reduced-motion: sin pulso ni deformaciones animadas. */
+  motion: boolean;
+}
+
+export interface TreeHit {
+  id: NodeId;
+  /** Celda pulsada dentro de un nodo multiclave (B-tree); 0 en el resto. */
+  keyIndex: number;
 }
 
 const FG = '#f2f2f2';
 const BG = '#050505';
-const EDGE = 'rgba(242, 242, 242, 0.5)';
-const EDGE_DIM = 'rgba(242, 242, 242, 0.16)';
+const INK = '#0b0b0b';
+const EDGE_COLOR = 'rgba(255, 255, 255, 0.74)';
+const EDGE_COLOR_HOVERED = '#ffffff';
+const EDGE_WIDTH = 1.5;
+const HIGHLIGHT_WIDTH = 2.4;
+const DIM_EDGE_ALPHA = 0.24;
+const DIM_NODE_ALPHA = 0.4;
 const LABEL = 'rgba(242, 242, 242, 0.62)';
-const PAD_X = 30;
-const PAD_TOP = 26;
+const PAD_X = 34;
+const PAD_TOP = 64;
 const PAD_BOTTOM = 40;
 const TWEEN_MS = 240;
-const FONT_KEY = '500 12px "JetBrains Mono", ui-monospace, monospace';
+const BOX_HEIGHT = 26;
+const FONT_KEY = '700 12px "JetBrains Mono", ui-monospace, monospace';
+const FONT_KEY_SMALL = '700 10px "JetBrains Mono", ui-monospace, monospace';
 const FONT_SMALL = '500 10px "JetBrains Mono", ui-monospace, monospace';
-
-type Pos = { x: number; y: number };
 
 interface Frame {
   view: TreeView;
   layout: LayoutResult;
 }
+
+interface Spring {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+}
+
+type Drawn =
+  | { kind: 'disc'; x: number; y: number; r: number }
+  | { kind: 'box'; x: number; y: number; w: number; h: number; cell: number };
 
 function ease(t: number): number {
   return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -51,6 +101,13 @@ export class TreeRenderer {
   private tweenStart = 0;
   private tweening = false;
   private pattern: CanvasPattern | null = null;
+  private background: HTMLCanvasElement | null = null;
+  private drawn = new Map<NodeId, Drawn>();
+  private offsets = new Map<NodeId, Spring>();
+  private jelly = new Map<NodeId, JellyState>();
+  private lastFrameAt = 0;
+  private pulseKey = '';
+  private pulseStartedAt = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -68,8 +125,11 @@ export class TreeRenderer {
     this.canvas.style.width = `${width}px`;
     this.canvas.style.height = `${height}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const tile = makeDitherCanvas(FG, null, 0.55);
+    this.ctx.imageSmoothingEnabled = true;
+    /* Tramado oscuro sobre la esfera clara: el rojo se lee por textura, no por color. */
+    const tile = makeDitherCanvas(BG, null, 0.5);
     this.pattern = this.ctx.createPattern(tile, 'repeat');
+    this.background = buildDotGridBackground(width, height);
   }
 
   /** Fija la escena. Si cambia la vista y `animate` está activo, el paso anterior se interpola hasta el nuevo layout. */
@@ -83,7 +143,7 @@ export class TreeRenderer {
     this.scene = scene;
   }
 
-  /** Dibuja el cuadro en el instante `now`. Devuelve true mientras queda interpolación. */
+  /** Dibuja el cuadro en el instante `now`. Devuelve true mientras quede movimiento (tween, muelle o gelatina). */
   tick(now: number): boolean {
     if (!this.scene || !this.current || this.width <= 0) return false;
     const elapsed = now - this.tweenStart;
@@ -92,8 +152,30 @@ export class TreeRenderer {
       this.previous = null;
       this.tweening = false;
     }
-    this.draw(this.scene, this.current, this.previous, ease(t));
-    return this.tweening;
+    const dt = Math.min(1 / 30, Math.max(0, (now - this.lastFrameAt) / 1000));
+    this.lastFrameAt = now;
+    this.updateSprings(this.scene, this.current, this.previous, ease(t), dt);
+    this.draw(this.scene, this.current, this.previous, ease(t), now);
+    return this.tweening || this.offsets.size > 0 || this.jelly.size > 0;
+  }
+
+  /** Nodo bajo (x, y) según el último cuadro dibujado; los de encima ganan. */
+  hitTest(x: number, y: number): TreeHit | null {
+    const entries = [...this.drawn.entries()];
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const [id, d] = entries[i];
+      if (d.kind === 'disc') {
+        if (Math.hypot(d.x - x, d.y - y) <= d.r + 6) return { id, keyIndex: 0 };
+      } else {
+        const left = d.x - d.w / 2;
+        const top = d.y - d.h / 2;
+        if (x >= left - 4 && x <= left + d.w + 4 && y >= top - 4 && y <= top + d.h + 4) {
+          const keyIndex = Math.min(Math.floor(Math.max(0, x - left) / d.cell), Math.round(d.w / d.cell) - 1);
+          return { id, keyIndex };
+        }
+      }
+    }
+    return null;
   }
 
   private toPixels(p: Pos): Pos {
@@ -107,81 +189,197 @@ export class TreeRenderer {
     return (this.width - 2 * PAD_X) / Math.max(1, frame.layout.span);
   }
 
-  private draw(scene: TreeScene, frame: Frame, previous: Frame | null, t: number): void {
+  /** Posición del layout (interpolada durante el tween), sin el desplazamiento del arrastre. */
+  private basePos(id: NodeId, frame: Frame, previous: Frame | null, t: number): Pos {
+    const p = frame.layout.positions[id];
+    if (!p) return { x: 0, y: 0 };
+    const target = this.toPixels(p);
+    const from = previous?.layout.positions[id];
+    if (!from || t >= 1) return target;
+    const start = this.toPixels(from);
+    return { x: start.x + (target.x - start.x) * t, y: start.y + (target.y - start.y) * t };
+  }
+
+  /** Arrastre elástico: el nodo sigue al puntero y, al soltarlo, un muelle lo devuelve al layout. */
+  private updateSprings(scene: TreeScene, frame: Frame, previous: Frame | null, t: number, dt: number): void {
+    const dragId = scene.draggingId !== null && frame.view.nodes[scene.draggingId] ? scene.draggingId : null;
+
+    if (dragId !== null && scene.pointer) {
+      const base = this.basePos(dragId, frame, previous, t);
+      const spring = this.offsets.get(dragId) ?? { x: 0, y: 0, vx: 0, vy: 0 };
+      spring.x = scene.pointer.x - base.x;
+      spring.y = scene.pointer.y - base.y;
+      spring.vx = 0;
+      spring.vy = 0;
+      this.offsets.set(dragId, spring);
+    }
+
+    for (const [id, spring] of this.offsets) {
+      if (!frame.view.nodes[id]) {
+        this.offsets.delete(id);
+        continue;
+      }
+      if (id === dragId) continue;
+      if (!scene.motion || dt === 0) {
+        if (!scene.motion) this.offsets.delete(id);
+        continue;
+      }
+      spring.vx += (-JELLY_STIFFNESS * spring.x - JELLY_DAMPING * spring.vx) * dt;
+      spring.vy += (-JELLY_STIFFNESS * spring.y - JELLY_DAMPING * spring.vy) * dt;
+      spring.x += spring.vx * dt;
+      spring.y += spring.vy * dt;
+      const rest =
+        Math.hypot(spring.x, spring.y) < 0.2 && Math.hypot(spring.vx, spring.vy) < JELLY_REST_EPSILON * 1000;
+      if (rest) this.offsets.delete(id);
+    }
+
+    if (!scene.motion) {
+      this.jelly.clear();
+      return;
+    }
+    if (dragId !== null && !this.jelly.has(dragId)) {
+      const p = this.displayPos(dragId, frame, previous, t);
+      this.jelly.set(dragId, createJelly(p.x, p.y));
+    }
+    if (dt === 0) return;
+    for (const [id, state] of this.jelly) {
+      if (!frame.view.nodes[id]) {
+        this.jelly.delete(id);
+        continue;
+      }
+      const p = this.displayPos(id, frame, previous, t);
+      if (stepJelly(state, id === dragId, p.x, p.y, dt)) this.jelly.delete(id);
+    }
+  }
+
+  private displayPos(id: NodeId, frame: Frame, previous: Frame | null, t: number): Pos {
+    const base = this.basePos(id, frame, previous, t);
+    const offset = this.offsets.get(id);
+    return offset ? { x: base.x + offset.x, y: base.y + offset.y } : base;
+  }
+
+  /** Secuencia de aristas del pulso: la ruta del paso o, si no hay, BFS desde el nodo bajo el cursor (o la raíz). */
+  private pulseSequence(scene: TreeScene, view: TreeView): [NodeId, NodeId][] {
+    if (scene.path.length > 1) {
+      const pairs: [NodeId, NodeId][] = [];
+      for (let i = 1; i < scene.path.length; i++) {
+        const parent = view.nodes[scene.path[i - 1]];
+        if (parent && parent.children.includes(scene.path[i])) pairs.push([scene.path[i - 1], scene.path[i]]);
+      }
+      if (pairs.length > 0) return pairs;
+    }
+    const start = scene.hoveredId !== null && view.nodes[scene.hoveredId] ? scene.hoveredId : view.rootId;
+    return bfsEdges(view, start);
+  }
+
+  private trim(d: Drawn | undefined): number {
+    if (!d) return 0;
+    return d.kind === 'disc' ? d.r : d.h / 2;
+  }
+
+  private draw(scene: TreeScene, frame: Frame, previous: Frame | null, t: number, now: number): void {
     const { ctx } = this;
     ctx.clearRect(0, 0, this.width, this.height);
-    ctx.fillStyle = BG;
-    ctx.fillRect(0, 0, this.width, this.height);
+    if (this.background) ctx.drawImage(this.background, 0, 0, this.width, this.height);
+    this.drawn.clear();
 
     const view = frame.view;
     if (view.rootId === null) {
-      ctx.fillStyle = LABEL;
-      ctx.font = FONT_KEY;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('Árbol vacío', this.width / 2, this.height / 2);
+      this.drawEmptyState();
       return;
     }
 
-    const pos = (id: NodeId): Pos => {
-      const p = frame.layout.positions[id];
-      if (!p) return { x: 0, y: 0 };
-      const from = previous?.layout.positions[id];
-      const target = this.toPixels(p);
-      if (!from || t >= 1) return target;
-      const start = this.toPixels(from);
-      return { x: start.x + (target.x - start.x) * t, y: start.y + (target.y - start.y) * t };
-    };
-
-    const hasPath = scene.path.length > 0;
-    const onPath = new Set(scene.path);
-    const unit = this.unitWidth(frame);
-    const radius = Math.min(17, Math.max(6, unit * 0.42));
+    const pos = (id: NodeId): Pos => this.displayPos(id, frame, previous, t);
     const trie = scene.variant === 'trie';
     const boxed = scene.variant === 'btree';
+    const unit = this.unitWidth(frame);
+    const baseRadius = Math.min(17, Math.max(6, unit * 0.42));
+    const discRadius = trie ? Math.min(14, Math.max(8, baseRadius * 0.85)) : baseRadius;
 
-    /* Aristas: primero, debajo de los nodos. */
-    const drawEdge = (parentId: NodeId, childId: NodeId, label: string | undefined, alpha: number) => {
-      const a = pos(parentId);
-      const b = pos(childId);
-      const onRoute = onPath.has(parentId) && onPath.has(childId) && scene.path.indexOf(childId) === scene.path.indexOf(parentId) + 1;
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.strokeStyle = onRoute ? FG : hasPath ? EDGE_DIM : EDGE;
-      ctx.lineWidth = onRoute ? 2.4 : 1.2;
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
-      if (label) {
-        const mx = (a.x + b.x) / 2;
-        const my = (a.y + b.y) / 2;
-        ctx.font = FONT_KEY;
-        const w = ctx.measureText(label).width + 8;
-        ctx.fillStyle = BG;
-        ctx.fillRect(mx - w / 2, my - 9, w, 18);
-        ctx.fillStyle = FG;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(label, mx, my);
-      }
-      ctx.restore();
-    };
+    /* Énfasis: el hover (subárbol + ruta desde la raíz) manda sobre la ruta del paso. */
+    const hovered = scene.hoveredId !== null && view.nodes[scene.hoveredId] ? scene.hoveredId : null;
+    let emphasis: Set<NodeId> | null = null;
+    let isEmphasizedEdge: (parent: NodeId, child: NodeId) => boolean = () => false;
+    if (hovered !== null) {
+      const set = subtreeOf(view, hovered);
+      pathTo(view, hovered).forEach((id) => set.add(id));
+      emphasis = set;
+      isEmphasizedEdge = (parent, child) => set.has(parent) && set.has(child);
+    } else if (scene.path.length > 0) {
+      emphasis = new Set(scene.path);
+      const path = scene.path;
+      isEmphasizedEdge = (parent, child) => {
+        const i = path.indexOf(parent);
+        return i >= 0 && path[i + 1] === child;
+      };
+    }
 
+    /* Geometría provisional de cada nodo (para recortar aristas y el pulso). */
     for (const id of Object.keys(view.nodes)) {
       const node = view.nodes[Number(id)];
-      const alpha = previous && !previous.view.nodes[Number(id)] ? t : 1;
-      node.children.forEach((child, i) => {
-        if (child === null) return;
-        drawEdge(node.id, child, trie ? node.edgeLabels?.[i] : undefined, alpha);
+      const p = pos(node.id);
+      const active = hovered === node.id || scene.draggingId === node.id;
+      if (boxed) {
+        const cell = Math.min(44, Math.max(16, unit * 0.92));
+        this.drawn.set(node.id, { kind: 'box', x: p.x, y: p.y, w: cell * Math.max(1, node.keys.length), h: BOX_HEIGHT, cell });
+      } else {
+        this.drawn.set(node.id, { kind: 'disc', x: p.x, y: p.y, r: active ? discRadius + 2 : discRadius });
+      }
+    }
+
+    /* Pulso de recorrido. */
+    let pulse: { parent: NodeId; child: NodeId; x: number; y: number } | null = null;
+    if (scene.motion) {
+      const sequence = this.pulseSequence(scene, view);
+      const key = sequence.map(([a, b]) => `${a}>${b}`).join('|');
+      if (key !== this.pulseKey) {
+        this.pulseKey = key;
+        this.pulseStartedAt = now;
+      }
+      const segments = sequence.map(([a, b]) => {
+        const pa = pos(a);
+        const pb = pos(b);
+        const length = Math.hypot(pb.x - pa.x, pb.y - pa.y) || 1;
+        const ux = (pb.x - pa.x) / length;
+        const uy = (pb.y - pa.y) / length;
+        const ta = Math.min(length / 2, this.trim(this.drawn.get(a)));
+        const tb = Math.min(length / 2, this.trim(this.drawn.get(b)));
+        return { ax: pa.x + ux * ta, ay: pa.y + uy * ta, bx: pb.x - ux * tb, by: pb.y - uy * tb };
       });
+      const at = pointAlongSegments(segments, (now - this.pulseStartedAt) * PULSE_SPEED_PX_PER_MS);
+      if (at) pulse = { parent: sequence[at.index][0], child: sequence[at.index][1], x: at.x, y: at.y };
+    }
+
+    /* Aristas: primero, debajo de los nodos. */
+    for (const id of Object.keys(view.nodes)) {
+      const node = view.nodes[Number(id)];
+      const appear = previous && !previous.view.nodes[node.id] ? t : 1;
+      node.children.forEach((child, i) => {
+        if (child === null || !view.nodes[child]) return;
+        const highlighted =
+          isEmphasizedEdge(node.id, child) || (pulse !== null && pulse.parent === node.id && pulse.child === child);
+        const dimmed = emphasis !== null && !highlighted;
+        this.drawEdge(pos(node.id), pos(child), trie ? node.edgeLabels?.[i] : undefined, {
+          alpha: appear * (dimmed ? DIM_EDGE_ALPHA : 1),
+          highlighted,
+        });
+      });
+    }
+
+    if (pulse) {
+      ctx.save();
+      ctx.fillStyle = EDGE_COLOR_HOVERED;
+      ctx.beginPath();
+      ctx.arc(pulse.x, pulse.y, PULSE_RADIUS, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     /* Huecos NIL/nulos: cuadrado hueco en la posición del hueco. */
     if (scene.showNulls && !trie && !boxed) {
       for (const hole of frame.layout.holes) {
         const p = this.toPixels(hole);
-        const parentDimmed = hasPath && !onPath.has(hole.parent);
+        const parentDimmed = emphasis !== null && !emphasis.has(hole.parent);
         ctx.save();
         ctx.globalAlpha = parentDimmed ? 0.3 : 0.7;
         ctx.strokeStyle = FG;
@@ -191,73 +389,138 @@ export class TreeRenderer {
       }
     }
 
-    /* Nodos. */
-    for (const id of Object.keys(view.nodes)) {
-      const node = view.nodes[Number(id)];
-      const alpha = previous && !previous.view.nodes[Number(id)] ? t : 1;
-      const dimmed = hasPath && !onPath.has(node.id);
-      const p = pos(node.id);
-      this.drawNode(node, p, { radius, unit, alpha: dimmed ? alpha * 0.4 : alpha }, scene, frame, node.id);
+    /* Nodos: el arrastrado y el de hover se dibujan al final, por encima. */
+    const order = Object.keys(view.nodes)
+      .map(Number)
+      .sort((a, b) => Number(a === scene.draggingId || a === hovered) - Number(b === scene.draggingId || b === hovered));
+    for (const id of order) {
+      const node = view.nodes[id];
+      const appear = previous && !previous.view.nodes[id] ? t : 1;
+      const dimmed = emphasis !== null && !emphasis.has(id);
+      this.drawNode(node, pos(id), {
+        radius: discRadius,
+        unit,
+        alpha: dimmed ? appear * DIM_NODE_ALPHA : appear,
+        hovered: hovered === id,
+        dragging: scene.draggingId === id,
+      }, scene, frame);
     }
 
     /* Nodos que salen (aparecían en el paso anterior): se desvanecen. */
     if (previous && t < 1) {
       for (const id of Object.keys(previous.view.nodes)) {
         const node = previous.view.nodes[Number(id)];
-        if (view.nodes[Number(id)]) continue;
-        const p = this.toPixels(previous.layout.positions[Number(id)]);
-        this.drawNode(node, p, { radius, unit, alpha: 1 - t }, scene, previous, node.id);
+        if (view.nodes[node.id]) continue;
+        const p = this.toPixels(previous.layout.positions[node.id]);
+        this.drawNode(node, p, { radius: discRadius, unit, alpha: 1 - t, hovered: false, dragging: false }, scene, previous, false);
       }
     }
+  }
+
+  private drawEdge(a: Pos, b: Pos, label: string | undefined, opts: { alpha: number; highlighted: boolean }): void {
+    const { ctx } = this;
+    ctx.save();
+    ctx.globalAlpha = opts.alpha;
+    ctx.strokeStyle = opts.highlighted ? EDGE_COLOR_HOVERED : EDGE_COLOR;
+    ctx.lineWidth = opts.highlighted ? HIGHLIGHT_WIDTH : EDGE_WIDTH;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    if (label) {
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      ctx.font = FONT_KEY;
+      const w = ctx.measureText(label).width + 10;
+      ctx.beginPath();
+      ctx.roundRect(mx - w / 2, my - 9, w, 18, 3);
+      ctx.fillStyle = BG;
+      ctx.fill();
+      ctx.strokeStyle = opts.highlighted ? EDGE_COLOR_HOVERED : 'rgba(125, 125, 125, 0.7)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = FG;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, mx, my + 0.5);
+    }
+    ctx.restore();
+  }
+
+  /** Halo suave del nodo activo (hover, arrastre o foco), como en el lienzo de grafos. */
+  private drawHalo(p: Pos, r: number, strong: boolean, box?: { w: number; h: number }): void {
+    const { ctx } = this;
+    ctx.save();
+    ctx.globalAlpha *= strong ? 0.32 : 0.16;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.beginPath();
+    if (box) ctx.roundRect(p.x - box.w / 2 - 10, p.y - box.h / 2 - 10, box.w + 20, box.h + 20, 12);
+    else ctx.arc(p.x, p.y, r + 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   private drawNode(
     node: ViewNode,
     p: Pos,
-    opts: { radius: number; unit: number; alpha: number },
+    opts: { radius: number; unit: number; alpha: number; hovered: boolean; dragging: boolean },
     scene: TreeScene,
     frame: Frame,
-    id: NodeId,
+    record = true,
   ): void {
     const { ctx } = this;
+    const id = node.id;
     const focused = scene.focus.includes(id);
     const isPivot = scene.pivot === id;
-    const isTrie = scene.variant === 'trie';
-    const isBoxed = scene.variant === 'btree';
+    const active = opts.hovered || opts.dragging;
     ctx.save();
     ctx.globalAlpha = opts.alpha;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    if (isBoxed) {
+    if (scene.variant === 'btree') {
       const cell = Math.min(44, Math.max(16, opts.unit * 0.92));
-      const w = cell * node.keys.length;
-      const h = 26;
+      const w = cell * Math.max(1, node.keys.length);
+      const h = BOX_HEIGHT;
       const x = p.x - w / 2;
       const y = p.y - h / 2;
+      if (record) this.drawn.set(id, { kind: 'box', x: p.x, y: p.y, w, h, cell });
+
+      applyJelly(ctx, p.x, p.y, this.jelly.get(id));
+      if (active || focused) this.drawHalo(p, 0, true, { w, h });
+
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, 3);
-      ctx.fillStyle = focused ? FG : BG;
+      if (focused) {
+        ctx.fillStyle = FG;
+      } else {
+        /* Equivalente rectangular de la esfera: luz desde arriba. */
+        const gradient = ctx.createLinearGradient(x, y, x, y + h);
+        gradient.addColorStop(0, '#e6e6e6');
+        gradient.addColorStop(0.6, '#9a9a9a');
+        gradient.addColorStop(1, '#4a4a4a');
+        ctx.fillStyle = gradient;
+      }
       ctx.fill();
-      ctx.strokeStyle = FG;
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = active ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = active ? 1.5 : 1;
       ctx.stroke();
       node.keys.forEach((k, i) => {
         if (i > 0) {
           ctx.beginPath();
-          ctx.moveTo(x + i * cell, y);
-          ctx.lineTo(x + i * cell, y + h);
-          ctx.strokeStyle = focused ? BG : FG;
+          ctx.moveTo(x + i * cell, y + 3);
+          ctx.lineTo(x + i * cell, y + h - 3);
+          ctx.strokeStyle = 'rgba(5, 5, 5, 0.55)';
           ctx.lineWidth = 1;
           ctx.stroke();
         }
         ctx.font = FONT_KEY;
-        ctx.fillStyle = focused ? BG : FG;
+        ctx.fillStyle = focused ? BG : INK;
         ctx.fillText(k, x + (i + 0.5) * cell, p.y + 0.5);
       });
       if (focused) {
         ctx.beginPath();
-        ctx.roundRect(x - 5, y - 5, w + 10, h + 10, 4);
+        ctx.roundRect(x - 5, y - 5, w + 10, h + 10, 3);
         ctx.strokeStyle = FG;
         ctx.lineWidth = 1;
         ctx.stroke();
@@ -266,7 +529,13 @@ export class TreeRenderer {
       return;
     }
 
-    const r = isTrie ? Math.min(14, Math.max(8, opts.radius * 0.85)) : opts.radius;
+    const r = active ? opts.radius + 2 : opts.radius;
+    if (record) this.drawn.set(id, { kind: 'disc', x: p.x, y: p.y, r });
+
+    ctx.save();
+    applyJelly(ctx, p.x, p.y, this.jelly.get(id));
+
+    if (active || focused) this.drawHalo(p, r, active || focused);
 
     if (isPivot) {
       ctx.beginPath();
@@ -279,28 +548,36 @@ export class TreeRenderer {
     }
 
     if (focused) {
+      /* Foco del paso: disco invertido + halo de 1 px (VII.2). */
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = FG;
+      ctx.fill();
       ctx.beginPath();
       ctx.arc(p.x, p.y, r + 5, 0, Math.PI * 2);
       ctx.strokeStyle = FG;
       ctx.lineWidth = 1;
       ctx.stroke();
+    } else {
+      drawShadedSphere(ctx, p.x, p.y, r, node.mark === 'black');
+      if (node.mark === 'red' && this.pattern) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = this.pattern;
+        ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+        ctx.restore();
+      }
     }
 
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-    if (focused) {
-      ctx.fillStyle = FG;
-    } else if (node.mark === 'red' && this.pattern) {
-      ctx.fillStyle = this.pattern;
-    } else if (node.mark === 'black') {
-      ctx.fillStyle = '#0b0b0b';
-    } else {
-      ctx.fillStyle = BG;
+    if (active) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.stroke();
     }
-    ctx.fill();
-    ctx.strokeStyle = FG;
-    ctx.lineWidth = node.mark === 'black' ? 1 : 1.2;
-    ctx.stroke();
 
     if (node.mark === 'terminal') {
       ctx.beginPath();
@@ -310,19 +587,31 @@ export class TreeRenderer {
       ctx.stroke();
     }
 
-    /* Texto dentro del disco. */
-    ctx.fillStyle = focused ? BG : FG;
-    if (isTrie) {
-      if (frame.view.rootId === id) {
-        ctx.font = FONT_KEY;
-        ctx.fillText('ε', p.x, p.y + 0.5);
-      }
+    /* Texto dentro de la esfera: tinta oscura sobre la zona clara; claro sobre negro o tramado. */
+    let text: string | null = null;
+    if (scene.variant === 'trie') {
+      if (frame.view.rootId === id) text = 'ε';
     } else if (scene.showKeys && node.keys.length > 0) {
-      ctx.font = r < 9 ? FONT_SMALL : FONT_KEY;
-      ctx.fillText(node.keys[0], p.x, p.y + 0.5);
+      text = node.keys[0];
     }
+    if (text !== null) {
+      ctx.font = r < 11 ? FONT_KEY_SMALL : FONT_KEY;
+      if (focused) {
+        ctx.fillStyle = BG;
+      } else if (node.mark === 'red') {
+        ctx.lineWidth = 3;
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = BG;
+        ctx.strokeText(text, p.x, p.y + 0.5);
+        ctx.fillStyle = FG;
+      } else {
+        ctx.fillStyle = node.mark === 'black' ? FG : INK;
+      }
+      ctx.fillText(text, p.x, p.y + 0.5);
+    }
+    ctx.restore();
 
-    /* Anotaciones: rojo (R), altura (h), badge (bf o índice). */
+    /* Anotaciones fuera del disco, sin deformación: rojo (R), altura (h), badge (bf o índice). */
     ctx.font = FONT_SMALL;
     ctx.fillStyle = LABEL;
     if (node.mark === 'red') {
@@ -337,6 +626,28 @@ export class TreeRenderer {
     if (showBadge) {
       ctx.fillText(node.badge as string, p.x, p.y + r + 12);
     }
+    ctx.restore();
+  }
+
+  private drawEmptyState(): void {
+    const { ctx } = this;
+    const centerX = this.width / 2;
+    const centerY = this.height / 2;
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.fillRect(centerX - 44, centerY - 64, 88, 26);
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = '#e8e8e8';
+    ctx.font = '700 14px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('ÁRBOL VACÍO', centerX, centerY - 16);
+    ctx.fillStyle = '#8a8a8a';
+    ctx.font = '400 10px "JetBrains Mono", monospace';
+    ctx.fillText('ESCRIBE UNA CLAVE E INSERTA O CARGA UNA SEMILLA', centerX, centerY + 8);
     ctx.restore();
   }
 }

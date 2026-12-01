@@ -16,7 +16,7 @@ interface VariantPanelProps {
 
 const ROW =
   `grid grid-cols-[22px_minmax(0,1fr)_14px] items-center gap-[10px] w-full px-[14px] py-[9px] rounded-[12px] border-0 text-left cursor-pointer ${heroFocus} ` +
-  'transition-colors duration-150 ease-in-out max-[620px]:min-h-[44px]';
+  'transition-colors duration-150 ease-in-out max-[620px]:min-h-[44px] min-[1281px]:py-[7px]';
 
 const SEED_LABEL: Record<SeedKind, string> = {
   sorted: 'Ordenada',
@@ -57,7 +57,7 @@ export function VariantPanel({
                     <span className={`block text-[14px] truncate ${active ? 'text-hero-text font-medium' : 'text-hero-secondary'}`}>
                       {v.name}
                     </span>
-                    <span className={heroMeta}>{v.badge}</span>
+                    <span className={`${heroMeta} min-[1281px]:hidden`}>{v.badge}</span>
                   </span>
                   <span className="font-mono text-[12px] text-hero-accent" aria-hidden="true">
                     {active ? '●' : '›'}
@@ -68,16 +68,21 @@ export function VariantPanel({
           })}
         </ul>
 
-        <div className={`${heroInset} mt-[18px] p-[16px] flex flex-col gap-[10px]`}>
+        <div className={`${heroInset} mt-[12px] p-[14px] flex flex-col gap-[8px]`}>
           <span className={heroLabel}>{definition.badge}</span>
           <h3 className="m-0 text-[15px] font-medium text-hero-text">{definition.title}</h3>
-          <p className={`${heroBody} text-[13px]`}>{definition.description}</p>
+          <p className={`${heroBody} text-[13px] line-clamp-2`}>{definition.description}</p>
           <code className="font-mono text-[12px] text-hero-secondary break-words">{definition.formula}</code>
         </div>
 
-        <div className="flex flex-col gap-[14px] mt-[18px]">
+        <div className="flex flex-col gap-[10px] mt-[12px]">
           <span className={heroLabel}>Semilla</span>
-          <div className={`${heroSegment} w-full`} role="group" aria-label="Tipo de semilla">
+          <div
+            className={`${heroSegment} w-full`}
+            role="group"
+            aria-label="Tipo de semilla"
+            title="Carga una semilla para reemplazar el árbol actual de esta variante"
+          >
             {(Object.keys(SEED_LABEL) as SeedKind[]).map((kind) => (
               <button
                 key={kind}
@@ -121,9 +126,6 @@ export function VariantPanel({
               <Slider label="Orden mínimo t" value={params.t} min={2} max={4} onChange={(v) => onParam('t', v)} />
             </>
           )}
-          <span className={`${heroBody} text-[12px]`}>
-            Carga una semilla para reemplazar el árbol actual de esta variante.
-          </span>
         </div>
       </div>
     </section>

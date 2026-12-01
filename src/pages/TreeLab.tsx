@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent } from 'react';
+import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { LabHeader } from '../components/LabHeader';
 import { RepresentationModal } from '../components/tree/RepresentationModal';
 import { OperationBar } from '../components/tree/OperationBar';
@@ -7,7 +7,9 @@ import { TreeAnalysisPanel } from '../components/tree/TreeAnalysisPanel';
 import { TreeStage } from '../components/tree/TreeStage';
 import { VariantPanel } from '../components/tree/VariantPanel';
 import { Toggle } from '../components/ui/Toggle';
+import { pickedText } from '../lib/trees/pick';
 import { keyText } from '../lib/trees/trace';
+import type { NodeId } from '../lib/trees/types';
 import type { TreeSession } from '../state/useTreeSession';
 import type { TreeOp } from '../state/treeReducer';
 import { heroCard, heroCardBody, heroGutter, labFooterItem, labMain, labSide } from '../styles/ui';
@@ -26,6 +28,8 @@ const OP_LABEL: Record<TreeOp, string> = {
 export function TreeLab({ session }: TreeLabProps) {
   const { state, definition, view, currentStep, analysis, invariants, canUndo, handlers } = session;
   const [representationsOpen, setRepresentationsOpen] = useState(false);
+  const [opText, setOpText] = useState('');
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const trace = state.trace;
   const isTrie = state.variant === 'trie';
   /* Forma binaria (con huecos NIL/nulos): BST, AVL, rojo-negro y heap. */
@@ -44,6 +48,15 @@ export function TreeLab({ session }: TreeLabProps) {
       showNulls: state.showNulls,
     }),
     [view, state.variant, currentStep, state.showKeys, state.showHeight, state.showNulls],
+  );
+
+  /* Clic sobre un nodo: carga su clave (o el prefijo en el trie) en el campo, sin ejecutar. */
+  const handlePickNode = useCallback(
+    (id: NodeId, keyIndex: number) => {
+      setOpText(pickedText(view, state.variant, id, keyIndex));
+      inputRef.current?.focus();
+    },
+    [view, state.variant],
   );
 
   const stageLabel = currentStep
@@ -71,7 +84,10 @@ export function TreeLab({ session }: TreeLabProps) {
   const lastOp = trace ? `${OP_LABEL[trace.op]} ${keyText(trace.key)}` : null;
 
   return (
-    <div className="lab relative flex flex-col min-h-screen text-hero-text bg-hero-ink" onKeyDown={onKeyDown}>
+    <div
+      className="lab relative flex flex-col min-h-screen min-[1281px]:h-dvh min-[1281px]:min-h-0 min-[1281px]:overflow-hidden text-hero-text bg-hero-ink"
+      onKeyDown={onKeyDown}
+    >
       <div
         className="absolute inset-x-0 top-0 h-[70vh] bg-[image:var(--hero-bg)] pointer-events-none [mask-image:linear-gradient(to_bottom,#000_40%,transparent)]"
         aria-hidden="true"
@@ -105,7 +121,9 @@ export function TreeLab({ session }: TreeLabProps) {
         />
       </LabHeader>
 
-      <main className={`relative ${labMain}`}>
+      <main
+        className={`relative ${labMain} animate-lab-swap min-[1281px]:min-h-0 min-[1281px]:flex-1 min-[1281px]:items-stretch min-[1281px]:grid-rows-[minmax(0,1fr)] min-[1281px]:pt-[16px] min-[1281px]:pb-[12px]`}
+      >
         <aside className={labSide}>
           <VariantPanel
             variant={state.variant}
@@ -118,11 +136,14 @@ export function TreeLab({ session }: TreeLabProps) {
           />
         </aside>
 
-        <section className="flex flex-col gap-[12px] min-w-0">
+        <section className="flex flex-col gap-[12px] min-w-0 min-[1281px]:min-h-0">
           <div className={heroCard}>
             <div className={heroCardBody}>
               <OperationBar
                 variant={state.variant}
+                text={opText}
+                onTextChange={setOpText}
+                inputRef={inputRef}
                 notice={state.notice}
                 canUndo={canUndo}
                 isEmpty={isEmpty}
@@ -134,7 +155,7 @@ export function TreeLab({ session }: TreeLabProps) {
             </div>
           </div>
 
-          <TreeStage scene={scene} animate={state.animate} label={stageLabel} />
+          <TreeStage scene={scene} animate={state.animate} label={stageLabel} onPickNode={handlePickNode} />
 
           <div className={heroCard}>
             <div className={heroCardBody}>
@@ -175,7 +196,7 @@ export function TreeLab({ session }: TreeLabProps) {
       />
 
       <div className={`relative w-full ${heroGutter}`}>
-        <footer className="flex flex-wrap items-center justify-between gap-y-3 gap-x-[24px] w-full max-w-[1640px] mx-auto pt-[24px] pb-[28px] border-t border-hero-line">
+        <footer className="flex flex-wrap items-center justify-between gap-y-3 gap-x-[24px] w-full max-w-[1640px] mx-auto pt-[24px] pb-[28px] min-[1281px]:pt-[12px] min-[1281px]:pb-[12px] border-t border-hero-line">
           <span className="font-display-hero text-[22px] leading-none tracking-[0.02em] text-hero-text">
             ÁRBOL<span className="text-hero-muted">/</span>LAB
           </span>

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { navigate, useHashRoute } from './lib/router';
+import { NavMenuProvider, type NavCurrent } from './components/NavMenu';
 import { Home } from './pages/Home';
 import { GraphLab } from './pages/GraphLab';
 import { TreeLab } from './pages/TreeLab';
@@ -22,17 +23,19 @@ export default function App() {
           : 'DSLAB · Laboratorio de estructuras de datos y matemáticas';
   }, [route.name]);
 
-  if (route.name === 'graph') {
-    return <GraphLab session={session} />;
-  }
-
-  if (route.name === 'tree') {
-    return <TreeLab session={treeSession} />;
-  }
+  /* El menú de laboratorios vive aquí: su cierre animado sobrevive al cambio de ruta. */
+  const current: NavCurrent =
+    route.name === 'graph' ? 'graphs' : route.name === 'tree' ? 'trees' : 'home';
 
   return (
-    <Home
-      onOpenGraph={() => navigate('/grafos')}
-    />
+    <NavMenuProvider current={current}>
+      {route.name === 'graph' ? (
+        <GraphLab session={session} />
+      ) : route.name === 'tree' ? (
+        <TreeLab session={treeSession} />
+      ) : (
+        <Home onOpenGraph={() => navigate('/grafos')} />
+      )}
+    </NavMenuProvider>
   );
 }

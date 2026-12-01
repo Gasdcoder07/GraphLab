@@ -1,5 +1,6 @@
 import { scrollToSection } from '../../lib/router';
 import { HERO_CTA, HERO_NAV_LINKS } from '../../data/heroContent';
+import { NavMenuTrigger } from '../NavMenu';
 
 interface HomeNavProps {
   onOpenGraph: () => void;
@@ -49,6 +50,7 @@ export function HomeNav({ onOpenGraph }: HomeNavProps) {
           </a>
         </nav>
 
+        <div className="flex items-center gap-[10px]">
         <a
           className="group inline-flex items-center justify-center gap-2 h-[40px] px-[18px] rounded-full bg-[var(--hero-cta-bg)] text-[13px] font-medium text-hero-text no-underline whitespace-nowrap transition-colors duration-150 ease-in-out hover:bg-[var(--hero-cta-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hero-text max-[620px]:px-[14px] max-[620px]:text-[12px]"
           href={HERO_CTA.href}
@@ -75,6 +77,8 @@ export function HomeNav({ onOpenGraph }: HomeNavProps) {
             />
           </svg>
         </a>
+        <NavMenuTrigger />
+        </div>
       </div>
     </header>
   );

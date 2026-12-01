@@ -1,30 +1,91 @@
 import { useEffect, useRef, useState } from 'react';
-import { TreeRenderer, type TreeScene } from '../../lib/treeRenderer';
+import type { PointerEvent as ReactPointerEvent } from 'react';
+import { TreeRenderer, type Pos, type TreeScene } from '../../lib/treeRenderer';
+import { prefixOf } from '../../lib/trees/pick';
+import type { NodeId, TreeView, TreeVariant } from '../../lib/trees/types';
 import type { Size } from '../../types';
+import { Icon } from '../ui/Icon';
 import { heroCard } from '../../styles/ui';
 
+type BaseScene = Omit<TreeScene, 'animate' | 'hoveredId' | 'draggingId' | 'pointer' | 'motion'>;
+
 interface TreeStageProps {
-  scene: Omit<TreeScene, 'animate'>;
+  scene: BaseScene;
   animate: boolean;
   label: string;
+  /** Clic sin arrastre sobre un nodo (`keyIndex` = celda en el B-tree). */
+  onPickNode: (id: NodeId, keyIndex: number) => void;
 }
 
-/** Lienzo del árbol: layout automático, tween entre pasos y sin arrastre. */
-export function TreeStage({ scene, animate, label }: TreeStageProps) {
+const CHIP =
+  'inline-flex items-center gap-[6px] max-w-full min-h-[28px] px-[12px] py-[5px] rounded-full font-mono text-[11px] leading-[1.35]';
+const CHIP_NORMAL = 'bg-[var(--hero-chip-bg)] text-hero-secondary';
+const LEGEND_ITEM = 'inline-flex items-center gap-[6px] whitespace-nowrap';
+
+/* Las muestras reproducen la codificación del canvas (VII.2). */
+const SWATCH = 'inline-block w-[10px] h-[10px] rounded-full';
+const SPHERE = 'bg-[radial-gradient(circle_at_35%_30%,#e6e6e6,#8a8a8a_55%,#2a2a2a)]';
+const SPHERE_DARK = 'bg-[radial-gradient(circle_at_35%_30%,#5a5a5a,#262626_55%,#0b0b0b)] border border-hero-text';
+
+/** Umbral en px para distinguir un clic de un arrastre. */
+const DRAG_THRESHOLD = 4;
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+function nodeStatus(view: TreeView, variant: TreeVariant, id: NodeId | null): string {
+  const node = id !== null ? view.nodes[id] : undefined;
+  if (!node) return 'Nodo: ninguno';
+  if (variant === 'trie') {
+    const prefix = prefixOf(view, node.id);
+    return `${prefix === '' ? 'ε' : prefix} · ${node.mark === 'terminal' ? 'palabra' : 'prefijo'}`;
+  }
+  if (variant === 'btree') return `[${node.keys.join(' ')}] · ${node.keys.length} claves`;
+  const parts: string[] = [];
+  if (variant === 'heap' && node.badge) parts.push(node.badge);
+  parts.push(node.keys[0] ?? '');
+  if (node.height !== undefined) parts.push(`h${node.height}`);
+  if (variant === 'avl' && node.badge) parts.push(node.badge);
+  if (variant === 'rb' && node.mark) parts.push(node.mark === 'red' ? 'rojo' : 'negro');
+  return parts.join(' · ');
+}
+
+/** Lienzo del árbol: layout automático con tween, hover del subárbol, arrastre elástico y pulso de recorrido. */
+export function TreeStage({ scene, animate, label, onPickNode }: TreeStageProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<TreeRenderer | null>(null);
+  const sceneRef = useRef<TreeScene | null>(null);
+  const pressRef = useRef<{ id: NodeId; keyIndex: number; x: number; y: number; moved: boolean } | null>(null);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
-  const [reduceMotion] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  const [motion] = useState(
+    () => typeof window === 'undefined' || !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
+  const [hoveredId, setHoveredId] = useState<NodeId | null>(null);
+  const [draggingId, setDraggingId] = useState<NodeId | null>(null);
+  const [pointer, setPointer] = useState<Pos | null>(null);
+
+  const fullScene: TreeScene = {
+    ...scene,
+    animate: animate && motion,
+    hoveredId,
+    draggingId,
+    pointer,
+    motion,
+  };
+
+  useEffect(() => {
+    sceneRef.current = fullScene;
+  });
 
   useEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap) return;
     const update = () => {
       const rect = wrap.getBoundingClientRect();
-      setSize({ width: Math.round(rect.width), height: Math.round(rect.height) });
+      const next = { width: Math.round(rect.width), height: Math.round(rect.height) };
+      setSize((previous) =>
+        previous.width === next.width && previous.height === next.height ? previous : next,
+      );
     };
     update();
     const observer = new ResizeObserver(update);
@@ -43,29 +104,176 @@ export function TreeStage({ scene, animate, label }: TreeStageProps) {
     renderer.resize(size.width, size.height, window.devicePixelRatio || 1);
   }, [size]);
 
-  /* Cada cambio de escena arranca el bucle de cuadros mientras haya interpolación. */
+  /* Con movimiento: bucle continuo (pulso, gelatina y muelle de retorno). */
   useEffect(() => {
+    if (!motion) return;
     const renderer = rendererRef.current;
     if (!renderer) return;
-    const useAnimation = animate && !reduceMotion;
-    renderer.setScene({ ...scene, animate: useAnimation }, performance.now());
     let frame = 0;
     const loop = (now: number) => {
-      const busy = renderer.tick(now);
-      if (busy) frame = requestAnimationFrame(loop);
+      const current = sceneRef.current;
+      if (current) {
+        renderer.setScene(current, now);
+        renderer.tick(now);
+      }
+      frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [scene, animate, reduceMotion, size]);
+  }, [motion]);
+
+  /* Sin movimiento: se dibuja solo cuando cambia la escena. */
+  useEffect(() => {
+    if (motion) return;
+    const renderer = rendererRef.current;
+    if (!renderer || size.width <= 0 || size.height <= 0) return;
+    const now = performance.now();
+    renderer.setScene(fullScene, now);
+    renderer.tick(now);
+    // fullScene se reconstruye en cada render; sus partes son las dependencias reales.
+  },[motion, size, scene, animate, hoveredId, draggingId, pointer]);
+
+  /* El nodo bajo el cursor puede desaparecer tras una operación o un paso. */
+  useEffect(() => {
+    setHoveredId((current) => (current !== null && scene.view.nodes[current] ? current : null));
+    setDraggingId((current) => (current !== null && scene.view.nodes[current] ? current : null));
+  }, [scene.view]);
+
+  const getPoint = (event: ReactPointerEvent<HTMLCanvasElement>): Pos => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  };
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const renderer = rendererRef.current;
+    if (!renderer) return;
+    const point = getPoint(event);
+    const hit = renderer.hitTest(point.x, point.y);
+    if (!hit) return;
+    event.preventDefault();
+    pressRef.current = { ...hit, x: point.x, y: point.y, moved: false };
+    setHoveredId(hit.id);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const renderer = rendererRef.current;
+    if (!renderer) return;
+    const point = getPoint(event);
+    const press = pressRef.current;
+
+    if (press) {
+      if (!press.moved && Math.hypot(point.x - press.x, point.y - press.y) > DRAG_THRESHOLD) {
+        press.moved = true;
+        setDraggingId(press.id);
+      }
+      if (press.moved) {
+        setPointer({
+          x: clamp(point.x, 24, Math.max(24, size.width - 24)),
+          y: clamp(point.y, 24, Math.max(24, size.height - 24)),
+        });
+      }
+      return;
+    }
+
+    const hit = renderer.hitTest(point.x, point.y);
+    setHoveredId(hit ? hit.id : null);
+  };
+
+  const handlePointerUp = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const press = pressRef.current;
+    pressRef.current = null;
+    if (press && !press.moved && event.type === 'pointerup') onPickNode(press.id, press.keyIndex);
+    setDraggingId(null);
+    setPointer(null);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const handlePointerLeave = () => {
+    if (pressRef.current === null) setHoveredId(null);
+  };
+
+  const cursorClass = draggingId !== null ? 'cursor-grabbing' : hoveredId !== null ? 'cursor-grab' : 'cursor-default';
+
+  const { variant } = scene;
+  const isTrie = variant === 'trie';
+  const isBinary = variant === 'bst' || variant === 'avl' || variant === 'rb' || variant === 'heap';
+  const hint = isTrie
+    ? 'Pasa el cursor para ver el subárbol. Arrastra un nodo o haz clic para cargar su prefijo.'
+    : 'Pasa el cursor para ver el subárbol. Arrastra un nodo o haz clic para cargar su clave.';
 
   return (
-    <div className={`${heroCard} relative min-h-[420px] h-[min(60vh,560px)] overflow-hidden`} ref={wrapRef}>
-      <canvas
-        ref={canvasRef}
-        role="img"
-        aria-label={label}
-        className="absolute inset-0 block"
-      />
-    </div>
+    <section
+      className={`${heroCard} flex flex-col min-h-[420px] h-[min(60vh,560px)] min-[1281px]:min-h-[260px] min-[1281px]:h-auto min-[1281px]:flex-1 overflow-hidden`}
+    >
+      <div className="relative flex-1 min-h-0 overflow-hidden m-[8px] mb-0 rounded-[12px] bg-hero-ink" ref={wrapRef}>
+        <canvas
+          ref={canvasRef}
+          role="img"
+          aria-label={label}
+          className={`absolute inset-0 block touch-none ${cursorClass}`}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onPointerLeave={handlePointerLeave}
+        />
+
+        <div className="absolute inset-x-[12px] top-[12px] z-2 flex flex-wrap justify-between gap-[6px] pointer-events-none">
+          <span className={`${CHIP} ${CHIP_NORMAL}`}>
+            <span className="flex-none text-hero-accent">
+              <Icon name="info" size={13} />
+            </span>
+            {hint}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-[20px] py-[12px] font-mono text-[11px] text-hero-faint max-[620px]:px-[16px]">
+        <div className="flex flex-wrap items-center gap-x-[16px] gap-y-2">
+          <span className={LEGEND_ITEM}>
+            {variant === 'btree' ? (
+              <span className={`inline-block w-[16px] h-[10px] rounded-[2px] bg-[linear-gradient(#e6e6e6,#9a9a9a_60%,#4a4a4a)]`} />
+            ) : (
+              <span className={`${SWATCH} ${SPHERE}`} />
+            )}
+            {variant === 'btree' ? 'nodo multiclave' : 'nodo'}
+          </span>
+          <span className={LEGEND_ITEM}>
+            <span className={`${SWATCH} bg-hero-text outline outline-1 outline-offset-2 outline-hero-text`} />
+            foco del paso
+          </span>
+          {variant === 'rb' && (
+            <>
+              <span className={LEGEND_ITEM}>
+                <span className={`${SWATCH} bg-paper bg-[image:var(--dots-black-40)]`} />
+                rojo
+              </span>
+              <span className={LEGEND_ITEM}>
+                <span className={`${SWATCH} ${SPHERE_DARK}`} />
+                negro
+              </span>
+            </>
+          )}
+          {isTrie && (
+            <span className={LEGEND_ITEM}>
+              <span className={`${SWATCH} ${SPHERE} outline outline-1 outline-offset-1 outline-hero-text`} />
+              terminal
+            </span>
+          )}
+          {isBinary && scene.showNulls && (
+            <span className={LEGEND_ITEM}>
+              <span className="inline-block w-[6px] h-[6px] border border-hero-text" />
+              {variant === 'rb' ? 'NIL' : 'nulo'}
+            </span>
+          )}
+        </div>
+        <span className="tabular-nums text-hero-text whitespace-nowrap max-[620px]:w-full">
+          {nodeStatus(scene.view, variant, hoveredId)}
+        </span>
+      </div>
+    </section>
   );
 }

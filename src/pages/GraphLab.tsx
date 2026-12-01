@@ -65,7 +65,7 @@ export function GraphLab({ session }: GraphLabProps) {
         onToggleComplement={handleToggleComplement}
       />
 
-      <main className={`relative ${labMain}`}>
+      <main className={`relative ${labMain} animate-lab-swap`}>
         <aside className={labSide}>
           <PresetPanel
             preset={preset}

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { NavMenuTrigger } from './NavMenu';
 import { heroFocus, heroGutter } from '../styles/ui';
 
 interface LabHeaderProps {
@@ -16,7 +17,7 @@ export function LabHeader({ wordmark, subtitle, children }: LabHeaderProps) {
       <div
         className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-3 w-full max-w-[1640px] min-h-[64px] mx-auto py-[12px] ${heroGutter}`}
       >
-        <div className="flex items-center gap-[18px] min-w-0">
+        <div className="flex items-center gap-[18px] min-w-0 max-[620px]:flex-1">
           <a
             className={`group inline-flex items-center gap-[6px] text-[14px] text-hero-secondary no-underline whitespace-nowrap transition-colors duration-150 ease-in-out hover:text-hero-text rounded-[4px] ${heroFocus}`}
             href="#/"
@@ -53,7 +54,8 @@ export function LabHeader({ wordmark, subtitle, children }: LabHeaderProps) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 max-[620px]:w-full">{children}</div>
+        <div className="flex flex-wrap items-center gap-2 ml-auto max-[620px]:order-last max-[620px]:w-full max-[620px]:ml-0">{children}</div>
+        <NavMenuTrigger />
       </div>
     </header>
   );

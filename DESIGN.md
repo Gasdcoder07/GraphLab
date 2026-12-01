@@ -675,6 +675,18 @@ El laboratorio adopta el lenguaje del hero para todo lo que rodea al lienzo. El 
 | Botón mono uppercase con hover invertido (§6.2) | Píldora Space Grotesk 13px; inversión solo para activo |
 | Press `translate(1px,1px)` (§11) | Cambio de superficie en 150ms, sin desplazamiento |
 
+## VI.9 Menú de laboratorios
+
+Navegación directa entre laboratorios sin pasar por la home (`components/NavMenu.tsx`).
+
+- **Botón**: círculo 40px `--hero-cta-bg` (hover `-hover`), último elemento de cada barra (nav del hero, cabeceras de GRAFO/LAB y ÁRBOL/LAB). A ≤620px los controles del lab bajan a una fila propia y el botón queda junto a la marca. Icono de tres líneas que morfa a `✕` (extremos rotan ±45°, la central colapsa) en 240ms.
+- **Drawer**: panel derecho `min(380px, 100vw)` sobre `--hero-ink` con radial `--hero-bg`, borde izquierdo `--hero-line`; velo `--hero-ink` al 60 %, sin blur. `role="dialog"` modal, `heroLabel` `Navegación` y titular Anton `Laboratorios`.
+- **Filas**: patrón del selector de la home (índice en acento · nombre · dominio mono · `StatusPill` · flecha). El lab actual usa superficie `--hero-block-bg-active` y `aria-current="page"`; el acento solo orienta. Labs `EN DISEÑO`: visibles, opacidad `0.35`, no navegables, `title` con causa y alternativa.
+- **Pie**: `Inicio` (flecha en acento) y GitHub.
+- **Movimiento**: entrada del panel 320ms `cubic-bezier(0.22,1,0.36,1)`, salida 220ms `ease-in`; velo 240ms; filas con stagger de 40ms (retardo base 80ms) solo al abrir. Al cambiar de ruta, el `<main>` del lab entra con `animate-lab-swap`. El drawer vive en `App.tsx`, por encima del router, para que su cierre se anime tras navegar.
+- **Interacción**: cierra con `Escape`, clic en el velo, botón `✕` o al navegar; foco al primer enlace al abrir y de vuelta al botón al cerrar; Tab circula dentro del panel; el `body` no desplaza mientras está abierto.
+- **`prefers-reduced-motion`**: sin transiciones ni retardos (regla global de `base.css`).
+
 ---
 
 # Parte VII — ÁRBOL/LAB (laboratorio de árboles)
@@ -688,7 +700,7 @@ El laboratorio adopta el lenguaje del hero para todo lo que rodea al lienzo. El 
 | Cabecera `LabHeader` | Marca `ÁRBOL/LAB`; toggles `Claves` (`Índices` en heap), `Altura`, `Nulos` (solo binarios) y `Animar` |
 | `01 / Variantes` | Seis filas (BST, AVL, heap, rojo-negro, B-tree, trie), definición formal y semillas: `Ordenada`, `Aleatoria`, `Ejemplo`. Controles propios: `n`, tipo de heap (`Min-heap` / `Max-heap`) y orden `t ∈ {2, 3, 4}` |
 | Barra de operaciones | Campo de clave (`−999…999`) o palabra (`a–z`, 1–12 letras); `Insertar`, `Buscar`, `Eliminar`. Heap: `Insertar` y `Extraer raíz`. Además `Deshacer`, `Representaciones`, `Limpiar` |
-| Lienzo | Layout automático ordenado, sin arrastre. Interpolación entre pasos (240 ms); sin ella con `prefers-reduced-motion` o el toggle `Animar` apagado |
+| Lienzo | Layout automático ordenado con el lenguaje del lienzo de grafos (fondo con viñeta y retícula de puntos). Interpolación entre pasos (240 ms); sin ella con `prefers-reduced-motion` o el toggle `Animar` apagado. Interacción: ver VII.5 |
 | Controles de paso | `|◀ ◀ ▶/❚❚ ▶ ▶|`, contador `paso k/n` y chip con el mensaje del paso actual. Atajos `←`, `→` y `Espacio` con foco dentro del laboratorio |
 | `02 / Análisis` | `|V|`, `h`, `hojas`; cota `⌊log₂ n⌋ ≤ h ≤ n − 1` en binarios y heap; badges de invariante; costo de la última operación (comparaciones, y rotaciones, intercambios o divisiones según la variante) |
 | `03 / Representaciones` | Pestañas `Recorridos` (inorden, preorden, postorden, por niveles; palabras en el trie), `Arreglo` (posición i con hijos 2i+1 y 2i+2; `·` = hueco) y `Paréntesis` |
@@ -698,17 +710,26 @@ El laboratorio adopta el lenguaje del hero para todo lo que rodea al lienzo. El 
 
 | Elemento | Codificación |
 |---|---|
-| Foco del paso | Disco invertido + halo de 1 px |
-| Ruta recorrida | Aristas blancas de 2.4 px; resto de aristas atenuadas; nodos fuera de la ruta al 40 % |
+| Nodo | Esfera sombreada (degradado radial, luz arriba a la izquierda) con la clave dentro en tinta oscura; mismo dibujo que los vértices de GRAFO/LAB |
+| Foco del paso | Disco invertido + halo de 1 px + halo suave |
+| Ruta recorrida | Aristas blancas de 2.4 px; resto de aristas al 24 %; nodos fuera de la ruta al 40 % |
+| Pulso de recorrido | Punto de 2 px que recorre la ruta del paso o, sin traza, el BFS desde el nodo bajo el cursor (o la raíz); la arista activa se resalta. Desactivado con `prefers-reduced-motion` |
 | Pivote de rotación | Anillo discontinuo `[2, 4]` |
 | Hijo nulo (toggle `Nulos`) | Cuadrado hueco en la posición del hueco; en rojo-negro representa NIL negro |
-| Rojo | Disco tramado (dither Bayer) + glifo `R` en el nodo |
-| Negro (rojo-negro) | Disco oscuro sólido con borde 1 px |
-| Nodo de B-tree | Rectángulo redondeado (≤3 px) con celdas por clave; forma fija por variante |
+| Rojo | Esfera con tramado Bayer oscuro + glifo `R`; clave clara con contorno oscuro |
+| Negro (rojo-negro) | Esfera oscura con borde 1 px; clave clara |
+| Nodo de B-tree | Rectángulo redondeado (≤3 px) con degradado vertical y celdas por clave; forma fija por variante |
 | Trie | Carácter sobre la arista; nodo terminal con doble anillo; raíz `ε` |
 | Badges | `bf ±k` (AVL), `[i]` (heap), `h` con el toggle `Altura` |
 
 Siempre hay texto que acompaña a cada codificación (§10): el chip del paso, el badge o el mensaje del campo.
+
+## VII.5 Interacción del lienzo
+
+- **Hover**: halo y contorno en el nodo (radio +2 px); se resaltan su subárbol y la ruta desde la raíz, y el resto se atenúa (aristas 24 %, nodos 40 %). Tiene prioridad sobre la ruta del paso.
+- **Arrastre elástico**: el nodo sigue al puntero con el feedback gelatinoso de GRAFO/LAB y, al soltarlo, vuelve con un muelle amortiguado a su posición del layout. El layout no cambia. Con `prefers-reduced-motion`, vuelve sin animación.
+- **Clic** (sin desplazamiento > 4 px): carga la clave del nodo en el campo de operaciones (la celda pulsada en el B-tree, el prefijo en el trie) y le da el foco; no ejecuta nada.
+- **Chrome** (como VI.5): chip de pista arriba a la izquierda; leyenda mono 11px por variante (nodo, foco del paso, rojo/negro, terminal, nulo/NIL) y barra de estado `Nodo: ninguno` o los datos del nodo bajo el cursor (clave, `h`, `bf`, índice, color, prefijo o claves del B-tree).
 
 ## VII.3 Microcopy
 

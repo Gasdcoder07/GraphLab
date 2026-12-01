@@ -48,7 +48,7 @@ export function TreeAnalysisPanel({ analysis, invariants, lastStats, lastOp, var
         <p className={`${heroBody} text-[12px] mt-[6px]`}>{statLabel}: {analysis.n}</p>
 
         {analysis.bound && (
-          <div className={`${heroInset} mt-[14px] p-[14px] flex flex-col gap-[6px]`}>
+          <div className={`${heroInset} mt-[10px] p-[12px] flex flex-col gap-[6px]`}>
             <span className={heroLabel}>Cota de altura</span>
             <code className="font-mono text-[13px] text-hero-text">
               ⌊log₂ n⌋ ≤ h ≤ n − 1 → {analysis.bound.low} ≤ {analysis.height} ≤ {analysis.bound.high}
@@ -56,13 +56,13 @@ export function TreeAnalysisPanel({ analysis, invariants, lastStats, lastOp, var
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-[8px] mt-[14px] max-[1280px]:grid-cols-3 max-[620px]:grid-cols-2">
+        <div className="grid grid-cols-2 gap-[8px] mt-[10px] max-[1280px]:grid-cols-3 max-[620px]:grid-cols-2">
           {invariants.checks.map((c) => (
             <Badge key={c.id} label={c.label} value={c.value} ok={c.ok} />
           ))}
         </div>
 
-        <div className={`${heroInset} mt-[14px] p-[14px] flex flex-col gap-[6px]`}>
+        <div className={`${heroInset} mt-[10px] p-[12px] flex flex-col gap-[6px]`}>
           <span className={heroLabel}>Última operación</span>
           {lastOp && lastStats ? (
             <span className="font-mono text-[12px] text-hero-secondary tabular-nums">
