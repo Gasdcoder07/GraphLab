@@ -14,6 +14,7 @@ import {
 import type { NodeId } from './types';
 import { checkBinarySearchOrder } from './checks';
 import { insertCore, numericKey, searchBst, locate } from './bst';
+import { msg } from '../msg';
 
 /* Rojo-negro clásico (CLRS). Las hojas NIL son `null` y cuentan como negras. */
 
@@ -35,7 +36,7 @@ function fixInsert(d: BinaryModel, start: NodeId, rec: StepRecorder<BinaryModel>
       setColor(d, p, false);
       setColor(d, uncle, false);
       setColor(d, g, true);
-      rec.push('recolor', `Tío rojo: recolorear ${d.nodes[p].key}, ${d.nodes[uncle as NodeId].key} a negro y ${d.nodes[g].key} a rojo`, d, [p, uncle as NodeId, g], [z, p, g]);
+      rec.push('recolor', msg('rbUncleRed', d.nodes[p].key, d.nodes[uncle as NodeId].key, d.nodes[g].key), d, [p, uncle as NodeId, g], [z, p, g]);
       z = g;
       continue;
     }
@@ -43,12 +44,12 @@ function fixInsert(d: BinaryModel, start: NodeId, rec: StepRecorder<BinaryModel>
     if (pIsLeft && d.nodes[p].right === z) {
       rec.stats.rotations += 1;
       rotateLeft(d, p);
-      rec.push('rotate', `Rotación izquierda en ${d.nodes[p].key} (zigzag)`, d, [z], [z, p], p);
+      rec.push('rotate', msg('rbRotLeftZigzag', d.nodes[p].key), d, [z], [z, p], p);
       node = p;
     } else if (!pIsLeft && d.nodes[p].left === z) {
       rec.stats.rotations += 1;
       rotateRight(d, p);
-      rec.push('rotate', `Rotación derecha en ${d.nodes[p].key} (zigzag)`, d, [z], [z, p], p);
+      rec.push('rotate', msg('rbRotRightZigzag', d.nodes[p].key), d, [z], [z, p], p);
       node = p;
     }
     const parent = d.nodes[node].parent as NodeId;
@@ -58,12 +59,12 @@ function fixInsert(d: BinaryModel, start: NodeId, rec: StepRecorder<BinaryModel>
     rec.stats.rotations += 1;
     if (d.nodes[parent].left === node) rotateRight(d, grand);
     else rotateLeft(d, grand);
-    rec.push('rotate', `Recoloreo y rotación en ${d.nodes[grand].key}`, d, [parent], [parent, grand], grand);
+    rec.push('rotate', msg('rbRecolorRotate', d.nodes[grand].key), d, [parent], [parent, grand], grand);
     break;
   }
   if (d.root !== null && d.nodes[d.root].red) {
     setColor(d, d.root, false);
-    rec.push('recolor', `La raíz vuelve a negro`, d, [d.root], [d.root]);
+    rec.push('recolor', msg('rbRootBlack'), d, [d.root], [d.root]);
   }
 }
 
@@ -85,14 +86,14 @@ function fixDelete(d: BinaryModel, xIn: NodeId | null, parentIn: NodeId | null, 
       if (xIsLeft) rotateLeft(d, p);
       else rotateRight(d, p);
       rec.stats.rotations += 1;
-      rec.push('recolor', `Hermano rojo: rotar ${d.nodes[p].key} para obtener un hermano negro`, d, [w], [p], p);
+      rec.push('recolor', msg('rbSiblingRed', d.nodes[p].key), d, [w], [p], p);
       w = (xIsLeft ? d.nodes[p].right : d.nodes[p].left) as NodeId;
     }
     const nearChild = xIsLeft ? d.nodes[w].left : d.nodes[w].right;
     const farChild = xIsLeft ? d.nodes[w].right : d.nodes[w].left;
     if (!isRed(d, nearChild) && !isRed(d, farChild)) {
       setColor(d, w, true);
-      rec.push('recolor', `Hermano ${d.nodes[w].key} a rojo: el déficit sube a ${d.nodes[p].key}`, d, [w], [p, w], p);
+      rec.push('recolor', msg('rbSiblingToRed', d.nodes[w].key, d.nodes[p].key), d, [w], [p, w], p);
       x = p;
       parent = d.nodes[p].parent;
       continue;
@@ -103,7 +104,7 @@ function fixDelete(d: BinaryModel, xIn: NodeId | null, parentIn: NodeId | null, 
       if (xIsLeft) rotateRight(d, w);
       else rotateLeft(d, w);
       rec.stats.rotations += 1;
-      rec.push('rotate', `Rotación en el hermano ${d.nodes[w].key}`, d, [w], [w], w);
+      rec.push('rotate', msg('rbRotateSibling', d.nodes[w].key), d, [w], [w], w);
       w = (xIsLeft ? d.nodes[p].right : d.nodes[p].left) as NodeId;
     }
     setColor(d, w, d.nodes[p].red);
@@ -112,7 +113,7 @@ function fixDelete(d: BinaryModel, xIn: NodeId | null, parentIn: NodeId | null, 
     if (xIsLeft) rotateLeft(d, p);
     else rotateRight(d, p);
     rec.stats.rotations += 1;
-    rec.push('rotate', `Rotación en ${d.nodes[p].key}: se restablece la altura negra`, d, [w], [p, w], p);
+    rec.push('rotate', msg('rbRotateRestore', d.nodes[p].key), d, [w], [p, w], p);
     x = d.root;
     break;
   }
@@ -123,8 +124,8 @@ function removeRb(model: BinaryModel, key: number, rec: StepRecorder<BinaryModel
   const d = cloneBinary(model);
   const loc = locate(d, key, rec, model);
   if (loc.hit === null) {
-    rec.push('notFound', `${key} no está en el árbol; nada que eliminar`, model, [], loc.path);
-    rec.push('done', 'Operación terminada', model, [], loc.path);
+    rec.push('notFound', msg('nothingToRemove', key), model, [], loc.path);
+    rec.push('done', msg('opDone'), model, [], loc.path);
     return rec.result(model);
   }
   const z = loc.hit;
@@ -157,13 +158,13 @@ function removeRb(model: BinaryModel, key: number, rec: StepRecorder<BinaryModel
     yn.left = zn.left;
     d.nodes[zn.left as NodeId].parent = y;
     yn.red = zn.red;
-    rec.push('successor', `Sucesor de ${zn.key}: ${yn.key}`, d, [y], [z, y]);
+    rec.push('successor', msg('successorOf', zn.key, yn.key), d, [y], [z, y]);
   }
-  rec.push('remove', `Eliminar ${zn.key}`, d, [], xParent === null ? [] : [xParent]);
+  rec.push('remove', msg('removeKey', zn.key), d, [], xParent === null ? [] : [xParent]);
   delete d.nodes[z];
   if (!yRed) fixDelete(d, x, xParent, rec);
   if (d.root !== null) d.nodes[d.root].red = false;
-  rec.push('done', 'Operación terminada', d, xParent === null ? [] : [xParent], xParent === null ? [] : [xParent]);
+  rec.push('done', msg('opDone'), d, xParent === null ? [] : [xParent], xParent === null ? [] : [xParent]);
   return rec.result(d);
 }
 
@@ -191,11 +192,11 @@ export function checkRedBlack(m: BinaryModel): InvariantReport {
   });
   const uniform = blackHeight(m, m.root) !== null;
   const checks = [
-    { id: 'color', label: 'Color 1: nodo rojo o negro', ok: true, value: 'todo nodo' },
-    { id: 'root', label: 'Color 2: la raíz es negra', ok: rootBlack, value: rootBlack ? 'sí' : 'no' },
-    { id: 'nil', label: 'Color 3: hojas NIL negras', ok: true, value: 'implícito' },
-    { id: 'redred', label: 'Color 4: sin rojo-rojo', ok: noRedRed, value: noRedRed ? 'cumplido' : 'violado' },
-    { id: 'blackh', label: 'Color 5: altura negra uniforme', ok: uniform, value: uniform ? 'cumplido' : 'violado' },
+    { id: 'color', label: msg('rbColor1'), ok: true, value: msg('rbEveryNode') },
+    { id: 'root', label: msg('rbColor2'), ok: rootBlack, value: rootBlack ? msg('yes') : msg('no') },
+    { id: 'nil', label: msg('rbColor3'), ok: true, value: msg('rbImplicit') },
+    { id: 'redred', label: msg('rbColor4'), ok: noRedRed, value: noRedRed ? msg('heldM') : msg('violatedM') },
+    { id: 'blackh', label: msg('rbColor5'), ok: uniform, value: uniform ? msg('heldM') : msg('violatedM') },
     ...order.checks,
   ];
   return { ok: checks.every((c) => c.ok), checks };
@@ -210,14 +211,14 @@ export const redBlackAlgorithm: TreeAlgorithm<BinaryModel> = {
     const rec = new StepRecorder<BinaryModel>(toView);
     const core = insertCore(model, numericKey(key), rec);
     if (!core.inserted || core.id === null) {
-      rec.push('done', 'Operación terminada', core.model, core.id === null ? [] : [core.id], core.path);
+      rec.push('done', msg('opDone'), core.model, core.id === null ? [] : [core.id], core.path);
       return rec.result(core.model);
     }
     const d = core.model;
     d.nodes[core.id].red = true;
-    rec.push('recolor', `Nodo nuevo en rojo`, d, [core.id], core.path);
+    rec.push('recolor', msg('rbNewRed'), d, [core.id], core.path);
     fixInsert(d, core.id, rec);
-    rec.push('done', 'Operación terminada', d, [core.id], core.path);
+    rec.push('done', msg('opDone'), d, [core.id], core.path);
     return rec.result(d);
   },
   remove(model, key: TreeKey) {

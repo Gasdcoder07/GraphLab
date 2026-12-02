@@ -1,6 +1,7 @@
 import type { InvariantReport, OpResult, TreeAlgorithm, TreeKey, TreeParams, TreeView } from './types';
 import { StepRecorder } from './trace';
 import { numericKey } from './bst';
+import { msg } from '../msg';
 
 /* Heap binario en arreglo. El id de cada nodo es su índice i. Hijos: 2i+1 y 2i+2. */
 
@@ -34,13 +35,13 @@ function siftUp(d: HeapModel, start: number, rec: StepRecorder<HeapModel>): void
     const p = (i - 1) >> 1;
     rec.stats.comparisons += 1;
     if (!before(d.kind, d.items[i], d.items[p])) {
-      rec.push('compare', `${d.items[i]} no supera a ${d.items[p]}: el orden ya cumple`, d, [i], [p, i]);
+      rec.push('compare', msg('heapOrderOk', d.items[i], d.items[p]), d, [i], [p, i]);
       break;
     }
-    rec.push('compare', `${d.items[i]} ${d.kind === 'min' ? '<' : '>'} ${d.items[p]}: intercambiar con el padre`, d, [i, p], [p, i]);
+    rec.push('compare', msg('heapCompareSwap', d.items[i], d.kind === 'min', d.items[p]), d, [i, p], [p, i]);
     swap(d, i, p);
     rec.stats.swaps += 1;
-    rec.push('swap', `Intercambio: ${d.items[p]} sube a [${p}]`, d, [p, i], [p, i]);
+    rec.push('swap', msg('heapSwapUp', d.items[p], p), d, [p, i], [p, i]);
     i = p;
   }
 }
@@ -61,13 +62,13 @@ function siftDown(d: HeapModel, start: number, rec: StepRecorder<HeapModel>): vo
       if (before(d.kind, d.items[r], d.items[best])) best = r;
     }
     if (best === i) {
-      rec.push('compare', `${d.items[i]} cumple la propiedad respecto de sus hijos`, d, [i], [i]);
+      rec.push('compare', msg('heapChildrenOk', d.items[i]), d, [i], [i]);
       break;
     }
-    rec.push('compare', `Comparar [${i}] con su hijo más prioritario [${best}]`, d, [i, best], [i, best]);
+    rec.push('compare', msg('heapCompareChild', i, best), d, [i, best], [i, best]);
     swap(d, i, best);
     rec.stats.swaps += 1;
-    rec.push('swap', `Intercambio: ${d.items[best]} baja a [${best}]`, d, [i, best], [i, best]);
+    rec.push('swap', msg('heapSwapDown', d.items[best], best), d, [i, best], [i, best]);
     i = best;
   }
 }
@@ -77,31 +78,31 @@ function insertHeap(model: HeapModel, key: number): OpResult<HeapModel> {
   const d: HeapModel = { kind: model.kind, items: [...model.items] };
   d.items.push(key);
   const i = d.items.length - 1;
-  rec.push('place', `Colocar ${key} al final, posición [${i}]`, d, [i], [i]);
+  rec.push('place', msg('heapPlaceEnd', key, i), d, [i], [i]);
   siftUp(d, i, rec);
-  rec.push('done', 'Operación terminada', d, [], []);
+  rec.push('done', msg('opDone'), d, [], []);
   return rec.result(d);
 }
 
 function extractRoot(model: HeapModel): OpResult<HeapModel> {
   const rec = new StepRecorder<HeapModel>(toView);
   if (model.items.length === 0) {
-    rec.push('notFound', 'El heap está vacío; no hay raíz que extraer', model, [], []);
-    rec.push('done', 'Operación terminada', model, [], []);
+    rec.push('notFound', msg('heapEmpty'), model, [], []);
+    rec.push('done', msg('opDone'), model, [], []);
     return rec.result(model);
   }
   const d: HeapModel = { kind: model.kind, items: [...model.items] };
   const root = d.items[0];
-  rec.push('found', `Raíz [0] = ${root}: se extrae`, d, [0], [0]);
+  rec.push('found', msg('heapExtractRoot', root), d, [0], [0]);
   const last = d.items.pop() as number;
   if (d.items.length > 0) {
     d.items[0] = last;
-    rec.push('remove', `Mover el último elemento ${last} a la raíz`, d, [0], [0]);
+    rec.push('remove', msg('heapMoveLast', last), d, [0], [0]);
     siftDown(d, 0, rec);
   } else {
-    rec.push('remove', `El heap queda vacío`, d, [], []);
+    rec.push('remove', msg('heapNowEmpty'), d, [], []);
   }
-  rec.push('done', `Operación terminada: se extrajo ${root}`, d, [], []);
+  rec.push('done', msg('heapExtracted', root), d, [], []);
   return rec.result(d);
 }
 
@@ -112,13 +113,13 @@ function searchHeap(model: HeapModel, key: number): OpResult<HeapModel> {
     rec.stats.comparisons += 1;
     if (model.items[i] === key) {
       hit = i;
-      rec.push('found', `${key} encontrada en [${i}]`, model, [i], [i]);
+      rec.push('found', msg('heapFoundAt', key, i), model, [i], [i]);
       break;
     }
-    rec.push('compare', `[${i}] = ${model.items[i]}: no coincide`, model, [i], [i]);
+    rec.push('compare', msg('heapMismatch', i, model.items[i]), model, [i], [i]);
   }
-  if (hit < 0) rec.push('notFound', `${key} no está en el heap`, model, [], []);
-  rec.push('done', 'Búsqueda terminada', model, hit < 0 ? [] : [hit], hit < 0 ? [] : [hit]);
+  if (hit < 0) rec.push('notFound', msg('heapNotIn', key), model, [], []);
+  rec.push('done', msg('searchDone'), model, hit < 0 ? [] : [hit], hit < 0 ? [] : [hit]);
   return rec.result(model);
 }
 
@@ -131,11 +132,11 @@ export function checkHeap(m: HeapModel): InvariantReport {
   const checks = [
     {
       id: 'heap',
-      label: m.kind === 'min' ? 'Propiedad de min-heap' : 'Propiedad de max-heap',
+      label: m.kind === 'min' ? msg('heapPropMin') : msg('heapPropMax'),
       ok,
-      value: ok ? 'cumplida' : 'violada',
+      value: ok ? msg('heldF') : msg('violatedF'),
     },
-    { id: 'shape', label: 'Forma completa', ok: true, value: 'arreglo denso' },
+    { id: 'shape', label: msg('heapShape'), ok: true, value: msg('heapDense') },
   ];
   return { ok: checks.every((c) => c.ok), checks };
 }

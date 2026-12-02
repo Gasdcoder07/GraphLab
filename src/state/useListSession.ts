@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useReducer } from 'react';
 import { analyzeList, type ListAnalysis } from '../lib/lists/analysis';
 import { checkList } from '../lib/lists/checks';
 import { parseIndex, parseValue } from '../lib/lists/keys';
-import { getListVariant, type ListVariantDefinition, type SeedKind } from '../lib/lists/seeds';
+import { LIST_VARIANT_BADGES, type ListVariantDefinition, type SeedKind } from '../lib/lists/seeds';
+import { useT } from '../prefs/PrefsProvider';
 import { toView } from '../lib/lists/trace';
 import type { InvariantReport, ListParams, ListStep, ListVariant, ListView } from '../lib/lists/types';
 import {
@@ -61,7 +62,11 @@ export function useListSession(): ListSession {
   const view = useMemo(() => (currentStep ? currentStep.view : toView(model)), [currentStep, model]);
   const analysis = useMemo(() => analyzeList(view), [view]);
   const invariants = useMemo(() => checkList(model), [model]);
-  const definition = useMemo(() => getListVariant(state.variant), [state.variant]);
+  const t = useT();
+  const definition = useMemo<ListVariantDefinition>(
+    () => ({ id: state.variant, badge: LIST_VARIANT_BADGES[state.variant], ...t.list.variants.items[state.variant] }),
+    [state.variant, t],
+  );
 
   const run = useCallback(
     (op: ListOp, valueText: string, indexText: string) => {

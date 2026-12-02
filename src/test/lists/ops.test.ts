@@ -16,6 +16,19 @@ import { mulberry32 } from '../../lib/trees/seeds';
 import { toView } from '../../lib/lists/trace';
 import type { ListResult, ListVariant } from '../../lib/lists/types';
 import { MAX_NODES } from '../../lib/lists/types';
+import { formatMsg, MsgError } from '../../lib/msg';
+import { DICTIONARIES } from '../../i18n';
+
+/** Texto en español del MsgError que lanza `fn`. */
+function errorText(fn: () => unknown): string {
+  try {
+    fn();
+  } catch (error) {
+    if (error instanceof MsgError) return formatMsg(DICTIONARIES.es.lib, error.msg);
+    throw error;
+  }
+  return '';
+}
 
 const VARIANTS: ListVariant[] = ['singly', 'doubly', 'circular', 'circularDoubly'];
 
@@ -109,11 +122,11 @@ describe.each(VARIANTS)('operaciones sobre %s', (variant) => {
   });
 
   it('valida rangos y capacidad', () => {
-    expect(() => insertAt(base(), 4, 1)).toThrow(/entre 0 y 3/);
-    expect(() => removeAt(base(), 3)).toThrow(/entre 0 y 2/);
-    expect(() => removeValue(emptyList(variant), 1)).toThrow(/vacía/);
+    expect(errorText(() => insertAt(base(), 4, 1))).toMatch(/entre 0 y 3/);
+    expect(errorText(() => removeAt(base(), 3))).toMatch(/entre 0 y 2/);
+    expect(errorText(() => removeValue(emptyList(variant), 1))).toMatch(/vacía/);
     const full = fromValues(variant, Array.from({ length: MAX_NODES }, (_, i) => i));
-    expect(() => insertTail(full, 99)).toThrow(/como máximo/);
+    expect(errorText(() => insertTail(full, 99))).toMatch(/como máximo/);
   });
 
   it('mantiene los invariantes tras secuencias aleatorias', () => {

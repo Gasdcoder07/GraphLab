@@ -1,6 +1,7 @@
 import { chainOrder, link, ListRecorder, refText, type PushOptions } from './trace';
 import type { Detached, ListModel, ListResult, ListVariant, NodeId } from './types';
 import { isCircular, isDoubly, MAX_NODES } from './types';
+import { msg, MsgError, type Msg } from '../msg';
 
 /*
  * Operaciones de LISTA/LAB. Todas son inmutables: clonan el modelo, registran
@@ -66,7 +67,7 @@ class Draft {
     this.rec.stats.relinks += 1;
   }
 
-  push(kind: Parameters<ListRecorder['push']>[0], message: string, options: PushOptions = {}): void {
+  push(kind: Parameters<ListRecorder['push']>[0], message: Msg, options: PushOptions = {}): void {
     this.rec.push(kind, message, this.m, options);
   }
 
@@ -79,12 +80,12 @@ class Draft {
 
 function guardCapacity(model: ListModel): void {
   if (model.size >= MAX_NODES) {
-    throw new Error(`La lista admite como máximo ${MAX_NODES} nodos: elimina alguno antes de insertar.`);
+    throw new MsgError(msg('listFull', MAX_NODES));
   }
 }
 
 function guardNotEmpty(model: ListModel): void {
-  if (model.size === 0) throw new Error('La lista está vacía: inserta un valor antes de eliminar.');
+  if (model.size === 0) throw new MsgError(msg('listEmptyRemove'));
 }
 
 /** Primer nodo de una lista vacía: head y tail apuntan a él. */
@@ -93,7 +94,7 @@ function linkFirst(d: Draft, id: NodeId, detached: Detached): void {
   if (d.circular) {
     d.setNext(id, id);
     if (d.doubly) d.setPrev(id, id);
-    d.push('link', d.doubly ? 'nuevo.next = nuevo.prev = nuevo: un solo nodo cierra el ciclo' : 'nuevo.next = nuevo: un solo nodo cierra el ciclo', {
+    d.push('link', d.doubly ? msg('listSelfLoopDoubly') : msg('listSelfLoop'), {
       detached,
       pointers,
       focus: [id],
@@ -102,10 +103,10 @@ function linkFirst(d: Draft, id: NodeId, detached: Detached): void {
   }
   d.setHead(id);
   d.setTail(id);
-  d.push('link', 'head = tail = nuevo: la lista tenía 0 nodos', { pointers, focus: [id], changed: ['head', 'tail'] });
+  d.push('link', msg('listFirstNode'), { pointers, focus: [id], changed: ['head', 'tail'] });
 }
 
-function finish(d: Draft, message: string, focus: NodeId[]): ListResult {
+function finish(d: Draft, message: Msg, focus: NodeId[]): ListResult {
   d.push('done', message, { focus });
   return d.rec.result(d.m);
 }
@@ -116,7 +117,7 @@ export function insertHead(model: ListModel, value: number): ListResult {
   const id = d.create(value);
   const detached: Detached = { id, at: -0.5 };
   const pointers = { nuevo: id };
-  d.push('create', `Se crea el nodo nuevo con valor ${value}`, { detached, pointers, focus: [id] });
+  d.push('create', msg('listCreate', value), { detached, pointers, focus: [id] });
 
   const oldHead = d.m.head;
   if (oldHead === null) {
@@ -124,10 +125,10 @@ export function insertHead(model: ListModel, value: number): ListResult {
   } else {
     const tail = d.m.tail as NodeId;
     d.setNext(id, oldHead);
-    d.push('link', `nuevo.next = head (${d.val(oldHead)})`, { detached, pointers, focus: [id], changed: [link(id, 'next')] });
+    d.push('link', msg('listNewNextHead', d.val(oldHead)), { detached, pointers, focus: [id], changed: [link(id, 'next')] });
     if (d.doubly) {
       d.setPrev(oldHead, id);
-      d.push('link', `head.prev = nuevo: ${d.val(oldHead)} apunta hacia atrás a ${value}`, {
+      d.push('link', msg('listHeadPrevNew', d.val(oldHead), value), {
         detached,
         pointers,
         focus: [oldHead],
@@ -135,21 +136,21 @@ export function insertHead(model: ListModel, value: number): ListResult {
       });
       if (d.circular) {
         d.setPrev(id, tail);
-        d.push('link', `nuevo.prev = tail (${d.val(tail)})`, { detached, pointers, focus: [id], changed: [link(id, 'prev')] });
+        d.push('link', msg('listNewPrevTail', d.val(tail)), { detached, pointers, focus: [id], changed: [link(id, 'prev')] });
       }
     }
     d.setHead(id);
-    d.push('link', `head = nuevo: ${value} es el primer nodo`, { pointers, focus: [id], changed: ['head'] });
+    d.push('link', msg('listHeadIsNew', value), { pointers, focus: [id], changed: ['head'] });
     if (d.circular) {
       d.setNext(tail, id);
-      d.push('link', `tail.next = nuevo: el ciclo se cierra en el nuevo head`, {
+      d.push('link', msg('listTailNextNewHead'), {
         pointers,
         focus: [tail],
         changed: [link(tail, 'next')],
       });
     }
   }
-  return finish(d, `${value} insertado al inicio en O(1) · n = ${d.m.size}`, [id]);
+  return finish(d, msg('listInsertedHead', value, d.m.size), [id]);
 }
 
 export function insertTail(model: ListModel, value: number): ListResult {
@@ -158,7 +159,7 @@ export function insertTail(model: ListModel, value: number): ListResult {
   const id = d.create(value);
   const detached: Detached = { id, at: model.size };
   const pointers = { nuevo: id };
-  d.push('create', `Se crea el nodo nuevo con valor ${value}`, { detached, pointers, focus: [id] });
+  d.push('create', msg('listCreate', value), { detached, pointers, focus: [id] });
 
   const oldTail = d.m.tail;
   if (oldTail === null) {
@@ -167,11 +168,11 @@ export function insertTail(model: ListModel, value: number): ListResult {
     const head = d.m.head as NodeId;
     if (d.doubly) {
       d.setPrev(id, oldTail);
-      d.push('link', `nuevo.prev = tail (${d.val(oldTail)})`, { detached, pointers, focus: [id], changed: [link(id, 'prev')] });
+      d.push('link', msg('listNewPrevTail', d.val(oldTail)), { detached, pointers, focus: [id], changed: [link(id, 'prev')] });
     }
     if (d.circular) {
       d.setNext(id, head);
-      d.push('link', `nuevo.next = head (${d.val(head)}): el nodo nuevo cierra el ciclo`, {
+      d.push('link', msg('listNewNextHeadClose', d.val(head)), {
         detached,
         pointers,
         focus: [id],
@@ -179,19 +180,19 @@ export function insertTail(model: ListModel, value: number): ListResult {
       });
       if (d.doubly) {
         d.setPrev(head, id);
-        d.push('link', 'head.prev = nuevo', { detached, pointers, focus: [head], changed: [link(head, 'prev')] });
+        d.push('link', msg('listHeadPrev'), { detached, pointers, focus: [head], changed: [link(head, 'prev')] });
       }
     }
     d.setNext(oldTail, id);
-    d.push('link', `tail.next = nuevo: ${d.val(oldTail)} enlaza con ${value}`, {
+    d.push('link', msg('listTailNextNew', d.val(oldTail), value), {
       pointers,
       focus: [oldTail],
       changed: [link(oldTail, 'next')],
     });
     d.setTail(id);
-    d.push('link', 'tail = nuevo: sin recorrer la lista gracias al puntero tail', { pointers, focus: [id], changed: ['tail'] });
+    d.push('link', msg('listTailIsNew'), { pointers, focus: [id], changed: ['tail'] });
   }
-  return finish(d, `${value} insertado al final en O(1) · n = ${d.m.size}`, [id]);
+  return finish(d, msg('listInsertedTail', value, d.m.size), [id]);
 }
 
 /** Avanza `curr` desde head hasta la posición `target`, registrando cada salto. */
@@ -200,20 +201,20 @@ function walkTo(d: Draft, target: number, withPrev: boolean): { prev: NodeId | n
   let curr = d.m.head as NodeId;
   const path = [curr];
   const pointers = () => (withPrev ? { prev, curr } : { curr });
-  d.push('traverse', `curr = head (posición 0, valor ${d.val(curr)})`, { path, pointers: pointers(), focus: [curr] });
+  d.push('traverse', msg('listCurrHead', d.val(curr)), { path, pointers: pointers(), focus: [curr] });
   for (let k = 1; k <= target; k++) {
     prev = curr;
     curr = d.m.nodes[curr].next as NodeId;
     d.rec.stats.hops += 1;
     path.push(curr);
-    d.push('traverse', `curr = curr.next → posición ${k} (valor ${d.val(curr)})`, { path, pointers: pointers(), focus: [curr] });
+    d.push('traverse', msg('listCurrNext', k, d.val(curr)), { path, pointers: pointers(), focus: [curr] });
   }
   return { prev, curr, path };
 }
 
 export function insertAt(model: ListModel, index: number, value: number): ListResult {
   if (!Number.isInteger(index) || index < 0 || index > model.size) {
-    throw new Error(`La posición debe estar entre 0 y ${model.size} para insertar.`);
+    throw new MsgError(msg('listInsertRange', model.size));
   }
   if (index === 0) return insertHead(model, value);
   if (index === model.size) return insertTail(model, value);
@@ -226,15 +227,15 @@ export function insertAt(model: ListModel, index: number, value: number): ListRe
   const detached: Detached = { id, at: index - 0.5 };
   const after = d.m.nodes[curr].next as NodeId;
   const pointers = { curr, nuevo: id };
-  d.push('create', `Se crea el nodo nuevo con valor ${value} tras ${d.val(curr)}`, { detached, pointers, path, focus: [id] });
+  d.push('create', msg('listCreateAfter', value, d.val(curr)), { detached, pointers, path, focus: [id] });
 
   d.setNext(id, after);
-  d.push('link', `nuevo.next = curr.next (${d.val(after)})`, { detached, pointers, path, focus: [id], changed: [link(id, 'next')] });
+  d.push('link', msg('listNewNextCurrNext', d.val(after)), { detached, pointers, path, focus: [id], changed: [link(id, 'next')] });
   if (d.doubly) {
     d.setPrev(id, curr);
-    d.push('link', `nuevo.prev = curr (${d.val(curr)})`, { detached, pointers, path, focus: [id], changed: [link(id, 'prev')] });
+    d.push('link', msg('listNewPrevCurr', d.val(curr)), { detached, pointers, path, focus: [id], changed: [link(id, 'prev')] });
     d.setPrev(after, id);
-    d.push('link', `curr.next.prev = nuevo: ${d.val(after)} apunta hacia atrás a ${value}`, {
+    d.push('link', msg('listCurrNextPrevNew', d.val(after), value), {
       detached,
       pointers,
       path,
@@ -243,19 +244,19 @@ export function insertAt(model: ListModel, index: number, value: number): ListRe
     });
   }
   d.setNext(curr, id);
-  d.push('link', `curr.next = nuevo: ${value} queda en la posición ${index}`, {
+  d.push('link', msg('listCurrNextNew', value, index), {
     pointers,
     path,
     focus: [curr],
     changed: [link(curr, 'next')],
   });
-  return finish(d, `${value} insertado en la posición ${index} tras ${index - 1} saltos · n = ${d.m.size}`, [id]);
+  return finish(d, msg('listInsertedAt', value, index, index - 1, d.m.size), [id]);
 }
 
 export function search(model: ListModel, value: number): ListResult {
   const d = new Draft(model);
   if (model.head === null) {
-    d.push('notFound', 'La lista está vacía: no hay nada que buscar');
+    d.push('notFound', msg('listSearchEmpty'));
     return { ...d.rec.result(d.m), model };
   }
   let curr: NodeId = model.head;
@@ -265,21 +266,20 @@ export function search(model: ListModel, value: number): ListResult {
     d.rec.stats.comparisons += 1;
     const current = d.m.nodes[curr].value;
     if (current === value) {
-      d.push('found', `${value} encontrado en la posición ${k} tras ${d.rec.stats.comparisons} comparaciones`, {
+      d.push('found', msg('listFoundAfter', value, k, d.rec.stats.comparisons), {
         path,
         pointers: { curr },
         focus: [curr],
       });
       return { ...d.rec.result(d.m), model };
     }
-    d.push('compare', `¿curr.valor = ${value}? Posición ${k}: ${current} ≠ ${value}`, { path, pointers: { curr }, focus: [curr] });
+    d.push('compare', msg('listCompare', value, k, current), { path, pointers: { curr }, focus: [curr] });
     const next = d.after(curr);
     if (next === null) break;
     curr = next;
     d.rec.stats.hops += 1;
   }
-  const end = d.circular ? 'curr vuelve a head' : 'curr llega a NULL';
-  d.push('notFound', `${end}: ${value} no está en la lista (${d.rec.stats.comparisons} comparaciones)`, { path });
+  d.push('notFound', msg('listNotFound', d.circular, value, d.rec.stats.comparisons), { path });
   return { ...d.rec.result(d.m), model };
 }
 
@@ -293,15 +293,15 @@ function unlink(d: Draft, index: number, prev: NodeId | null, curr: NodeId, path
   if (d.m.size === 1) {
     d.setHead(null);
     d.setTail(null);
-    d.push('link', 'head = tail = NULL: la lista queda vacía', { ...base, focus: [curr], changed: ['head', 'tail'] });
+    d.push('link', msg('listNowEmpty'), { ...base, focus: [curr], changed: ['head', 'tail'] });
   } else if (curr === d.m.head) {
     const newHead = d.m.nodes[curr].next as NodeId;
     const tail = d.m.tail as NodeId;
     d.setHead(newHead);
-    d.push('link', `head = head.next (${d.val(newHead)})`, { ...base, focus: [newHead], changed: ['head'] });
+    d.push('link', msg('listHeadNext', d.val(newHead)), { ...base, focus: [newHead], changed: ['head'] });
     if (d.circular) {
       d.setNext(tail, newHead);
-      d.push('link', `tail.next = head (${d.val(newHead)}): el ciclo salta el nodo eliminado`, {
+      d.push('link', msg('listTailNextSkip', d.val(newHead)), {
         ...base,
         focus: [tail],
         changed: [link(tail, 'next')],
@@ -309,7 +309,7 @@ function unlink(d: Draft, index: number, prev: NodeId | null, curr: NodeId, path
     }
     if (d.doubly) {
       d.setPrev(newHead, d.circular ? tail : null);
-      d.push('link', d.circular ? `head.prev = tail (${d.val(tail)})` : 'head.prev = NULL', {
+      d.push('link', d.circular ? msg('listHeadPrevTail', d.val(tail)) : msg('listHeadPrevNull'), {
         ...base,
         focus: [newHead],
         changed: [link(newHead, 'prev')],
@@ -319,22 +319,22 @@ function unlink(d: Draft, index: number, prev: NodeId | null, curr: NodeId, path
     const before = prev as NodeId;
     const after = d.m.nodes[curr].next;
     d.setNext(before, after);
-    d.push('link', `prev.next = curr.next (${d.val(after)}): ${d.val(before)} salta a ${value}`, {
+    d.push('link', msg('listPrevNextSkip', d.val(after), d.val(before), value), {
       ...base,
       focus: [before],
       changed: [link(before, 'next')],
     });
     if (curr === d.m.tail) {
       d.setTail(before);
-      d.push('link', `tail = prev (${d.val(before)})`, { ...base, focus: [before], changed: ['tail'] });
+      d.push('link', msg('listTailPrev', d.val(before)), { ...base, focus: [before], changed: ['tail'] });
       if (d.doubly && d.circular) {
         const head = d.m.head as NodeId;
         d.setPrev(head, before);
-        d.push('link', 'head.prev = tail', { ...base, focus: [head], changed: [link(head, 'prev')] });
+        d.push('link', msg('listHeadPrevTailShort'), { ...base, focus: [head], changed: [link(head, 'prev')] });
       }
     } else if (d.doubly && after !== null) {
       d.setPrev(after, before);
-      d.push('link', `curr.next.prev = prev: ${d.val(after)} apunta hacia atrás a ${d.val(before)}`, {
+      d.push('link', msg('listCurrNextPrevPrev', d.val(after), d.val(before)), {
         ...base,
         focus: [after],
         changed: [link(after, 'prev')],
@@ -343,9 +343,9 @@ function unlink(d: Draft, index: number, prev: NodeId | null, curr: NodeId, path
   }
 
   d.m.size -= 1;
-  d.push('remove', `Se libera el nodo ${value}: ya nadie apunta a él`, { ...base, focus: [curr] });
+  d.push('remove', msg('listFree', value), { ...base, focus: [curr] });
   delete d.m.nodes[curr];
-  return finish(d, `${value} eliminado de la posición ${index} · n = ${d.m.size}`, prev !== null && d.m.nodes[prev] ? [prev] : []);
+  return finish(d, msg('listRemovedAt', value, index, d.m.size), prev !== null && d.m.nodes[prev] ? [prev] : []);
 }
 
 export function removeValue(model: ListModel, value: number): ListResult {
@@ -359,7 +359,7 @@ export function removeValue(model: ListModel, value: number): ListResult {
     d.rec.stats.comparisons += 1;
     const current = d.m.nodes[curr].value;
     const match = current === value;
-    d.push(match ? 'found' : 'compare', match ? `${value} encontrado en la posición ${k}` : `¿curr.valor = ${value}? Posición ${k}: ${current} ≠ ${value}`, {
+    d.push(match ? 'found' : 'compare', match ? msg('listFoundAt', value, k) : msg('listCompare', value, k, current), {
       path,
       pointers: { prev, curr },
       focus: [curr],
@@ -371,14 +371,14 @@ export function removeValue(model: ListModel, value: number): ListResult {
     curr = next;
     d.rec.stats.hops += 1;
   }
-  d.push('notFound', `${value} no está en la lista: la lista no cambia`, { path });
+  d.push('notFound', msg('listNotInList', value), { path });
   return { ...d.rec.result(d.m), model };
 }
 
 export function removeAt(model: ListModel, index: number): ListResult {
   guardNotEmpty(model);
   if (!Number.isInteger(index) || index < 0 || index >= model.size) {
-    throw new Error(`La posición debe estar entre 0 y ${model.size - 1} para eliminar.`);
+    throw new MsgError(msg('listRemoveRange', model.size - 1));
   }
   const d = new Draft(model);
   const { prev, curr, path } = walkTo(d, index, true);
@@ -388,7 +388,7 @@ export function removeAt(model: ListModel, index: number): ListResult {
 export function reverse(model: ListModel): ListResult {
   const d = new Draft(model);
   if (model.size <= 1) {
-    d.push('done', model.size === 0 ? 'La lista está vacía: no hay nada que invertir' : 'Con un solo nodo la lista ya está invertida');
+    d.push('done', model.size === 0 ? msg('listReverseEmpty') : msg('listReverseSingle'));
     return { ...d.rec.result(d.m), model };
   }
   /* Los nodos conservan su casilla durante la traza; solo cambian las flechas. */
@@ -404,7 +404,7 @@ export function reverse(model: ListModel): ListResult {
       const prevPtr = node.prev;
       d.setNext(curr, prevPtr);
       d.setPrev(curr, next);
-      d.push('link', `Intercambia next y prev de curr (${node.value})`, {
+      d.push('link', msg('listSwapLinks', node.value), {
         order,
         pointers: { curr },
         focus: [curr],
@@ -416,20 +416,20 @@ export function reverse(model: ListModel): ListResult {
   } else {
     let prev: NodeId | null = d.circular ? oldTail : null;
     let curr: NodeId = oldHead;
-    d.push('traverse', `prev = ${d.circular ? `tail (${d.val(oldTail)})` : 'NULL'}, curr = head (${d.val(oldHead)})`, {
+    d.push('traverse', msg('listReverseStart', d.circular ? `tail (${d.val(oldTail)})` : 'NULL', d.val(oldHead)), {
       order,
       pointers: { prev, curr },
       focus: [curr],
     });
     for (let k = 0; k < model.size; k++) {
       const next = d.m.nodes[curr].next;
-      d.push('traverse', `next = curr.next (${d.val(next)})`, { order, pointers: { prev, curr, next }, focus: [curr] });
+      d.push('traverse', msg('listNextCurrNext', d.val(next)), { order, pointers: { prev, curr, next }, focus: [curr] });
       d.setNext(curr, prev);
       const flipped = curr;
       prev = curr;
       curr = next as NodeId;
       if (k < model.size - 1) d.rec.stats.hops += 1;
-      d.push('link', `curr.next = prev; avanzan prev y curr`, {
+      d.push('link', msg('listCurrNextPrev'), {
         order,
         pointers: { prev, curr: k < model.size - 1 ? curr : null },
         focus: [flipped],
@@ -440,12 +440,12 @@ export function reverse(model: ListModel): ListResult {
 
   d.setHead(oldTail);
   d.setTail(oldHead);
-  d.push('link', `head = ${d.val(oldTail)}, tail = ${d.val(oldHead)}: se intercambian los extremos`, {
+  d.push('link', msg('listSwapEnds', d.val(oldTail), d.val(oldHead)), {
     order,
     focus: [oldTail, oldHead],
     changed: ['head', 'tail'],
   });
-  return finish(d, `Lista invertida en O(n) · ${d.rec.stats.relinks} reasignaciones`, [oldTail]);
+  return finish(d, msg('listReversed', d.rec.stats.relinks), [oldTail]);
 }
 
 /** Construye una lista con los valores en orden (sin traza). */

@@ -6,6 +6,7 @@ import type {
   Size,
 } from '../types';
 
+/** Textos de cada familia: viven en el diccionario (`t.graph.presets.items[id]`). */
 export interface PresetDefinition {
   id: PresetId;
   name: string;
@@ -15,84 +16,16 @@ export interface PresetDefinition {
   formula: string;
 }
 
-export const PRESETS: PresetDefinition[] = [
-  {
-    id: 'simple',
-    name: 'Grafo simple',
-    badge: 'G = (V, E)',
-    title: 'Grafo simple no dirigido',
-    description:
-      'Estructura G = (V, E) sin bucles ni aristas múltiples entre el mismo par de vértices. Modela redes de comunicación estándar y relaciones simétricas.',
-    formula: '|E| ≤ n(n − 1) / 2   ·   A es simétrica con diagonal de ceros',
-  },
-  {
-    id: 'multigraph',
-    name: 'Multigrafo',
-    badge: 'paralelas + bucles',
-    title: 'Multigrafo con bucles y aristas paralelas',
-    description:
-      'Permite varias aristas conectando el mismo par de vértices y bucles. En grafos no dirigidos, cada bucle aporta 2 al grado del vértice que lo contiene.',
-    formula: 'deg(v) = aristas incidentes + 2 × (bucles en v)',
-  },
-  {
-    id: 'digraph',
-    name: 'Digrafo',
-    badge: 'pares (u, v)',
-    title: 'Grafo dirigido o digrafo',
-    description:
-      'Las aristas son pares ordenados (u, v) con dirección desde el origen u hacia el destino v. El grado se divide en grado de entrada y grado de salida.',
-    formula: 'Σ deg⁻(v) = Σ deg⁺(v) = |E|',
-  },
-  {
-    id: 'complete',
-    name: 'Completo Kₙ',
-    badge: '(n − 1)-regular',
-    title: 'Grafo completo de n vértices (Kₙ)',
-    description:
-      'Grafo simple donde cada par de vértices distintos está conectado por una única arista. Representa una topología de malla completa.',
-    formula: 'deg(v) = n − 1   ·   |E(Kₙ)| = n(n − 1) / 2',
-  },
-  {
-    id: 'bipartite',
-    name: 'Bipartido Kₘ,ₙ',
-    badge: 'V₁ ∪ V₂',
-    title: 'Grafo bipartido completo (Kₘ,ₙ)',
-    description:
-      'Los vértices se dividen en dos conjuntos disjuntos V₁ y V₂ sin aristas internas. Un grafo es bipartido si y sólo si no contiene ciclos de longitud impar.',
-    formula: '|V| = m + n   ·   |E| = m · n   ·   sin ciclos impares',
-  },
-  {
-    id: 'disconnected',
-    name: 'Conexo vs. disconexo',
-    badge: 'componentes',
-    title: 'Grafo disconexo con múltiples componentes',
-    description:
-      'Existen pares de vértices sin ningún camino entre ellos. El grafo se descompone en subgrafos conexos maximales llamados componentes conexas.',
-    formula: 'componentes ≥ 2  ⇒  no admite trayectoria de Euler global',
-  },
-  {
-    id: 'euler_circuit',
-    name: 'Circuito de Euler',
-    badge: 'todos pares',
-    title: 'Grafo euleriano: circuito de Euler',
-    description:
-      'Grafo conexo que admite un recorrido cerrado que pasa por todas las aristas exactamente una vez. Ocurre si y sólo si todos los vértices tienen grado par.',
-    formula: 'conexo ∧ ∀v ∈ V, deg(v) es par  ⇔  existe circuito de Euler',
-  },
-  {
-    id: 'euler_path',
-    name: 'Camino de Euler',
-    badge: '2 impares',
-    title: 'Camino de Euler abierto: el sobre',
-    description:
-      'Recorre todas las aristas exactamente una vez empezando y terminando en vértices distintos. Existe si y sólo si es conexo y tiene exactamente dos vértices de grado impar.',
-    formula: 'conexo ∧ exactamente 2 vértices con deg(v) impar',
-  },
+export const PRESET_IDS: PresetId[] = [
+  'simple',
+  'multigraph',
+  'digraph',
+  'complete',
+  'bipartite',
+  'disconnected',
+  'euler_circuit',
+  'euler_path',
 ];
-
-export function getPreset(id: PresetId): PresetDefinition {
-  return PRESETS.find((preset) => preset.id === id) ?? PRESETS[0];
-}
 
 interface BuiltGraph {
   nodes: GraphNode[];

@@ -2,6 +2,7 @@ import { TREE_ALGORITHMS } from '../lib/trees/registry';
 import { buildSeed, type SeedKind } from '../lib/trees/seeds';
 import type { OpStats, TraceStep, TreeKey, TreeParams, TreeVariant } from '../lib/trees/types';
 import { TREE_VARIANTS } from '../lib/trees/registry';
+import { msg, MsgError, type Msg } from '../lib/msg';
 
 export type TreeOp = 'insert' | 'search' | 'remove';
 export type RepresentationTab = 'traversal' | 'array' | 'parens';
@@ -31,7 +32,7 @@ export interface TreeState {
   animate: boolean;
   representationTab: RepresentationTab;
   /** Mensaje de la última acción no ejecutada (validación, clave repetida no aplica). */
-  notice: string | null;
+  notice: Msg | null;
 }
 
 export type TreeAction =
@@ -39,7 +40,7 @@ export type TreeAction =
   | { type: 'LOAD_SEED'; kind: SeedKind }
   | { type: 'SET_PARAM'; key: keyof TreeParams; value: number | 'min' | 'max' }
   | { type: 'RUN_OP'; op: TreeOp; key: TreeKey }
-  | { type: 'REPORT'; message: string }
+  | { type: 'REPORT'; message: Msg }
   | { type: 'STEP_TO'; index: number }
   | { type: 'STEP_NEXT' }
   | { type: 'STEP_PREV' }
@@ -129,7 +130,7 @@ export function treeReducer(state: TreeState, action: TreeAction): TreeState {
         else if (action.op === 'remove') result = algorithm.remove(model, action.key);
         else result = algorithm.search(model, action.key);
       } catch (error) {
-        return { ...state, notice: error instanceof Error ? error.message : 'Operación no válida.' };
+        return { ...state, notice: error instanceof MsgError ? error.msg : msg('invalidOp') };
       }
       const changed = result.model !== model;
       const base = changed ? commit(state, state.variant, result.model) : state;

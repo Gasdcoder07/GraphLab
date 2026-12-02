@@ -3,6 +3,8 @@
  * esfera sombreada, fondo con retícula, muelle gelatinoso y pulso de recorrido.
  */
 
+import type { CanvasPalette } from './canvasPalette';
+
 export const PULSE_RADIUS = 2;
 export const PULSE_SPEED_PX_PER_MS = 0.09;
 
@@ -127,7 +129,7 @@ export function roundRect(
 }
 
 /**
- * Esfera con sombreado continuo (degradado radial) en grises sobre negro.
+ * Esfera con sombreado continuo (degradado radial) en la paleta del tema.
  *
  * La luz viene de la esquina superior izquierda; el relieve se lee como un
  * objeto 3D minimalista sin tramado. `dark` produce la variante oscura
@@ -138,6 +140,7 @@ export function drawShadedSphere(
   x: number,
   y: number,
   radius: number,
+  palette: CanvasPalette,
   dark = false,
 ): void {
   const gradient = ctx.createRadialGradient(
@@ -149,13 +152,13 @@ export function drawShadedSphere(
     radius,
   );
   if (dark) {
-    gradient.addColorStop(0, '#5a5a5a');
-    gradient.addColorStop(0.55, '#262626');
-    gradient.addColorStop(1, '#0b0b0b');
+    gradient.addColorStop(0, palette.sphereDark0);
+    gradient.addColorStop(0.55, palette.sphereDark1);
+    gradient.addColorStop(1, palette.sphereDark2);
   } else {
-    gradient.addColorStop(0, '#e6e6e6');
-    gradient.addColorStop(0.55, '#8a8a8a');
-    gradient.addColorStop(1, '#2a2a2a');
+    gradient.addColorStop(0, palette.sphere0);
+    gradient.addColorStop(0.55, palette.sphere1);
+    gradient.addColorStop(1, palette.sphere2);
   }
 
   ctx.save();
@@ -164,13 +167,13 @@ export function drawShadedSphere(
   ctx.fillStyle = gradient;
   ctx.fill();
   ctx.lineWidth = 1;
-  ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(255, 255, 255, 0.35)';
+  ctx.strokeStyle = dark ? palette.rimOnDark : palette.rim;
   ctx.stroke();
   ctx.restore();
 }
 
 /** Fondo liso: viñeta radial suave y retícula de puntos, sin tramado. */
-export function buildDotGridBackground(w: number, h: number): HTMLCanvasElement {
+export function buildDotGridBackground(w: number, h: number, palette: CanvasPalette): HTMLCanvasElement {
   const width = Math.max(1, Math.round(w));
   const height = Math.max(1, Math.round(h));
   const canvas = document.createElement('canvas');
@@ -179,7 +182,7 @@ export function buildDotGridBackground(w: number, h: number): HTMLCanvasElement 
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
 
-  ctx.fillStyle = '#080808';
+  ctx.fillStyle = palette.surface;
   ctx.fillRect(0, 0, width, height);
 
   const glow = ctx.createRadialGradient(
@@ -190,12 +193,12 @@ export function buildDotGridBackground(w: number, h: number): HTMLCanvasElement 
     height * 0.32,
     Math.max(width, height) * 0.62,
   );
-  glow.addColorStop(0, 'rgba(255, 255, 255, 0.07)');
-  glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  glow.addColorStop(0, palette.glow);
+  glow.addColorStop(1, 'transparent');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, width, height);
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.075)';
+  ctx.fillStyle = palette.grid;
   for (let x = 14; x < width; x += 24) {
     for (let y = 14; y < height; y += 24) {
       ctx.fillRect(x, y, 1, 1);

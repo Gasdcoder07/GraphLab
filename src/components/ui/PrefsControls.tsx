@@ -1,0 +1,75 @@
+import { usePrefs } from '../../prefs/PrefsProvider';
+import type { Lang } from '../../prefs/prefs';
+import { heroFocus } from '../../styles/ui';
+import { Icon } from './Icon';
+
+const LANGS: Lang[] = ['es', 'en'];
+
+const ROUND =
+  `inline-flex shrink-0 items-center justify-center h-[40px] rounded-full border-0 cursor-pointer transition-colors duration-150 ease-in-out ${heroFocus}`;
+
+/**
+ * Tema (sol/luna) e idioma (ES | EN). Activo = inversión, como el resto de
+ * controles segmentados; nunca acento.
+ */
+export function PrefsControls({ className = '' }: { className?: string }) {
+  const { theme, lang, t, setTheme, setLang } = usePrefs();
+  const next = theme === 'dark' ? 'light' : 'dark';
+  const themeLabel = next === 'light' ? t.prefs.toLight : t.prefs.toDark;
+
+  return (
+    <div className={`flex items-center gap-[8px] ${className}`} role="group" aria-label={t.prefs.group}>
+      <div
+        className="relative grid grid-cols-[repeat(2,44px)] items-center h-[40px] p-[4px] rounded-full bg-[var(--hero-cta-bg)]"
+        role="group"
+        aria-label={t.prefs.langGroup}
+      >
+        <span
+          aria-hidden
+          className="absolute top-[4px] bottom-[4px] left-[4px] w-[calc((100%-8px)/2)] rounded-full bg-hero-text transition-transform duration-300 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none"
+          style={{ transform: lang === 'es' ? 'translateX(0)' : 'translateX(100%)' }}
+        />
+        {LANGS.map((code) => {
+          const active = code === lang;
+          return (
+            <button
+              key={code}
+              type="button"
+              lang={code}
+              className={`${ROUND} relative z-10 h-[32px] w-full p-0 pl-[0.08em] leading-none [text-box:trim-both_cap_alphabetic] bg-transparent font-mono text-[11px] font-medium tracking-[0.08em] uppercase duration-300 motion-reduce:transition-none ${
+                active ? 'text-hero-ink' : 'text-hero-secondary hover:text-hero-text'
+              }`}
+              aria-pressed={active}
+              title={t.prefs.langName[code]}
+              onClick={() => setLang(code)}
+            >
+              {code}
+            </button>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        className={`${ROUND} relative w-[40px] bg-[var(--hero-cta-bg)] text-hero-text hover:bg-[var(--hero-cta-bg-hover)]`}
+        aria-label={themeLabel}
+        title={themeLabel}
+        onClick={() => setTheme(next)}
+      >
+        {(['sun', 'moon'] as const).map((name) => {
+          const shown = (theme === 'dark') === (name === 'sun');
+          return (
+            <span
+              key={name}
+              aria-hidden
+              className={`absolute inset-0 flex items-center justify-center transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${
+                shown ? 'opacity-100 rotate-0 scale-100' : 'opacity-0 -rotate-90 scale-50'
+              }`}
+            >
+              <Icon name={name} size={17} />
+            </span>
+          );
+        })}
+      </button>
+    </div>
+  );
+}

@@ -3,6 +3,7 @@ import { TREE_ALGORITHMS } from './registry';
 
 export type SeedKind = 'sorted' | 'random' | 'canonical';
 
+/** Textos de la variante: viven en el diccionario (`t.tree.variants[id]`). */
 export interface VariantDefinition {
   id: TreeVariant;
   name: string;
@@ -12,66 +13,14 @@ export interface VariantDefinition {
   formula: string;
 }
 
-export const VARIANTS: VariantDefinition[] = [
-  {
-    id: 'bst',
-    name: 'Árbol binario de búsqueda',
-    badge: 'BST',
-    title: 'Búsqueda ordenada por nodo',
-    description:
-      'Cada nodo guarda una clave; las menores van a la izquierda y las mayores a la derecha. No garantiza altura acotada.',
-    formula: '∀x: clave(izq(x)) < clave(x) < clave(der(x))',
-  },
-  {
-    id: 'avl',
-    name: 'Árbol AVL',
-    badge: 'AVL',
-    title: 'BST con equilibrio estricto',
-    description:
-      'Para cada nodo, la diferencia de alturas entre subárboles no supera 1. Las rotaciones LL, RR, LR y RL restauran el equilibrio.',
-    formula: 'bf(x) = h(izq) − h(der) ∈ {−1, 0, 1}',
-  },
-  {
-    id: 'heap',
-    name: 'Heap binario',
-    badge: 'HEAP',
-    title: 'Montículo sobre arreglo',
-    description:
-      'Árbol binario completo en arreglo: el padre siempre domina a sus hijos según min o max. Hijos de i en 2i+1 y 2i+2.',
-    formula: 'A[padre(i)] ≤ A[i]  (min)  ·  A[padre(i)] ≥ A[i]  (max)',
-  },
-  {
-    id: 'rb',
-    name: 'Rojo-negro',
-    badge: 'RB',
-    title: 'BST con colores y cinco propiedades',
-    description:
-      'Cada nodo es rojo o negro. La raíz es negra, no hay dos rojos seguidos y todos los caminos a una hoja NIL tienen la misma altura negra.',
-    formula: 'h(x) ≤ 2 · log₂(n + 1)  ·  altura negra uniforme',
-  },
-  {
-    id: 'btree',
-    name: 'B-tree',
-    badge: 'B',
-    title: 'Árbol de búsqueda multivía',
-    description:
-      'Nodos con varias claves y varios hijos, siempre con hojas al mismo nivel. El orden mínimo t fija la ocupación de cada nodo.',
-    formula: 'nodo no raíz: t − 1 ≤ #claves ≤ 2t − 1',
-  },
-  {
-    id: 'trie',
-    name: 'Trie',
-    badge: 'TRIE',
-    title: 'Árbol de prefijos',
-    description:
-      'Cada arista lleva un carácter y cada camino desde la raíz forma un prefijo. Un nodo terminal marca el fin de una palabra.',
-    formula: 'palabra(v) = rótulos de la raíz a v, si v es terminal',
-  },
-];
-
-export function getVariant(id: TreeVariant): VariantDefinition {
-  return VARIANTS.find((v) => v.id === id) ?? VARIANTS[0];
-}
+export const VARIANT_BADGES: Record<TreeVariant, string> = {
+  bst: 'BST',
+  avl: 'AVL',
+  heap: 'HEAP',
+  rb: 'RB',
+  btree: 'B',
+  trie: 'TRIE',
+};
 
 /* PRNG determinista (mulberry32): los tests y las semillas son reproducibles. */
 export function mulberry32(seed: number): () => number {

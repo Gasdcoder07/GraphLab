@@ -16,6 +16,8 @@ import {
   heroSegmentItem,
   heroSegmentNormal,
 } from '../../styles/ui';
+import { formatMsg } from '../../lib/msg';
+import { useT } from '../../prefs/PrefsProvider';
 
 interface ListRepresentationModalProps {
   open: boolean;
@@ -26,21 +28,18 @@ interface ListRepresentationModalProps {
   onClose: () => void;
 }
 
-const TABS: { id: ListReprTab; label: string }[] = [
-  { id: 'traversal', label: 'Recorridos' },
-  { id: 'memory', label: 'Memoria' },
-  { id: 'notation', label: 'Notación' },
-];
+const TABS: ListReprTab[] = ['traversal', 'memory', 'notation'];
 
 const CHIP = 'inline-flex items-center px-[8px] py-[3px] rounded-[6px] font-mono text-[12px] tabular-nums';
 
 function VisitList({ title, visits, focusId, note }: { title: string; visits: Visit[] | null; focusId: NodeId | null; note?: string }) {
+  const tr = useT().list.repr;
   return (
     <div className="flex flex-col gap-[8px] min-w-0">
       <span className={heroMeta}>{title}</span>
       <div className={`${heroInset} p-[10px] flex flex-wrap items-center gap-[6px] min-h-[44px]`}>
         {visits === null && <span className={`${heroMeta} normal-case tracking-[0.02em]`}>{note}</span>}
-        {visits?.length === 0 && <span className={heroMeta}>vacía</span>}
+        {visits?.length === 0 && <span className={heroMeta}>{tr.empty}</span>}
         {visits?.map((v, i) => (
           <span key={`${v.id}-${i}`} className="inline-flex items-center gap-[6px]">
             {i > 0 && <span className="font-mono text-[11px] text-hero-faint">→</span>}
@@ -56,6 +55,8 @@ function VisitList({ title, visits, focusId, note }: { title: string; visits: Vi
 
 /** Representaciones de la lista: recorridos, tabla de memoria y notación lineal (DESIGN.md Parte VIII). */
 export function ListRepresentationModal({ open, view, focusId, tab, onTab, onClose }: ListRepresentationModalProps) {
+  const t = useT();
+  const tr = t.list.repr;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const doubly = isDoubly(view.variant);
 
@@ -73,57 +74,57 @@ export function ListRepresentationModal({ open, view, focusId, tab, onTab, onClo
     <dialog
       ref={dialogRef}
       aria-labelledby="list-modal-title"
-      className="m-auto p-0 border-0 bg-transparent text-hero-text w-[min(880px,calc(100vw-32px))] max-w-none max-h-[calc(100dvh-32px)] overflow-visible backdrop:bg-[rgba(5,5,5,0.78)] backdrop:backdrop-blur-[3px]"
+      className="m-auto p-0 border-0 bg-transparent text-hero-text w-[min(880px,calc(100vw-32px))] max-w-none max-h-[calc(100dvh-32px)] overflow-visible backdrop:bg-[var(--modal-backdrop)] backdrop:backdrop-blur-[3px]"
       onClose={onClose}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
       {open && (
-        <section className="rounded-[16px] bg-hero-ink shadow-[0_0_0_1px_var(--hero-line),0_24px_80px_rgba(0,0,0,0.6)]">
+        <section className="rounded-[16px] bg-hero-ink shadow-[var(--modal-shadow)]">
           <div className={`${heroCard} flex flex-col max-h-[calc(100dvh-32px)]`}>
             <LabCardHead
-              kicker="03 / Representaciones"
-              title="Vistas de la lista"
+              kicker={tr.kicker}
+              title={tr.title}
               titleId="list-modal-title"
               meta={
-                <button type="button" className={`${heroSegmentItem} ${heroFocus}`} onClick={onClose} aria-label="Cerrar">
-                  Cerrar
+                <button type="button" className={`${heroSegmentItem} ${heroFocus}`} onClick={onClose} aria-label={tr.close}>
+                  {tr.close}
                 </button>
               }
             />
             <div className={`${heroCardBody} overflow-auto flex flex-col gap-[16px]`}>
-              <div className={`${heroSegment} w-fit`} role="tablist" aria-label="Representaciones">
-                {TABS.map((t) => (
+              <div className={`${heroSegment} w-fit`} role="tablist" aria-label={tr.tabsLabel}>
+                {TABS.map((id) => (
                   <button
-                    key={t.id}
+                    key={id}
                     type="button"
                     role="tab"
-                    aria-selected={tab === t.id}
-                    className={`${heroSegmentItem} ${tab === t.id ? heroSegmentActive : heroSegmentNormal}`}
-                    onClick={() => onTab(t.id)}
+                    aria-selected={tab === id}
+                    className={`${heroSegmentItem} ${tab === id ? heroSegmentActive : heroSegmentNormal}`}
+                    onClick={() => onTab(id)}
                   >
-                    {t.label}
+                    {tr.tabs[id]}
                   </button>
                 ))}
               </div>
 
               {tab === 'traversal' && (
                 <div className="flex flex-col gap-[14px]">
-                  <VisitList title="Hacia adelante (head → tail, next)" visits={forwardTraversal(view)} focusId={focusId} />
+                  <VisitList title={tr.forward} visits={forwardTraversal(view)} focusId={focusId} />
                   <VisitList
-                    title="Hacia atrás (tail → head, prev)"
+                    title={tr.backward}
                     visits={backwardTraversal(view)}
                     focusId={focusId}
-                    note="No disponible: la lista simple no guarda prev; recorrerla hacia atrás cuesta O(n²) o una pila auxiliar."
+                    note={tr.backwardNA}
                   />
-                  {note && <span className={`${heroMeta} normal-case tracking-[0.02em]`}>{note}</span>}
+                  {note && <span className={`${heroMeta} normal-case tracking-[0.02em]`}>{formatMsg(t.lib, note)}</span>}
                 </div>
               )}
 
               {tab === 'memory' && (
                 <div className="flex flex-col gap-[10px]">
-                  <span className={heroMeta}>Direcciones simuladas · cada nodo vive en el heap y se enlaza por dirección</span>
+                  <span className={heroMeta}>{tr.memoryHint}</span>
                   <div className={`${heroInset} p-[12px] overflow-auto`}>
                     {rows.length === 0 ? (
                       <span className={heroMeta}>head = NULL</span>
@@ -131,7 +132,7 @@ export function ListRepresentationModal({ open, view, focusId, tab, onTab, onClo
                       <table className="border-collapse font-mono text-[12px] tabular-nums">
                         <thead>
                           <tr>
-                            {['dirección', 'valor', 'next', ...(doubly ? ['prev'] : []), ''].map((h) => (
+                            {[tr.address, tr.value, 'next', ...(doubly ? ['prev'] : []), ''].map((h) => (
                               <th key={h} className="px-[10px] py-[6px] text-left font-medium text-hero-faint border-b border-hero-line">
                                 {h}
                               </th>
@@ -153,14 +154,14 @@ export function ListRepresentationModal({ open, view, focusId, tab, onTab, onClo
                     )}
                   </div>
                   <span className={`${heroMeta} normal-case tracking-[0.02em]`}>
-                    El orden de la tabla sigue los punteros, no las direcciones: los nodos no son contiguos en memoria.
+                    {tr.memoryNote}
                   </span>
                 </div>
               )}
 
               {tab === 'notation' && (
                 <div className="flex flex-col gap-[10px]">
-                  <span className={heroMeta}>Notación lineal</span>
+                  <span className={heroMeta}>{tr.notation}</span>
                   <code className={`${heroInset} block p-[14px] font-mono text-[13px] text-hero-text break-words`}>{notationOf(view)}</code>
                 </div>
               )}

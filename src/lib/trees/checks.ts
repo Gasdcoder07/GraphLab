@@ -1,6 +1,7 @@
 import type { InvariantReport } from './types';
 import type { BinaryModel } from './binary';
 import { inorderKeys, subtreeHeight } from './binary';
+import { msg, raw } from '../msg';
 
 /** Verificación de orden BST y de enlaces padre ↔ hijo. */
 export function checkBinarySearchOrder(m: BinaryModel): InvariantReport {
@@ -15,8 +16,8 @@ export function checkBinarySearchOrder(m: BinaryModel): InvariantReport {
   }
   if (m.root !== null && m.nodes[m.root].parent !== null) linksOk = false;
   const checks = [
-    { id: 'order', label: 'Orden BST', ok: sorted, value: sorted ? 'ordenado' : 'desordenado' },
-    { id: 'links', label: 'Enlaces padre', ok: linksOk, value: linksOk ? 'consistentes' : 'rotos' },
+    { id: 'order', label: msg('bstOrder'), ok: sorted, value: sorted ? msg('bstSorted') : msg('bstUnsorted') },
+    { id: 'links', label: msg('bstLinks'), ok: linksOk, value: linksOk ? msg('bstLinksOk') : msg('bstLinksBroken') },
   ];
   return { ok: checks.every((c) => c.ok), checks };
 }
@@ -34,8 +35,8 @@ export function checkAvlBalance(m: BinaryModel): InvariantReport {
   return {
     ok: balanced && heightsOk,
     checks: [
-      { id: 'balance', label: '|bf| ≤ 1', ok: balanced, value: balanced ? 'todos los nodos' : 'desequilibrio' },
-      { id: 'heights', label: 'Alturas', ok: heightsOk, value: heightsOk ? 'correctas' : 'incorrectas' },
+      { id: 'balance', label: raw('|bf| ≤ 1'), ok: balanced, value: balanced ? msg('avlBalanceOk') : msg('avlBalanceBad') },
+      { id: 'heights', label: msg('avlHeights'), ok: heightsOk, value: heightsOk ? msg('avlHeightsOk') : msg('avlHeightsBad') },
     ],
   };
 }

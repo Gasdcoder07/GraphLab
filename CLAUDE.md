@@ -6,7 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 DS/LAB (DSLAB): an interactive lab for data structures and discrete-math structures, built with React 19 + TypeScript + Vite, styled with Tailwind CSS v4 on top of a monochrome "1-bit / dithering" design system. Active modules: **GRAFO/LAB** (graphs, `#/grafos`), **LISTA/LAB** (linked lists, `#/listas`) and **ÁRBOL/LAB** (trees, `#/arboles`), all reachable from the lab menu (`NavMenu`). Other labs listed in `src/data/labs.ts` are `design` status (selectable on the home page, CTA disabled). `main.html` at the root is the original single-file prototype, kept only as reference.
 
-All UI copy, docs and design specs are in **Spanish**.
+UI copy is bilingual (**Spanish** source, English translation); docs, design specs and code comments are in Spanish.
+
+- **i18n**: no user-visible literals in components. Dictionaries live in `src/i18n/es/*.ts` (source of truth, `Messages = typeof es`) and `src/i18n/en/*.ts` (typed against `Messages`, so a missing key fails `tsc`). Components read them with `useT()` from `prefs/PrefsProvider.tsx`. `lib/` stays language-free: it emits `Msg` objects via `msg(id, ...args)` / `throw new MsgError(...)` (`lib/msg.ts`, ids typed against `i18n/es/lib.ts`), and the UI formats them with `formatMsg(t.lib, m)`.
+- **Themes**: dark (default tokens) and light «papel hueso» (`:root[data-theme='light']` in `tokens.css`). Preferences in `src/prefs/` (persisted under `dslab.theme` / `dslab.lang`, applied pre-paint by an inline script in `index.html`). Canvas colors come only from `--canvas-*` tokens via `readCanvasPalette()` / `useCanvasPalette()` and each renderer's `setPalette`; never hard-code colors in renderers. Spec: DESIGN.md Parte IX.
 
 ## Commands
 

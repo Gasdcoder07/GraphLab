@@ -1,5 +1,6 @@
 import type { InvariantReport, NodeId, OpResult, TreeAlgorithm, TreeKey, TreeParams, TreeView } from './types';
 import { StepRecorder } from './trace';
+import { msg, MsgError, raw } from '../msg';
 
 /* Trie de palabras en minúsculas. Hijos ordenados alfabéticamente. */
 
@@ -49,13 +50,13 @@ function toView(m: TrieModel): TreeView {
 
 export function validateWord(word: string): string {
   if (!WORD_PATTERN.test(word)) {
-    throw new Error('Palabra inválida: usa de 1 a 12 letras minúsculas sin acentos.');
+    throw new MsgError(msg('trieErrWord'));
   }
   return word;
 }
 
 function wordKey(key: TreeKey): string {
-  if (typeof key !== 'string') throw new Error('El trie opera con palabras, no con números.');
+  if (typeof key !== 'string') throw new MsgError(msg('trieErrNumber'));
   return validateWord(key);
 }
 
@@ -68,26 +69,26 @@ function insertTrie(model: TrieModel, word: string): OpResult<TrieModel> {
     rec.stats.comparisons += 1;
     const next = d.nodes[cur].children[ch];
     if (next !== undefined) {
-      rec.push('descend', `Avanzar por la arista «${ch}»`, d, [next], path);
+      rec.push('descend', msg('trieAdvanceEdge', ch), d, [next], path);
       cur = next;
     } else {
       const id = d.nextId;
       d.nextId += 1;
       d.nodes[id] = { id, children: {}, terminal: false };
       d.nodes[cur].children[ch] = id;
-      rec.push('place', `Crear arista «${ch}» desde el nodo actual`, d, [id], [...path, id]);
+      rec.push('place', msg('trieCreateEdge', ch), d, [id], [...path, id]);
       cur = id;
     }
     path.push(cur);
   }
   if (d.nodes[cur].terminal) {
-    rec.push('found', `«${word}» ya existe; el trie no cambia`, model, [cur], path);
-    rec.push('done', 'Operación terminada', model, [cur], path);
+    rec.push('found', msg('trieExists', word), model, [cur], path);
+    rec.push('done', msg('opDone'), model, [cur], path);
     return rec.result(model);
   }
   d.nodes[cur].terminal = true;
-  rec.push('place', `Marcar el nodo final como terminal: «${word}»`, d, [cur], path);
-  rec.push('done', 'Operación terminada', d, [cur], path);
+  rec.push('place', msg('trieMarkTerminal', word), d, [cur], path);
+  rec.push('done', msg('opDone'), d, [cur], path);
   return rec.result(d);
 }
 
@@ -99,7 +100,7 @@ function walk(m: TrieModel, word: string, rec: StepRecorder<TrieModel>): { node:
     rec.stats.comparisons += 1;
     const next = m.nodes[cur].children[ch];
     if (next === undefined) return { node: null, path };
-    rec.push('descend', `Avanzar por «${ch}»`, m, [next], [...path, next]);
+    rec.push('descend', msg('trieAdvance', ch), m, [next], [...path, next]);
     path.push(next);
     cur = next;
   }
@@ -110,9 +111,9 @@ function searchTrie(model: TrieModel, word: string): OpResult<TrieModel> {
   const rec = new StepRecorder<TrieModel>(toView);
   const { node, path } = walk(model, word, rec);
   const hit = node !== null && model.nodes[node].terminal;
-  if (hit) rec.push('found', `«${word}» está en el trie`, model, [node as NodeId], path);
-  else rec.push('notFound', `«${word}» no está en el trie`, model, [], path);
-  rec.push('done', 'Búsqueda terminada', model, hit ? [node as NodeId] : [], path);
+  if (hit) rec.push('found', msg('trieFound', word), model, [node as NodeId], path);
+  else rec.push('notFound', msg('trieNotFound', word), model, [], path);
+  rec.push('done', msg('searchDone'), model, hit ? [node as NodeId] : [], path);
   return rec.result(model);
 }
 
@@ -120,13 +121,13 @@ function removeTrie(model: TrieModel, word: string): OpResult<TrieModel> {
   const rec = new StepRecorder<TrieModel>(toView);
   const { node, path } = walk(model, word, rec);
   if (node === null || !model.nodes[node].terminal) {
-    rec.push('notFound', `«${word}» no está en el trie; nada que eliminar`, model, [], path);
-    rec.push('done', 'Operación terminada', model, [], path);
+    rec.push('notFound', msg('trieNothingToRemove', word), model, [], path);
+    rec.push('done', msg('opDone'), model, [], path);
     return rec.result(model);
   }
   const d = cloneTrie(model);
   d.nodes[node].terminal = false;
-  rec.push('remove', `Desmarcar terminal en «${word}»`, d, [node], path);
+  rec.push('remove', msg('trieUnmark', word), d, [node], path);
   // Poda: quitar hacia arriba los nodos sin hijos y sin palabra que terminen allí.
   for (let i = path.length - 1; i > 0; i -= 1) {
     const id = path[i];
@@ -136,9 +137,9 @@ function removeTrie(model: TrieModel, word: string): OpResult<TrieModel> {
     const ch = Object.keys(d.nodes[parentId].children).find((c) => d.nodes[parentId].children[c] === id) as string;
     delete d.nodes[parentId].children[ch];
     delete d.nodes[id];
-    rec.push('remove', `Podar la rama «${ch}»`, d, [parentId], path.slice(0, i));
+    rec.push('remove', msg('triePrune', ch), d, [parentId], path.slice(0, i));
   }
-  rec.push('done', 'Operación terminada', d, [], path.slice(0, 1));
+  rec.push('done', msg('opDone'), d, [], path.slice(0, 1));
   return rec.result(d);
 }
 
@@ -162,8 +163,8 @@ export function checkTrie(m: TrieModel): InvariantReport {
     if (Number(id) !== m.root && Object.keys(n.children).length === 0 && !n.terminal) leavesTerminal = false;
   }
   const checks = [
-    { id: 'leaves', label: 'Hojas terminales', ok: leavesTerminal, value: leavesTerminal ? 'sí' : 'no' },
-    { id: 'words', label: 'Palabras almacenadas', ok: true, value: String(words.length) },
+    { id: 'leaves', label: msg('trieLeaves'), ok: leavesTerminal, value: leavesTerminal ? msg('yes') : msg('no') },
+    { id: 'words', label: msg('trieWords'), ok: true, value: raw(words.length) },
   ];
   return { ok: leavesTerminal, checks };
 }

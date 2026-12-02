@@ -1,6 +1,8 @@
 import { scrollToSection } from '../../lib/router';
-import { HERO_CTA, HERO_NAV_LINKS } from '../../data/heroContent';
+import { HERO_CTA_HREF, HERO_NAV_LINKS } from '../../data/heroContent';
+import { useT } from '../../prefs/PrefsProvider';
 import { NavMenuTrigger } from '../NavMenu';
+import { PrefsControls } from '../ui/PrefsControls';
 
 interface HomeNavProps {
   onOpenGraph: () => void;
@@ -12,6 +14,7 @@ interface HomeNavProps {
  * laboratorio de grafos. El repositorio sigue en el pie de la home.
  */
 export function HomeNav({ onOpenGraph }: HomeNavProps) {
+  const t = useT();
   return (
     <header
       data-hero-anim="nav"
@@ -21,23 +24,23 @@ export function HomeNav({ onOpenGraph }: HomeNavProps) {
         <a
           className="font-display-hero text-[28px] leading-none tracking-[0.02em] text-hero-text no-underline whitespace-nowrap"
           href="#/"
-          aria-label="DS/LAB — inicio"
+          aria-label={t.home.nav.brand}
         >
           DS<span className="text-hero-muted">/</span>LAB
         </a>
 
         <nav
           className="absolute left-1/2 -translate-x-1/2 flex items-center gap-[clamp(18px,2.6vw,38px)] max-[767px]:hidden"
-          aria-label="Secciones de la home"
+          aria-label={t.home.nav.sections}
         >
           {HERO_NAV_LINKS.map((link) => (
             <button
-              key={link.id}
+              key={link}
               type="button"
               className="p-0 border-0 bg-transparent text-[14px] font-normal text-hero-secondary cursor-pointer transition-colors duration-150 ease-in-out hover:text-hero-text"
-              onClick={() => scrollToSection(link.id)}
+              onClick={() => scrollToSection(link)}
             >
-              {link.label}
+              {t.home.nav.links[link]}
             </button>
           ))}
           <a
@@ -53,13 +56,13 @@ export function HomeNav({ onOpenGraph }: HomeNavProps) {
         <div className="flex items-center gap-[10px]">
         <a
           className="group inline-flex items-center justify-center gap-2 h-[40px] px-[18px] rounded-full bg-[var(--hero-cta-bg)] text-[13px] font-medium text-hero-text no-underline whitespace-nowrap transition-colors duration-150 ease-in-out hover:bg-[var(--hero-cta-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hero-text max-[620px]:px-[14px] max-[620px]:text-[12px]"
-          href={HERO_CTA.href}
+          href={HERO_CTA_HREF}
           onClick={(event) => {
             event.preventDefault();
             onOpenGraph();
           }}
         >
-          {HERO_CTA.label}
+          {t.home.nav.cta}
           <svg
             className="shrink-0 text-hero-accent transition-transform duration-150 ease-in-out group-hover:translate-x-[2px]"
             width="16"
@@ -77,6 +80,7 @@ export function HomeNav({ onOpenGraph }: HomeNavProps) {
             />
           </svg>
         </a>
+        <PrefsControls className="max-[900px]:hidden" />
         <NavMenuTrigger />
         </div>
       </div>

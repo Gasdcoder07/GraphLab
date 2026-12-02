@@ -1,6 +1,8 @@
 import { Icon } from './ui/Icon';
 import { Toggle } from './ui/Toggle';
 import { NavMenuTrigger } from './NavMenu';
+import { PrefsControls } from './ui/PrefsControls';
+import { useT } from '../prefs/PrefsProvider';
 import { heroFocus, heroGutter, heroPill, heroPillActive, heroPillNormal } from '../styles/ui';
 
 interface HeaderProps {
@@ -23,6 +25,8 @@ export function Header({
   onToggleDegrees,
   onToggleComplement,
 }: HeaderProps) {
+  const t = useT();
+  const th = t.graph.header;
   return (
     <header className="sticky top-0 z-30 border-b border-hero-line bg-[var(--hero-header-bg)] backdrop-blur-[14px] backdrop-saturate-150 max-[620px]:relative">
       <div
@@ -32,7 +36,7 @@ export function Header({
           <a
             className={`group inline-flex items-center gap-[6px] text-[14px] text-hero-secondary no-underline whitespace-nowrap transition-colors duration-150 ease-in-out hover:text-hero-text rounded-[4px] ${heroFocus}`}
             href="#/"
-            aria-label="Volver a DS/LAB"
+            aria-label={t.labHeader.back}
           >
             <svg
               className="shrink-0 text-hero-accent transition-transform duration-150 ease-in-out group-hover:-translate-x-[2px]"
@@ -55,10 +59,10 @@ export function Header({
           <span className="w-px h-[24px] bg-hero-line" aria-hidden="true" />
           <div className="min-w-0">
             <h1 className="m-0 font-display-hero font-normal text-[28px] leading-none tracking-[0.02em] text-hero-text whitespace-nowrap">
-              GRAFO<span className="text-hero-muted">/</span>LAB
+              {t.wordmarks.graph[0]}<span className="text-hero-muted">/</span>{t.wordmarks.graph[1]}
             </h1>
             <p className="mt-[4px] m-0 font-mono text-[10px] tracking-[0.12em] uppercase text-hero-faint max-[767px]:hidden">
-              Teoría de grafos · análisis en tiempo real
+              {t.graph.subtitle}
             </p>
           </div>
         </div>
@@ -70,36 +74,31 @@ export function Header({
             onClick={onToggleComplement}
             disabled={!canComplement}
             aria-pressed={complementActive}
-            title={
-              canComplement
-                ? 'Alternar entre el grafo G y su complemento Ḡ'
-                : 'Agrega vértices al lienzo para calcular el complemento Ḡ'
-            }
+            title={canComplement ? th.complementOn : th.complementOff}
           >
             <Icon name="complement" size={15} />
-            {complementActive ? 'Volver a G' : 'Complemento Ḡ'}
+            {complementActive ? th.backToG : th.complement}
           </button>
 
           <Toggle
             checked={directed}
             onChange={onToggleDirected}
-            label="Dirigido"
+            label={th.directed}
             disabled={complementActive}
-            title={
-              complementActive
-                ? 'Desactiva el complemento para cambiar la dirección'
-                : 'Interpretar las aristas como pares ordenados'
-            }
+            title={complementActive ? th.directedLocked : th.directedTitle}
           />
 
           <Toggle
             checked={showDegrees}
             onChange={onToggleDegrees}
-            label="Grados"
-            title="Mostrar la valencia de cada vértice"
+            label={th.degrees}
+            title={th.degreesTitle}
           />
         </div>
-        <NavMenuTrigger />
+        <div className="flex items-center gap-[8px]">
+          <PrefsControls className="max-[620px]:hidden" />
+          <NavMenuTrigger />
+        </div>
       </div>
     </header>
   );

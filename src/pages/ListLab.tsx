@@ -9,9 +9,20 @@ import { ListVariantPanel } from '../components/list/ListVariantPanel';
 import { StepControls } from '../components/tree/StepControls';
 import { Toggle } from '../components/ui/Toggle';
 import type { NodeId } from '../lib/lists/types';
-import type { ListOp } from '../state/listReducer';
+import { OP_NEEDS, type ListOp, type ListTrace } from '../state/listReducer';
+import { formatMsg } from '../lib/msg';
+import { useT } from '../prefs/PrefsProvider';
+import type { Messages } from '../i18n';
 import type { ListSession } from '../state/useListSession';
 import { heroCard, heroCardBody, heroGutter, labFooterItem, labMain, labSide } from '../styles/ui';
+
+/** Etiqueta de la operación para el análisis: `Insertar en posición 2 · 7`. */
+function opLabel(ops: Messages['list']['ops'], trace: ListTrace): string {
+  const needs = OP_NEEDS[trace.op];
+  let head = ops[trace.op];
+  if (needs.index && trace.index !== undefined) head += ` ${trace.index}`;
+  return needs.value && trace.value !== undefined ? `${head} · ${trace.value}` : head;
+}
 
 interface ListLabProps {
   session: ListSession;
@@ -20,6 +31,8 @@ interface ListLabProps {
 /** Laboratorio de listas enlazadas (LISTA/LAB): variantes, operaciones con traza y análisis en vivo. */
 export function ListLab({ session }: ListLabProps) {
   const { state, definition, view, currentStep, analysis, invariants, canUndo, handlers } = session;
+  const t = useT();
+  const tl = t.list;
   const [representationsOpen, setRepresentationsOpen] = useState(false);
   const [valueText, setValueText] = useState('');
   const [indexText, setIndexText] = useState('');
@@ -57,10 +70,10 @@ export function ListLab({ session }: ListLabProps) {
   const run = (op: ListOp) => handlers.run(op, valueText, indexText);
 
   const stageLabel = currentStep
-    ? currentStep.message
+    ? formatMsg(t.lib, currentStep.message)
     : size === 0
-      ? 'Lista vacía'
-      : `${definition.name} con ${analysis.n} nodos`;
+      ? tl.stageEmpty
+      : tl.stageSummary(definition.name, analysis.n);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
@@ -90,30 +103,30 @@ export function ListLab({ session }: ListLabProps) {
 
       <LabLava />
 
-      <LabHeader wordmark={['LISTA', 'LAB']} subtitle="Estructuras de datos · punteros paso a paso">
+      <LabHeader wordmark={t.wordmarks.list} subtitle={tl.subtitle}>
         <Toggle
           checked={state.showIndices}
           onChange={() => handlers.toggle('showIndices')}
-          label="Índices"
-          title="Mostrar la posición [i] de cada nodo"
+          label={tl.toggles.indices}
+          title={tl.toggles.indicesTitle}
         />
         <Toggle
           checked={state.showAddresses}
           onChange={() => handlers.toggle('showAddresses')}
-          label="Direcciones"
-          title="Mostrar la dirección de memoria simulada de cada nodo"
+          label={tl.toggles.addresses}
+          title={tl.toggles.addressesTitle}
         />
         <Toggle
           checked={state.showNulls}
           onChange={() => handlers.toggle('showNulls')}
-          label="Nulos"
-          title="Dibujar los punteros NULL como un tramo hasta un cuadrado hueco"
+          label={tl.toggles.nulls}
+          title={tl.toggles.nullsTitle}
         />
         <Toggle
           checked={state.animate}
           onChange={() => handlers.toggle('animate')}
-          label="Animar"
-          title="Interpolar la transición entre pasos y reproducir automáticamente"
+          label={tl.toggles.animate}
+          title={tl.toggles.animateTitle}
         />
       </LabHeader>
 
@@ -175,7 +188,7 @@ export function ListLab({ session }: ListLabProps) {
             analysis={analysis}
             invariants={invariants}
             lastStats={trace ? trace.stats : null}
-            lastOp={trace ? trace.label : null}
+            lastOp={trace ? opLabel(tl.ops, trace) : null}
           />
         </aside>
       </main>
@@ -192,15 +205,13 @@ export function ListLab({ session }: ListLabProps) {
       <div className={`relative w-full ${heroGutter}`}>
         <footer className="flex flex-wrap items-center justify-between gap-y-3 gap-x-[24px] w-full max-w-[1640px] mx-auto pt-[24px] pb-[28px] min-[1281px]:pt-[12px] min-[1281px]:pb-[12px] border-t border-hero-line">
           <span className="font-display-hero text-[22px] leading-none tracking-[0.02em] text-hero-text">
-            LISTA<span className="text-hero-muted">/</span>LAB
+            {t.wordmarks.list[0]}<span className="text-hero-muted">/</span>{t.wordmarks.list[1]}
           </span>
-          <span className={labFooterItem}>{analysis.n} nodos</span>
-          <span className={labFooterItem}>{analysis.links} enlaces</span>
+          <span className={labFooterItem}>{tl.footer.nodes(analysis.n)}</span>
+          <span className={labFooterItem}>{tl.footer.links(analysis.links)}</span>
           <span className={labFooterItem}>{definition.badge}</span>
           {trace && (
-            <span className={labFooterItem}>
-              paso {state.stepIndex + 1}/{trace.steps.length}
-            </span>
+            <span className={labFooterItem}>{t.tree.footer.step(state.stepIndex + 1, trace.steps.length)}</span>
           )}
         </footer>
       </div>

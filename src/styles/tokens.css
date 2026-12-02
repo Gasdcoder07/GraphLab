@@ -81,6 +81,59 @@
   --text-hero-weight: 600;
   --text-hero-tracking: -0.045em;
 
+  /* Colores antes escritos a mano en CSS/TSX: polaridad por tema. */
+  --hero-text-ghost: #6b6b66;
+  --hero-text-void: #4a4a45;
+  --hero-title-shade: rgba(5, 5, 5, 0.82);
+  --hero-specimen-bloom: #f2f2ee;
+  --fade-ink: 5, 5, 5;
+  --body-glow: rgba(255, 255, 255, 0.055);
+  --modal-backdrop: rgba(5, 5, 5, 0.78);
+  --modal-shadow: 0 0 0 1px var(--hero-line), 0 24px 80px rgba(0, 0, 0, 0.6);
+  --scrollbar-track: #080808;
+  --scrollbar-thumb: #333333;
+  --scrollbar-thumb-hover: #555555;
+  /* Esfera de las leyendas (eco de canvasShared): clara y oscura. */
+  --sphere-light: radial-gradient(circle at 35% 30%, #e6e6e6, #8a8a8a 55%, #2a2a2a);
+  --sphere-dark: radial-gradient(circle at 35% 30%, #5a5a5a, #262626 55%, #0b0b0b);
+  --box-light: linear-gradient(#e6e6e6, #9a9a9a 60%, #4a4a4a);
+
+  /* Lienzos (lib/canvasPalette.ts): una variable por clave de CanvasPalette. */
+  --canvas-surface: #080808;
+  --canvas-glow: rgba(255, 255, 255, 0.07);
+  --canvas-grid: rgba(255, 255, 255, 0.075);
+  --canvas-fg: #f2f2f2;
+  --canvas-fg-strong: #ffffff;
+  --canvas-fg-soft: #e8e8e8;
+  --canvas-fg-muted: #d8d8d8;
+  --canvas-fg-dim: #8a8a8a;
+  --canvas-cutout: #050505;
+  --canvas-on-sphere: #0b0b0b;
+  --canvas-label: rgba(242, 242, 242, 0.62);
+  --canvas-edge: rgba(255, 255, 255, 0.74);
+  --canvas-edge-faint: rgba(255, 255, 255, 0.4);
+  --canvas-rule: rgba(125, 125, 125, 0.7);
+  --canvas-halo: rgba(255, 255, 255, 0.22);
+  --canvas-wash: rgba(255, 255, 255, 0.12);
+  --canvas-rim: rgba(255, 255, 255, 0.35);
+  --canvas-rim-active: rgba(255, 255, 255, 0.85);
+  --canvas-rim-on-dark: rgba(255, 255, 255, 0.7);
+  --canvas-badge: rgba(5, 5, 5, 0.94);
+  --canvas-divider: rgba(5, 5, 5, 0.55);
+  --canvas-divider-strong: rgba(5, 5, 5, 0.75);
+  --canvas-sphere-0: #e6e6e6;
+  --canvas-sphere-1: #8a8a8a;
+  --canvas-sphere-2: #2a2a2a;
+  --canvas-sphere-dark-0: #5a5a5a;
+  --canvas-sphere-dark-1: #262626;
+  --canvas-sphere-dark-2: #0b0b0b;
+  --canvas-box-0: #e6e6e6;
+  --canvas-box-1: #9a9a9a;
+  --canvas-box-2: #4a4a4a;
+  --canvas-specimen-edge: #cfd8b0;
+  --canvas-specimen-fog: #050505;
+  --canvas-specimen-bloom: 242, 242, 238;
+
   --radius: 3px;
   --shadow-hard: 5px 5px 0 #000000;
 
@@ -94,6 +147,136 @@
     0deg,
     rgba(255, 255, 255, 0.018) 0,
     rgba(255, 255, 255, 0.018) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+/* ==========================================================================
+   Tema claro «papel hueso» (DESIGN.md Parte IX). Misma gramática que el
+   oscuro con la polaridad invertida: papel cálido de fondo, tinta sepia
+   (nunca #000). `--white`/`--black`/`--paper` conservan su papel semántico
+   (máximo contraste / fondo / relleno de nodo), no su valor literal.
+   ========================================================================== */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --black: #fbf7ef;
+  --bg: #f3eee4;
+  --bg-elevated: #faf6ee;
+  --bg-panel: #f7f2e8;
+  --bg-inset: #ece5d8;
+  --line: #d8cfbf;
+  --line-strong: #bfb4a2;
+  --text: #1c1914;
+  --text-dim: #5e564a;
+  --text-faint: #6b6255;
+  --white: #1c1914;
+  --paper: #2a251e;
+
+  --hero-bg: radial-gradient(
+    ellipse at 60% 40%,
+    #fbf7ef 0%,
+    #f3eee4 55%,
+    #eae3d5 100%
+  );
+  --hero-text: #1c1914;
+  --hero-text-secondary: #4a4237;
+  --hero-text-tertiary: #574e42;
+  --hero-text-muted: #645b4e;
+  --hero-text-faint: #6b6255;
+  --hero-accent: #7a6000;
+
+  --hero-title-gradient: linear-gradient(
+    180deg,
+    #9a7b00 0%,
+    #4e8a22 55%,
+    #2a6320 100%
+  );
+  --hero-title-dither-gradient: linear-gradient(
+    180deg,
+    #7e9e22 0%,
+    #2a6320 100%
+  );
+
+  --hero-edge: #6f6553;
+  --hero-cta-bg: rgba(28, 25, 20, 0.06);
+  --hero-cta-bg-hover: rgba(28, 25, 20, 0.11);
+  --hero-block-bg: rgba(28, 25, 20, 0.035);
+  --hero-block-bg-hover: rgba(28, 25, 20, 0.06);
+  --hero-block-bg-active: rgba(28, 25, 20, 0.09);
+  --hero-line: rgba(28, 25, 20, 0.12);
+
+  --hero-ink: #faf6ee;
+  --hero-inset: rgba(120, 100, 70, 0.09);
+  --hero-header-bg: rgba(243, 238, 228, 0.84);
+  --hero-chip-bg: rgba(250, 246, 238, 0.78);
+  --hero-matrix-head: #efe8db;
+  --lab-lava: color-mix(in srgb, var(--hero-accent) 7%, transparent);
+
+  --hero-text-ghost: #8e8574;
+  --hero-text-void: #b4aa98;
+  --hero-title-shade: rgba(28, 25, 20, 0.14);
+  --hero-specimen-bloom: #c8ac6c;
+  --fade-ink: 243, 238, 228;
+  --body-glow: rgba(255, 252, 244, 0.7);
+  --modal-backdrop: rgba(60, 50, 35, 0.32);
+  --modal-shadow: 0 0 0 1px var(--hero-line), 0 24px 80px rgba(60, 45, 25, 0.18);
+  --scrollbar-track: #ece5d8;
+  --scrollbar-thumb: #c9bfae;
+  --scrollbar-thumb-hover: #a99d89;
+  --sphere-light: radial-gradient(circle at 35% 30%, #6a6052, #2e2922 55%, #1c1914);
+  --sphere-dark: radial-gradient(circle at 35% 30%, #fffdf8, #ece5d8 55%, #d3c9b6);
+  --box-light: linear-gradient(#6a6052, #3a342b 60%, #1c1914);
+
+  /* Lienzos en papel: tinta sepia, esfera de tinta y variante «oscura» en papel. */
+  --canvas-surface: #f1ebe0;
+  --canvas-glow: rgba(255, 252, 244, 0.85);
+  --canvas-grid: rgba(28, 25, 20, 0.14);
+  --canvas-fg: #1c1914;
+  --canvas-fg-strong: #110f0b;
+  --canvas-fg-soft: #2a251e;
+  --canvas-fg-muted: #4a4237;
+  --canvas-fg-dim: #6b6255;
+  --canvas-cutout: #f3eee4;
+  --canvas-on-sphere: #faf6ee;
+  --canvas-label: rgba(28, 25, 20, 0.66);
+  --canvas-edge: rgba(28, 25, 20, 0.72);
+  --canvas-edge-faint: rgba(28, 25, 20, 0.38);
+  --canvas-rule: rgba(110, 98, 80, 0.6);
+  --canvas-halo: rgba(28, 25, 20, 0.16);
+  --canvas-wash: rgba(28, 25, 20, 0.07);
+  --canvas-rim: rgba(28, 25, 20, 0.35);
+  --canvas-rim-active: rgba(28, 25, 20, 0.85);
+  --canvas-rim-on-dark: rgba(28, 25, 20, 0.8);
+  --canvas-badge: rgba(250, 246, 238, 0.95);
+  --canvas-divider: rgba(250, 246, 238, 0.55);
+  --canvas-divider-strong: rgba(250, 246, 238, 0.8);
+  --canvas-sphere-0: #6a6052;
+  --canvas-sphere-1: #2e2922;
+  --canvas-sphere-2: #1c1914;
+  --canvas-sphere-dark-0: #fffdf8;
+  --canvas-sphere-dark-1: #ece5d8;
+  --canvas-sphere-dark-2: #d3c9b6;
+  --canvas-box-0: #6a6052;
+  --canvas-box-1: #3a342b;
+  --canvas-box-2: #1c1914;
+  --canvas-specimen-edge: #6f6553;
+  --canvas-specimen-fog: #f3eee4;
+  --canvas-specimen-bloom: 120, 96, 52;
+
+  --shadow-hard: 5px 5px 0 #1c1914;
+
+  --dots-white-6: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='0' y='0' width='1' height='1' fill='%231c1914' fill-opacity='0.06'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%231c1914' fill-opacity='0.06'/%3E%3C/svg%3E");
+  --dots-white-12: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='0' y='0' width='1' height='1' fill='%231c1914' fill-opacity='0.12'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%231c1914' fill-opacity='0.12'/%3E%3C/svg%3E");
+  --dots-white-20: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='0' y='0' width='1' height='1' fill='%231c1914' fill-opacity='0.2'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%231c1914' fill-opacity='0.2'/%3E%3C/svg%3E");
+  --dots-black-24: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='0' y='0' width='1' height='1' fill='%23fbf7ef' fill-opacity='0.3'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23fbf7ef' fill-opacity='0.3'/%3E%3C/svg%3E");
+  --dots-black-40: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='0' y='0' width='1' height='1' fill='%23fbf7ef' fill-opacity='0.55'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23fbf7ef' fill-opacity='0.55'/%3E%3C/svg%3E");
+
+  --scanlines: repeating-linear-gradient(
+    0deg,
+    rgba(28, 25, 20, 0.02) 0,
+    rgba(28, 25, 20, 0.02) 1px,
     transparent 1px,
     transparent 4px
   );

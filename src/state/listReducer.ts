@@ -1,6 +1,7 @@
 import { emptyList, insertAt, insertHead, insertTail, removeAt, removeValue, reverse, search } from '../lib/lists/ops';
 import { buildListSeed, LIST_VARIANT_IDS, type SeedKind } from '../lib/lists/seeds';
 import type { ListModel, ListParams, ListResult, ListStats, ListStep, ListVariant } from '../lib/lists/types';
+import { msg, MsgError, type Msg } from '../lib/msg';
 
 export type ListOp = 'insertHead' | 'insertTail' | 'insertAt' | 'search' | 'removeValue' | 'removeAt' | 'reverse';
 export type ListReprTab = 'traversal' | 'memory' | 'notation';
@@ -17,20 +18,11 @@ export const OP_NEEDS: Record<ListOp, { value: boolean; index: boolean }> = {
   reverse: { value: false, index: false },
 };
 
-export const OP_LABEL: Record<ListOp, string> = {
-  insertHead: 'Insertar al inicio',
-  insertTail: 'Insertar al final',
-  insertAt: 'Insertar en posición',
-  search: 'Buscar',
-  removeValue: 'Eliminar valor',
-  removeAt: 'Eliminar en posición',
-  reverse: 'Invertir',
-};
-
 export interface ListTrace {
   op: ListOp;
-  /** Texto de la operación para el análisis: `Insertar en posición 2 · 7`. */
-  label: string;
+  /** Argumentos de la operación; la UI compone la etiqueta en el idioma activo. */
+  value?: number;
+  index?: number;
   steps: ListStep[];
   stats: ListStats;
 }
@@ -50,7 +42,7 @@ export interface ListState {
   showNulls: boolean;
   animate: boolean;
   representationTab: ListReprTab;
-  notice: string | null;
+  notice: Msg | null;
 }
 
 export type ListAction =
@@ -58,7 +50,7 @@ export type ListAction =
   | { type: 'LOAD_SEED'; kind: SeedKind }
   | { type: 'SET_PARAM'; key: keyof ListParams; value: number }
   | { type: 'RUN_OP'; op: ListOp; value?: number; index?: number }
-  | { type: 'REPORT'; message: string }
+  | { type: 'REPORT'; message: Msg }
   | { type: 'STEP_TO'; index: number }
   | { type: 'STEP_NEXT' }
   | { type: 'STEP_PREV' }
@@ -129,14 +121,6 @@ function execute(model: ListModel, op: ListOp, value: number, index: number): Li
   }
 }
 
-function opLabel(op: ListOp, value?: number, index?: number): string {
-  const needs = OP_NEEDS[op];
-  const parts = [OP_LABEL[op]];
-  if (needs.index && index !== undefined) parts[0] += ` ${index}`;
-  if (needs.value && value !== undefined) parts.push(String(value));
-  return parts.join(' · ');
-}
-
 export function listReducer(state: ListState, action: ListAction): ListState {
   switch (action.type) {
     case 'SET_VARIANT':
@@ -156,7 +140,7 @@ export function listReducer(state: ListState, action: ListAction): ListState {
       try {
         result = execute(model, action.op, action.value ?? 0, action.index ?? 0);
       } catch (error) {
-        return { ...state, notice: error instanceof Error ? error.message : 'Operación no válida.' };
+        return { ...state, notice: error instanceof MsgError ? error.msg : msg('invalidOp') };
       }
       const changed = result.model !== model;
       const base = changed ? commit(state, result.model) : state;
@@ -164,7 +148,8 @@ export function listReducer(state: ListState, action: ListAction): ListState {
         ...base,
         trace: {
           op: action.op,
-          label: opLabel(action.op, action.value, action.index),
+          value: action.value,
+          index: action.index,
           steps: result.steps,
           stats: result.stats,
         },

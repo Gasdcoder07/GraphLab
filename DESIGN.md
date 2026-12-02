@@ -796,3 +796,41 @@ LISTA/LAB replica la arquitectura de ÁRBOL/LAB (Parte VII): cada operación pro
 - Cada variante conserva su lista. `Deshacer` restaura la lista previa de la variante activa. `Buscar`, un valor ausente o una entrada inválida no añaden historial.
 - Sin scroll a ≥1281 px: la página ocupa `100dvh` como ÁRBOL/LAB y el lienzo absorbe el alto restante.
 
+
+---
+
+# Parte IX — Tema claro «papel hueso» e idioma ES/EN
+
+## 1. Tema claro
+
+El tema claro no es el oscuro con blanco puro: es **papel hueso**, un papel cálido con tinta sepia. Sigue siendo monocromo; solo cambia la temperatura y la polaridad.
+
+- Activación: `data-theme="light"` en `<html>`. Los valores viven en el bloque `:root[data-theme='light']` de `tokens.css`; ningún componente decide colores por tema.
+- Base: `--bg` #F3EEE4, `--bg-elevated` #FAF6EE, `--bg-panel` #F7F2E8, `--bg-inset` #ECE5D8, línea #D8CFBF.
+- Tinta: `--text` #1C1914 (nunca `#000`), secundarios #4A4237 → #6B6255. Todos los pares texto/fondo cumplen AA.
+- Acento: en claro el amarillo pasa a **ocre** `#7A6000` (contraste AA). Sigue siendo solo orientación, nunca estado.
+- Degradado del título: #8A6D00 → #4F7A1F → #2F5D1F.
+- Sombras duras en tinta (`5px 5px 0 #1C1914`); texturas de puntos en tinta sobre papel.
+- Transición de tema: `background-color` y `color` en 200 ms, desactivada con `prefers-reduced-motion`.
+
+### Lienzo
+
+- El lienzo también cambia de polaridad: papel con retícula de tinta, aristas de tinta con alfa, y la esfera «clara» pasa a ser un degradado de tinta. La variante oscura (nodo negro del rojo-negro) se dibuja en papel con borde de tinta.
+- Las codificaciones no cambian: relleno par/impar frente a anillo de trama, partición V₂, complemento discontinuo, flechas del dígrafo, foco invertido.
+- Los colores del lienzo salen de los tokens `--canvas-*`. `readCanvasPalette()` los lee y cada renderer recibe la paleta con `setPalette`. Si no hay DOM (tests), se usa `DARK_PALETTE`. Prohibido escribir literales de color en los renderers.
+
+## 2. Preferencias
+
+- Tema: el valor guardado (`localStorage` `dslab.theme`) y, si no hay, `prefers-color-scheme`.
+- Idioma: el valor guardado (`dslab.lang`) y, si no hay, `en` cuando `navigator.language` empieza por `en`; en cualquier otro caso, `es`.
+- Un script inline en `index.html` aplica tema e idioma antes del primer pintado, para que no haya destello.
+- Controles (`PrefsControls`): píldora segmentada `ES | EN` con el activo invertido y `aria-pressed`, más un botón redondo sol/luna con `title` según la acción. Están en la cabecera de la home, en la de los labs y en el pie del menú de navegación (para móvil).
+
+## 3. Idioma
+
+- Todo el texto visible vive en `src/i18n/{es,en}/*.ts`. El español es la fuente (`Messages = typeof es`). El inglés se tipa contra él, así que una clave que falte rompe el build.
+- `lib/` no produce texto: emite `Msg = { id, args }` (`msg(...)`, `MsgError`) y la UI lo formatea con `formatMsg(t.lib, m)`. El historial de trazas guarda ids, de modo que cambiar de idioma traduce también los pasos ya ejecutados.
+- Claves en las trazas: `«k»` en español y `"k"` en inglés.
+- La notación matemática y los nombres de puntero de código (`head`, `tail`, `next`, `prev`, `curr`, `NULL`, `|V|`, `deg(v)`, `Kₙ`, `Ḡ`) no se traducen. Excepción: el puntero auxiliar `nuevo`, que en inglés es `new`.
+- Microcopy en inglés con las mismas reglas que en español: tono técnico, sin exclamaciones, títulos de panel en sentence case, kickers en mayúsculas mono, verbos en imperativo (`Insert`, `Delete`, `Load`) y un `title` que explique la causa en los controles deshabilitados.
+- Wordmarks: `GRAPH/LAB`, `TREE/LAB`, `LIST/LAB`. `DS/LAB` no cambia.

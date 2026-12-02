@@ -1,5 +1,7 @@
 /* Tipos de ÁRBOL/LAB (lógica pura, sin React). Ver PLAN_ARBOLLAB.md §1. */
 
+import type { Msg } from '../msg';
+
 export type TreeVariant = 'bst' | 'avl' | 'heap' | 'rb' | 'btree' | 'trie';
 
 /** Clave numérica (variantes numéricas) o palabra (trie). */
@@ -45,7 +47,8 @@ export type StepKind =
 
 export interface TraceStep {
   kind: StepKind;
-  message: string;
+  /** Mensaje independiente del idioma (ver `lib/msg.ts`). */
+  message: Msg;
   view: TreeView;
   focus: NodeId[];
   path: NodeId[];
@@ -67,9 +70,9 @@ export interface OpResult<M> {
 
 export interface InvariantCheck {
   id: string;
-  label: string;
+  label: Msg;
   ok: boolean;
-  value: string;
+  value: Msg;
 }
 
 export interface InvariantReport {

@@ -1,5 +1,6 @@
-import type { NodeId, OpResult, OpStats, StepKind, TraceStep, TreeView, TreeKey } from './types';
+import type { NodeId, OpResult, OpStats, StepKind, TraceStep, TreeView } from './types';
 import { EMPTY_STATS } from './types';
+import type { Msg } from '../msg';
 
 /**
  * Acumula pasos de una operación. Cada paso guarda una foto (`view`) del modelo
@@ -16,7 +17,7 @@ export class StepRecorder<M> {
 
   push(
     kind: StepKind,
-    message: string,
+    message: Msg,
     model: M,
     focus: NodeId[] = [],
     path: NodeId[] = [],
@@ -35,9 +36,4 @@ export class StepRecorder<M> {
   result(model: M): OpResult<M> {
     return { model, steps: this.steps, stats: { ...this.stats } };
   }
-}
-
-/** Formato de claves en mensajes: palabras entre comillas, números tal cual. */
-export function keyText(key: TreeKey): string {
-  return typeof key === 'string' ? `«${key}»` : String(key);
 }

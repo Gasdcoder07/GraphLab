@@ -13,9 +13,11 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { LabId } from '../data/labs';
-import { LABS, STATUS_LABEL } from '../data/labs';
+import { localizeLabs } from '../data/labs';
+import { useT } from '../prefs/PrefsProvider';
 import { heroFocus, heroHeadline, heroLabel, heroMeta } from '../styles/ui';
 import { StatusPill } from './ui/StatusPill';
+import { PrefsControls } from './ui/PrefsControls';
 
 /**
  * Menú de laboratorios (DESIGN.md §VI.9): drawer lateral derecho con la lista
@@ -145,6 +147,8 @@ interface NavDrawerProps {
 
 function NavDrawer({ open, panelId, panelRef, current, onClose }: NavDrawerProps) {
   const titleId = `${panelId}-title`;
+  const t = useT();
+  const LABS = useMemo(() => localizeLabs(t), [t]);
 
   return (
     <div className="fixed inset-0 z-50 pointer-events-none" data-open={open} inert={!open}>
@@ -174,22 +178,22 @@ function NavDrawer({ open, panelId, panelRef, current, onClose }: NavDrawerProps
 
         <div className="relative flex items-start justify-between gap-3 px-[22px] pt-[20px] pb-[16px] border-b border-hero-line max-[620px]:px-[18px]">
           <div>
-            <span className={heroLabel}>Navegación</span>
+            <span className={heroLabel}>{t.nav.kicker}</span>
             <h2 id={titleId} className={`${heroHeadline} mt-[8px] text-[26px]`}>
-              Laboratorios
+              {t.nav.title}
             </h2>
           </div>
           <button
             type="button"
             className={`inline-flex items-center justify-center w-[40px] h-[40px] rounded-full border-0 bg-[var(--hero-cta-bg)] text-hero-text cursor-pointer transition-colors duration-150 ease-in-out hover:bg-[var(--hero-cta-bg-hover)] ${heroFocus}`}
             onClick={onClose}
-            aria-label="Cerrar menú"
+            aria-label={t.nav.close}
           >
             <MenuGlyph open />
           </button>
         </div>
 
-        <nav className="relative flex flex-col gap-[6px] px-[12px] py-[14px]" aria-label="Laboratorios">
+        <nav className="relative flex flex-col gap-[6px] px-[12px] py-[14px]" aria-label={t.nav.title}>
           {LABS.map((lab, index) => {
             const isCurrent = current === lab.id;
             const enabled = lab.status === 'active' && Boolean(lab.href);
@@ -208,7 +212,7 @@ function NavDrawer({ open, panelId, panelRef, current, onClose }: NavDrawerProps
                   <span className="text-[15px] font-medium tracking-[-0.01em] text-hero-text">{lab.name}</span>
                   <span className={`${heroMeta} text-[10px] overflow-hidden text-ellipsis`}>{lab.domain}</span>
                 </span>
-                <StatusPill active={lab.status === 'active'}>{STATUS_LABEL[lab.status]}</StatusPill>
+                <StatusPill active={lab.status === 'active'}>{t.status[lab.status]}</StatusPill>
                 <span
                   className={`text-hero-accent transition-transform duration-150 ease-in-out ${
                     enabled ? 'group-hover:translate-x-[2px]' : 'invisible'
@@ -227,7 +231,7 @@ function NavDrawer({ open, panelId, panelRef, current, onClose }: NavDrawerProps
                   style={style}
                   className={`${ROW} opacity-35 cursor-not-allowed ${open ? `duration-320 ${EASE_OUT} [transition-delay:calc(var(--i)*40ms+80ms)] motion-reduce:[transition-delay:0ms]` : 'translate-x-[12px] duration-150'} bg-[var(--hero-block-bg)]`}
                   aria-disabled="true"
-                  title="Laboratorio en diseño: aún no disponible. Explora Grafos, Listas enlazadas o Árboles."
+                  title={t.nav.disabled}
                 >
                   {body}
                 </span>
@@ -258,7 +262,11 @@ function NavDrawer({ open, panelId, panelRef, current, onClose }: NavDrawerProps
           })}
         </nav>
 
-        <div className="relative mt-auto flex items-center justify-between gap-3 px-[22px] py-[18px] border-t border-hero-line max-[620px]:px-[18px]">
+        <div className="relative mt-auto flex items-center justify-between gap-3 px-[22px] py-[16px] border-t border-hero-line max-[620px]:px-[18px]">
+          <PrefsControls />
+        </div>
+
+        <div className="relative flex items-center justify-between gap-3 px-[22px] py-[18px] border-t border-hero-line max-[620px]:px-[18px]">
           <a
             href="#/"
             aria-current={current === 'home' ? 'page' : undefined}
@@ -275,7 +283,7 @@ function NavDrawer({ open, panelId, panelRef, current, onClose }: NavDrawerProps
             <span className="text-hero-accent transition-transform duration-150 ease-in-out group-hover:-translate-x-[2px] [&_svg]:rotate-180">
               <Arrow />
             </span>
-            Inicio
+            {t.nav.home}
           </a>
           <a
             href="https://github.com/gasdcoder07"
@@ -296,6 +304,7 @@ export function NavMenuTrigger({ className = '' }: { className?: string }) {
   const context = useContext(NavMenuContext);
   if (!context) throw new Error('NavMenuTrigger requiere NavMenuProvider');
   const { open, panelId, toggle } = context;
+  const t = useT();
 
   return (
     <button
@@ -303,8 +312,8 @@ export function NavMenuTrigger({ className = '' }: { className?: string }) {
       className={`inline-flex shrink-0 items-center justify-center w-[40px] h-[40px] rounded-full border-0 bg-[var(--hero-cta-bg)] text-hero-text cursor-pointer transition-colors duration-150 ease-in-out hover:bg-[var(--hero-cta-bg-hover)] ${heroFocus} ${className}`}
       aria-expanded={open}
       aria-controls={panelId}
-      aria-label={open ? 'Cerrar menú' : 'Abrir menú de laboratorios'}
-      title="Laboratorios"
+      aria-label={open ? t.nav.close : t.nav.open}
+      title={t.nav.trigger}
       onClick={(event) => toggle(event.currentTarget)}
     >
       <MenuGlyph open={open} />

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { PrefsProvider } from './prefs/PrefsProvider';
 import '@fontsource/anton/latin-400.css';
 import '@fontsource/space-grotesk/latin-400.css';
 import '@fontsource/space-grotesk/latin-500.css';
@@ -12,4 +13,4 @@ import '@fontsource/jetbrains-mono/latin-700.css';
 import './styles/tokens.css';
 import './styles/tailwind.css';
 import './styles/base.css';
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById('root')!).render(<StrictMode><PrefsProvider><App /></PrefsProvider></StrictMode>);

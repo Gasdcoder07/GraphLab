@@ -3,6 +3,7 @@ import { Badge } from './ui/Badge';
 import { Icon } from './ui/Icon';
 import { LabCardHead } from './ui/LabCardHead';
 import { heroCard, heroCardBody, heroInset, heroMeta } from '../styles/ui';
+import { useT } from '../prefs/PrefsProvider';
 
 interface AnalysisPanelProps {
   analysis: GraphAnalysis;
@@ -19,28 +20,27 @@ export function AnalysisPanel({
   analysis,
   directed,
 }: AnalysisPanelProps) {
+  const ta = useT().graph.analysis;
   const empty = analysis.n === 0;
   const simpleOk = !empty && analysis.isSimple;
   const connectedOk = !empty && analysis.isConnected;
   const bipartiteOk = !empty && analysis.isBipartite;
   const completeOk = !empty && analysis.isComplete;
-  const eulerOk =
-    analysis.eulerStatus === 'Circuito de Euler' ||
-    analysis.eulerStatus === 'Camino de Euler';
+  const eulerOk = analysis.eulerStatus === 'circuit' || analysis.eulerStatus === 'path';
 
   return (
     <section className={heroCard}>
       <LabCardHead
-        kicker="02 / Análisis"
-        title="Estructura en vivo"
-        meta={<span className={heroMeta}>Auto</span>}
+        kicker={ta.kicker}
+        title={ta.title}
+        meta={<span className={heroMeta}>{ta.auto}</span>}
       />
 
       <div className={heroCardBody}>
         <div className="grid grid-cols-3 gap-[8px]">
           <div className={STAT}>
             <span className={STAT_LABEL}>
-              Orden |V|
+              {ta.order}
             </span>
             <strong className={STAT_VALUE}>
               {analysis.n}
@@ -48,7 +48,7 @@ export function AnalysisPanel({
           </div>
           <div className={STAT}>
             <span className={STAT_LABEL}>
-              Tamaño |E|
+              {ta.size}
             </span>
             <strong className={STAT_VALUE}>
               {analysis.m}
@@ -66,7 +66,7 @@ export function AnalysisPanel({
 
         <div className={`${heroInset} flex items-center justify-between gap-3 mt-[8px] px-[14px] py-[11px]`}>
           <span className="text-[13px] text-hero-secondary">
-            Lema del apretón de manos
+            {ta.handshake}
           </span>
           <span className="inline-flex items-center gap-[6px] font-mono text-[12px] tabular-nums text-hero-text whitespace-nowrap">
             <span className="text-hero-accent">
@@ -78,59 +78,35 @@ export function AnalysisPanel({
 
         <div className="grid grid-cols-2 gap-[8px] mt-[12px] max-[620px]:grid-cols-1">
           <Badge
-            label="Grafo simple"
-            value={
-              empty
-                ? 'Vacío'
-                : analysis.isSimple
-                  ? 'Sí · sin bucles'
-                  : 'No · multigrafo'
-            }
+            label={ta.simple}
+            value={empty ? ta.empty : analysis.isSimple ? ta.simpleYes : ta.simpleNo}
             ok={simpleOk}
           />
           <Badge
-            label="Conectividad"
-            value={
-              empty
-                ? 'Vacío'
-                : analysis.isConnected
-                  ? 'Conexo · 1 comp.'
-                  : `Disconexo · ${analysis.components} comp.`
-            }
+            label={ta.connectivity}
+            value={empty ? ta.empty : analysis.isConnected ? ta.connected : ta.disconnected(analysis.components)}
             ok={connectedOk}
           />
           <Badge
-            label="Bipartido"
-            value={
-              empty
-                ? 'Vacío'
-                : analysis.isBipartite
-                  ? 'Sí · 2-coloreable'
-                  : 'No · ciclo impar'
-            }
+            label={ta.bipartite}
+            value={empty ? ta.empty : analysis.isBipartite ? ta.bipartiteYes : ta.bipartiteNo}
             ok={bipartiteOk}
           />
           <Badge
-            label="Completo"
-            value={
-              empty
-                ? 'Vacío'
-                : analysis.isComplete
-                  ? `Sí · K_${analysis.n}`
-                  : 'No'
-            }
+            label={ta.complete}
+            value={empty ? ta.empty : analysis.isComplete ? ta.completeYes(analysis.n) : ta.no}
             ok={completeOk}
           />
           <Badge
-            label="Trayectoria de Euler"
+            label={ta.euler}
             value={
               empty
-                ? 'Sin aristas'
+                ? ta.noEdges
                 : directed
-                  ? 'N/A · digrafo'
+                  ? ta.notApplicable
                   : analysis.m === 0
-                    ? 'Sin aristas'
-                    : analysis.eulerStatus
+                    ? ta.noEdges
+                    : ta.eulerStatus[analysis.eulerStatus]
             }
             ok={eulerOk}
             wide
@@ -139,13 +115,13 @@ export function AnalysisPanel({
 
         <div className="flex flex-wrap gap-y-2 gap-x-[18px] mt-[16px] pt-[14px] border-t border-hero-line font-mono text-[10px] tracking-[0.08em] uppercase text-hero-faint">
           <span>
-            Componentes <b className="ml-[4px] font-semibold tabular-nums text-hero-text">{analysis.components}</b>
+            {ta.components} <b className="ml-[4px] font-semibold tabular-nums text-hero-text">{analysis.components}</b>
           </span>
           <span>
-            Grados impares <b className="ml-[4px] font-semibold tabular-nums text-hero-text">{analysis.oddDegreeCount}</b>
+            {ta.oddDegrees} <b className="ml-[4px] font-semibold tabular-nums text-hero-text">{analysis.oddDegreeCount}</b>
           </span>
           <span>
-            Bucles <b className="ml-[4px] font-semibold tabular-nums text-hero-text">{analysis.hasLoops ? 'sí' : 'no'}</b>
+            {ta.loops} <b className="ml-[4px] font-semibold tabular-nums text-hero-text">{analysis.hasLoops ? ta.yes : ta.noLower}</b>
           </span>
         </div>
       </div>

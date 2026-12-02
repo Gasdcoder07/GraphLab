@@ -8,6 +8,27 @@
       name="description"
       content="DSLAB — Laboratorio interactivo de estructuras de datos y estructuras matemáticas con análisis en tiempo real."
     />
+    <script>
+      /* Fija tema e idioma antes del primer pintado (réplica de src/prefs/prefs.ts). */
+      (function () {
+        var root = document.documentElement;
+        var theme = null;
+        var lang = null;
+        try {
+          theme = localStorage.getItem('dslab.theme');
+          lang = localStorage.getItem('dslab.lang');
+        } catch (e) {}
+        if (theme !== 'dark' && theme !== 'light') {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        if (lang !== 'es' && lang !== 'en') {
+          lang = /^en/i.test(navigator.language || '') ? 'en' : 'es';
+        }
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
+        root.lang = lang;
+      })();
+    </script>
     <title>DSLAB · Laboratorio de estructuras de datos y matemáticas</title>
   </head>
   <body>

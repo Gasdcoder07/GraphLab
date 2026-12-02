@@ -13,6 +13,7 @@ import {
 import type { NodeId } from './types';
 import { checkAvlBalance, checkBinarySearchOrder } from './checks';
 import { insertCore, numericKey, removeBst, searchBst } from './bst';
+import { msg } from '../msg';
 
 function balanceOf(m: BinaryModel, id: NodeId): number {
   const node = m.nodes[id];
@@ -27,22 +28,22 @@ function rebalance(d: BinaryModel, z: NodeId, rec: StepRecorder<BinaryModel>): N
     if (balanceOf(d, y) < 0) {
       rec.stats.rotations += 1;
       rotateLeft(d, y);
-      rec.push('rotate', `Rotación izquierda (caso LR) en ${d.nodes[y].key}`, d, [d.nodes[z].left as NodeId], [z, y], y);
+      rec.push('rotate', msg('avlRotLeftLR', d.nodes[y].key), d, [d.nodes[z].left as NodeId], [z, y], y);
     }
     rec.stats.rotations += 1;
     const top = rotateRight(d, z);
-    rec.push('rotate', `Rotación derecha en ${d.nodes[z].key}`, d, [top], [z, top], z);
+    rec.push('rotate', msg('avlRotRight', d.nodes[z].key), d, [top], [z, top], z);
     return top;
   }
   const y = d.nodes[z].right as NodeId;
   if (balanceOf(d, y) > 0) {
     rec.stats.rotations += 1;
     rotateRight(d, y);
-    rec.push('rotate', `Rotación derecha (caso RL) en ${d.nodes[y].key}`, d, [d.nodes[z].right as NodeId], [z, y], y);
+    rec.push('rotate', msg('avlRotRightRL', d.nodes[y].key), d, [d.nodes[z].right as NodeId], [z, y], y);
   }
   rec.stats.rotations += 1;
   const top = rotateLeft(d, z);
-  rec.push('rotate', `Rotación izquierda en ${d.nodes[z].key}`, d, [top], [z, top], z);
+  rec.push('rotate', msg('avlRotLeft', d.nodes[z].key), d, [top], [z, top], z);
   return top;
 }
 
@@ -73,12 +74,12 @@ function signed(value: number): string {
 function insertAvl(model: BinaryModel, key: number, rec: StepRecorder<BinaryModel>): OpResult<BinaryModel> {
   const core = insertCore(model, key, rec);
   if (!core.inserted || core.id === null) {
-    rec.push('done', 'Operación terminada', core.model, core.id === null ? [] : [core.id], core.path);
+    rec.push('done', msg('opDone'), core.model, core.id === null ? [] : [core.id], core.path);
     return rec.result(core.model);
   }
   const d = core.model;
   retrace(d, d.nodes[core.id].parent, rec);
-  rec.push('done', 'Operación terminada', d, [core.id], core.path);
+  rec.push('done', msg('opDone'), d, [core.id], core.path);
   return rec.result(d);
 }
 

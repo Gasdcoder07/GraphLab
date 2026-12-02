@@ -4,14 +4,15 @@ import {
   LAYOUTS,
   NODE_IDS,
   PHASE_ORDER,
-  PHASE_LABEL,
 } from '../lib/specimenRenderer';
+import { DICTIONARIES } from '../i18n';
 
 describe('datos de la escena del espécimen', () => {
   it('define las tres estructuras en el ciclo', () => {
     expect(PHASE_ORDER).toEqual(['graph', 'list', 'tree']);
     for (const phase of PHASE_ORDER) {
-      expect(PHASE_LABEL[phase]).toBeTruthy();
+      expect(DICTIONARIES.es.home.specimen.label[phase]).toBeTruthy();
+      expect(DICTIONARIES.en.home.specimen.label[phase]).toBeTruthy();
       expect(LAYOUTS[phase]).toHaveLength(NODE_IDS.length);
     }
   });

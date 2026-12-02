@@ -1,10 +1,7 @@
 import type { GraphEdge, GraphNode } from '../types';
 
-export type EulerStatus =
-  | 'Circuito de Euler'
-  | 'Camino de Euler'
-  | 'No Euleriano'
-  | 'N/A (Digrafo)';
+/** Estado de Euler como código; la UI lo traduce (`t.graph.analysis.eulerStatus`). */
+export type EulerStatus = 'circuit' | 'path' | 'none' | 'directed';
 
 export interface GraphAnalysis {
   n: number;
@@ -151,12 +148,12 @@ export function analyzeGraph(
 
   const oddDegreeCount = deg.filter((degree) => degree % 2 !== 0).length;
 
-  let eulerStatus: EulerStatus = 'No Euleriano';
+  let eulerStatus: EulerStatus = 'none';
   if (directed) {
-    eulerStatus = 'N/A (Digrafo)';
+    eulerStatus = 'directed';
   } else if (m > 0 && nonIsolatedConnected) {
-    if (oddDegreeCount === 0) eulerStatus = 'Circuito de Euler';
-    else if (oddDegreeCount === 2) eulerStatus = 'Camino de Euler';
+    if (oddDegreeCount === 0) eulerStatus = 'circuit';
+    else if (oddDegreeCount === 2) eulerStatus = 'path';
   }
 
   const degSum = deg.reduce((total, degree) => total + degree, 0);

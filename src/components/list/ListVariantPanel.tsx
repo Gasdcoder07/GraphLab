@@ -1,4 +1,4 @@
-import { LIST_VARIANTS, type ListVariantDefinition, type SeedKind } from '../../lib/lists/seeds';
+import { LIST_VARIANT_BADGES, LIST_VARIANT_IDS, type ListVariantDefinition, type SeedKind } from '../../lib/lists/seeds';
 import type { ListParams, ListVariant } from '../../lib/lists/types';
 import { MAX_NODES } from '../../lib/lists/types';
 import { LabCardHead } from '../ui/LabCardHead';
@@ -16,6 +16,7 @@ import {
   heroSegmentItem,
   heroSegmentNormal,
 } from '../../styles/ui';
+import { useT } from '../../prefs/PrefsProvider';
 
 interface ListVariantPanelProps {
   variant: ListVariant;
@@ -31,11 +32,7 @@ const ROW =
   `grid grid-cols-[22px_minmax(0,1fr)_auto_14px] items-center gap-[10px] w-full px-[14px] py-[9px] rounded-[12px] border-0 text-left cursor-pointer ${heroFocus} ` +
   'transition-colors duration-150 ease-in-out max-[620px]:min-h-[44px] min-[1281px]:py-[7px]';
 
-const SEED_LABEL: Record<SeedKind, string> = {
-  sorted: 'Ordenada',
-  random: 'Aleatoria',
-  canonical: 'Ejemplo',
-};
+const SEED_KINDS: SeedKind[] = ['sorted', 'random', 'canonical'];
 
 /** Panel de variantes: lista, definición formal y semillas (DESIGN.md Parte VIII). */
 export function ListVariantPanel({
@@ -47,12 +44,15 @@ export function ListVariantPanel({
   onLoadSeed,
   onParam,
 }: ListVariantPanelProps) {
+  const t = useT();
+  const tv = t.list.variants;
   return (
     <section className={heroCard}>
-      <LabCardHead kicker="01 / Variantes" title="Estructuras" />
+      <LabCardHead kicker={tv.kicker} title={tv.title} />
       <div className={heroCardBody}>
-        <ul className="flex flex-col gap-[4px] m-0 p-0 list-none" aria-label="Variantes de lista">
-          {LIST_VARIANTS.map((v, i) => {
+        <ul className="flex flex-col gap-[4px] m-0 p-0 list-none" aria-label={tv.list}>
+          {LIST_VARIANT_IDS.map((id, i) => {
+            const v = { id, badge: LIST_VARIANT_BADGES[id], ...tv.items[id] };
             const active = v.id === variant;
             return (
               <li key={v.id}>
@@ -86,14 +86,14 @@ export function ListVariantPanel({
         </div>
 
         <div className="flex flex-col gap-[10px] mt-[12px]">
-          <span className={heroLabel}>Semilla</span>
+          <span className={heroLabel}>{tv.seed}</span>
           <div
             className={`${heroSegment} w-full`}
             role="group"
-            aria-label="Tipo de semilla"
-            title="Carga una semilla para reemplazar la lista actual de esta variante"
+            aria-label={tv.seedGroup}
+            title={tv.seedTitle}
           >
-            {(Object.keys(SEED_LABEL) as SeedKind[]).map((kind) => (
+            {SEED_KINDS.map((kind) => (
               <button
                 key={kind}
                 type="button"
@@ -101,11 +101,11 @@ export function ListVariantPanel({
                 aria-pressed={seedKind === kind}
                 onClick={() => onLoadSeed(kind)}
               >
-                {SEED_LABEL[kind]}
+                {t.tree.variants.seeds[kind]}
               </button>
             ))}
           </div>
-          <Slider label="Nodos (n)" value={params.n} min={1} max={MAX_NODES - 4} onChange={(v) => onParam('n', v)} />
+          <Slider label={tv.nodesN} value={params.n} min={1} max={MAX_NODES - 4} onChange={(v) => onParam('n', v)} />
         </div>
       </div>
     </section>

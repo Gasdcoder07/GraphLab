@@ -6,7 +6,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { getPreset } from '../data/presets';
+import type { PresetDefinition } from '../data/presets';
+import { useT } from '../prefs/PrefsProvider';
 import { analyzeGraph } from '../lib/analysis';
 import { graphReducer, initialGraphState } from './graphReducer';
 import type {
@@ -61,9 +62,10 @@ export function useGraphSession() {
     [state.nodes, state.edges, state.directed],
   );
 
-  const preset = useMemo(
-    () => getPreset(state.activePreset),
-    [state.activePreset],
+  const t = useT();
+  const preset = useMemo<PresetDefinition>(
+    () => ({ id: state.activePreset, ...t.graph.presets.items[state.activePreset] }),
+    [state.activePreset, t],
   );
 
   const handlePreset = useCallback(

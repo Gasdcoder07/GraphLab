@@ -8,26 +8,22 @@ import { TreeStage } from '../components/tree/TreeStage';
 import { VariantPanel } from '../components/tree/VariantPanel';
 import { Toggle } from '../components/ui/Toggle';
 import { pickedText } from '../lib/trees/pick';
-import { keyText } from '../lib/trees/trace';
 import type { NodeId } from '../lib/trees/types';
 import type { TreeSession } from '../state/useTreeSession';
-import type { TreeOp } from '../state/treeReducer';
 import { heroCard, heroCardBody, heroGutter, labFooterItem, labMain, labSide } from '../styles/ui';
 import { LabLava } from '../components/LabLava';
+import { useT } from '../prefs/PrefsProvider';
+import { formatMsg } from '../lib/msg';
 
 interface TreeLabProps {
   session: TreeSession;
 }
 
-const OP_LABEL: Record<TreeOp, string> = {
-  insert: 'Insertar',
-  search: 'Buscar',
-  remove: 'Eliminar',
-};
-
 /** Laboratorio de árboles (ÁRBOL/LAB): variantes, operaciones con traza y análisis en vivo. */
 export function TreeLab({ session }: TreeLabProps) {
   const { state, definition, view, currentStep, analysis, invariants, canUndo, handlers } = session;
+  const t = useT();
+  const tt = t.tree;
   const [representationsOpen, setRepresentationsOpen] = useState(false);
   const [opText, setOpText] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -61,10 +57,10 @@ export function TreeLab({ session }: TreeLabProps) {
   );
 
   const stageLabel = currentStep
-    ? currentStep.message
+    ? formatMsg(t.lib, currentStep.message)
     : isEmpty
-      ? 'Árbol vacío'
-      : `${definition.name} con ${analysis.n} ${isTrie ? 'palabras' : 'claves'}`;
+      ? tt.stageEmpty
+      : tt.stageSummary(definition.name, analysis.n, isTrie);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
@@ -82,7 +78,7 @@ export function TreeLab({ session }: TreeLabProps) {
     }
   };
 
-  const lastOp = trace ? `${OP_LABEL[trace.op]} ${keyText(trace.key)}` : null;
+  const lastOp = trace ? `${tt.ops[trace.op]} ${t.lib.keyLabel(trace.key)}` : null;
 
   return (
     <div
@@ -96,31 +92,31 @@ export function TreeLab({ session }: TreeLabProps) {
 
       <LabLava />
 
-      <LabHeader wordmark={['ÁRBOL', 'LAB']} subtitle="Estructuras de datos · trazas paso a paso">
+      <LabHeader wordmark={t.wordmarks.tree} subtitle={tt.subtitle}>
         <Toggle
           checked={state.showKeys}
           onChange={() => handlers.toggle('showKeys')}
-          label={state.variant === 'heap' ? 'Índices' : 'Claves'}
-          title="Mostrar el contenido de cada nodo"
+          label={state.variant === 'heap' ? tt.toggles.indices : tt.toggles.keys}
+          title={tt.toggles.keysTitle}
         />
         <Toggle
           checked={state.showHeight}
           onChange={() => handlers.toggle('showHeight')}
-          label="Altura"
-          title="Mostrar la altura h de cada nodo"
+          label={tt.toggles.height}
+          title={tt.toggles.heightTitle}
         />
         <Toggle
           checked={state.showNulls}
           onChange={() => handlers.toggle('showNulls')}
-          label="Nulos"
+          label={tt.toggles.nulls}
           disabled={!isBinary}
-          title={isBinary ? 'Mostrar los hijos vacíos (NIL en rojo-negro)' : 'Solo aplica a árboles binarios'}
+          title={isBinary ? tt.toggles.nullsTitle : tt.toggles.nullsDisabled}
         />
         <Toggle
           checked={state.animate}
           onChange={() => handlers.toggle('animate')}
-          label="Animar"
-          title="Interpolar la transición entre pasos y reproducir automáticamente"
+          label={tt.toggles.animate}
+          title={tt.toggles.animateTitle}
         />
       </LabHeader>
 
@@ -201,12 +197,12 @@ export function TreeLab({ session }: TreeLabProps) {
       <div className={`relative w-full ${heroGutter}`}>
         <footer className="flex flex-wrap items-center justify-between gap-y-3 gap-x-[24px] w-full max-w-[1640px] mx-auto pt-[24px] pb-[28px] min-[1281px]:pt-[12px] min-[1281px]:pb-[12px] border-t border-hero-line">
           <span className="font-display-hero text-[22px] leading-none tracking-[0.02em] text-hero-text">
-            ÁRBOL<span className="text-hero-muted">/</span>LAB
+            {t.wordmarks.tree[0]}<span className="text-hero-muted">/</span>{t.wordmarks.tree[1]}
           </span>
-          <span className={labFooterItem}>{analysis.n} {isTrie ? 'palabras' : 'claves'}</span>
+          <span className={labFooterItem}>{tt.footer.count(analysis.n, isTrie)}</span>
           <span className={labFooterItem}>h {analysis.height}</span>
           <span className={labFooterItem}>{definition.badge}</span>
-          {trace && <span className={labFooterItem}>paso {state.stepIndex + 1}/{trace.steps.length}</span>}
+          {trace && <span className={labFooterItem}>{tt.footer.step(state.stepIndex + 1, trace.steps.length)}</span>}
         </footer>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import type { Msg } from '../msg';
 /* Tipos de LISTA/LAB (lógica pura, sin React). Ver DESIGN.md Parte VIII. */
 
 import type { InvariantCheck, InvariantReport } from '../trees/types';
@@ -63,7 +64,8 @@ export type StepKind =
 
 export interface ListStep {
   kind: StepKind;
-  message: string;
+  /** Mensaje independiente del idioma (ver `lib/msg.ts`). */
+  message: Msg;
   view: ListView;
   focus: NodeId[];
   /** Nodos recorridos hasta este paso (para resaltar la ruta). */

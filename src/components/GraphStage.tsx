@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { GraphAnalysis } from '../lib/analysis';
 import { GraphRenderer, type Scene } from '../lib/canvasRenderer';
-import type { GraphMode, GraphState, Size } from '../types';
+import type { GraphState, Size } from '../types';
 import { Icon } from './ui/Icon';
 import { heroCard } from '../styles/ui';
+import { useCanvasPalette, useT } from '../prefs/PrefsProvider';
 
 const CHIP =
   'inline-flex items-center gap-[6px] max-w-full min-h-[28px] px-[12px] py-[5px] rounded-full font-mono text-[11px] leading-[1.35]';
@@ -31,13 +32,6 @@ interface GraphStageProps {
   onSetEdgeSource: (id: number | null) => void;
 }
 
-const HINTS: Record<GraphMode, string> = {
-  move: 'Arrastra los vértices. Pasa el cursor para inspeccionar su vecindad.',
-  addNode: 'Haz clic en una zona vacía para crear un vértice.',
-  addEdge: 'Clic en el origen y luego en el destino. Repite el vértice para crear un bucle.',
-  delete: 'Haz clic sobre un vértice o una arista para eliminarlo.',
-};
-
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 
@@ -63,6 +57,9 @@ export function GraphStage({
   );
 
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
+  const palette = useCanvasPalette();
+  const t = useT();
+  const ts = t.graph.stage;
   const [draggingId, setDraggingId] = useState<number | null>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<number | null>(null);
   const [hoveredEdgeId, setHoveredEdgeId] = useState<number | null>(null);
@@ -128,6 +125,14 @@ export function GraphStage({
   }, []);
 
   useEffect(() => {
+    rendererRef.current?.setPalette(palette);
+  }, [palette]);
+
+  useEffect(() => {
+    rendererRef.current?.setEmptyText(ts.empty, ts.emptyHint);
+  }, [ts]);
+
+  useEffect(() => {
     if (!motionEnabled) return;
     const renderer = rendererRef.current;
     if (!renderer) return;
@@ -172,6 +177,8 @@ export function GraphStage({
     pointer,
     analysis,
     motionEnabled,
+    palette,
+    ts,
   ]);
 
   useEffect(() => {
@@ -315,16 +322,14 @@ export function GraphStage({
       ? analysis.idToIndex.get(hoveredNode.id)
       : undefined;
 
-  let hoverStatus = 'Nodo: ninguno';
+  let hoverStatus = ts.noNode;
   if (hoveredNode && hoveredIndex !== undefined) {
     hoverStatus = state.directed
       ? `${hoveredNode.label} · in ${analysis.inDeg[hoveredIndex]} / out ${analysis.outDeg[hoveredIndex]}`
       : `${hoveredNode.label} · deg ${analysis.deg[hoveredIndex]}`;
   }
 
-  const hint = state.complement.active
-    ? 'Vista de complemento Ḡ. Vuelve a G para editar la estructura.'
-    : HINTS[state.mode];
+  const hint = state.complement.active ? ts.complementHint : ts.hints[state.mode];
 
   const sourceLabel =
     state.edgeSource !== null
@@ -342,10 +347,10 @@ export function GraphStage({
 
   const bipartitePreset = state.activePreset === 'bipartite';
   const vertexLegend = state.directed
-    ? 'vértice'
+    ? ts.legend.vertex
     : bipartitePreset
       ? 'V₁'
-      : 'par / V₁';
+      : ts.legend.evenV1;
 
   return (
     <section className={`${heroCard} flex flex-1 flex-col min-h-0 overflow-hidden`}>
@@ -359,7 +364,7 @@ export function GraphStage({
           onPointerCancel={handlePointerUp}
           onPointerLeave={handlePointerLeave}
           role="img"
-          aria-label="Lienzo interactivo del grafo. Usa las herramientas para mover, añadir o eliminar vértices y aristas."
+          aria-label={ts.canvas}
         />
 
         <div className="absolute inset-x-[12px] top-[12px] z-2 flex flex-wrap justify-between gap-[6px] pointer-events-none">
@@ -371,12 +376,12 @@ export function GraphStage({
           </span>
           {sourceLabel && (
             <span className={`${CHIP} ${CHIP_ACTIVE}`}>
-              ORIGEN: {sourceLabel}
+              {ts.source(sourceLabel)}
             </span>
           )}
           {state.complement.active && (
             <span className={`${CHIP} ${CHIP_ACTIVE}`}>
-              MOSTRANDO Ḡ
+              {ts.showingComplement}
             </span>
           )}
         </div>
@@ -391,23 +396,23 @@ export function GraphStage({
           {!state.directed && !bipartitePreset && (
             <span className={LEGEND_ITEM}>
               <span className={`${SWATCH} bg-paper bg-[image:var(--dots-black-40)]`} />
-              impar / Euler
+              {ts.legend.oddEuler}
             </span>
           )}
           {bipartitePreset && (
             <span className={LEGEND_ITEM}>
               <span className={`${SWATCH} border-dashed bg-hero-ink`} />
-              V₂ / bipartido
+              {ts.legend.v2}
             </span>
           )}
           <span className={LEGEND_ITEM}>
             <span className="inline-block w-[16px] h-0 border-t border-dashed border-hero-secondary" />
-            complemento
+            {ts.legend.complement}
           </span>
           {state.directed && (
             <span className={LEGEND_ITEM}>
               <Icon name="arrow" size={12} />
-              digrafo
+              {ts.legend.digraph}
             </span>
           )}
         </div>

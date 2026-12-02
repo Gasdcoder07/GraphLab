@@ -1,6 +1,7 @@
 import type { GraphMode } from '../types';
 import { Icon, type IconName } from './ui/Icon';
 import { StatusPill } from './ui/StatusPill';
+import { useT } from '../prefs/PrefsProvider';
 import {
   heroCard,
   heroPill,
@@ -24,14 +25,13 @@ interface ToolbarProps {
 
 const TOOLS: Array<{
   mode: GraphMode;
-  label: string;
   icon: IconName;
   structural: boolean;
 }> = [
-  { mode: 'move', label: 'Mover', icon: 'move', structural: false },
-  { mode: 'addNode', label: 'Vértice', icon: 'node', structural: true },
-  { mode: 'addEdge', label: 'Arista', icon: 'edge', structural: true },
-  { mode: 'delete', label: 'Eliminar', icon: 'trash', structural: true },
+  { mode: 'move', icon: 'move', structural: false },
+  { mode: 'addNode', icon: 'node', structural: true },
+  { mode: 'addEdge', icon: 'edge', structural: true },
+  { mode: 'delete', icon: 'trash', structural: true },
 ];
 
 export function Toolbar({
@@ -42,11 +42,13 @@ export function Toolbar({
   matricesOpen,
   onOpenMatrices,
 }: ToolbarProps) {
+  const t = useT();
+  const tt = t.graph.toolbar;
   return (
     <div
       className={`${heroCard} flex flex-wrap items-center justify-between gap-2 p-[8px]`}
       role="toolbar"
-      aria-label="Herramientas del lienzo"
+      aria-label={tt.label}
     >
       <div className={heroSegment}>
         {TOOLS.map((tool) => {
@@ -60,40 +62,36 @@ export function Toolbar({
               onClick={() => onMode(tool.mode)}
               disabled={disabled}
               aria-pressed={active}
-              title={
-                disabled
-                  ? 'Vuelve al grafo original para editar la estructura'
-                  : tool.label
-              }
+              title={disabled ? tt.locked : t.graph.modes[tool.mode]}
             >
               <Icon name={tool.icon} size={15} />
-              <span>{tool.label}</span>
+              <span>{t.graph.modes[tool.mode]}</span>
             </button>
           );
         })}
       </div>
 
       <div className="flex items-center gap-2">
-        {locked && <StatusPill active>Vista Ḡ</StatusPill>}
+        {locked && <StatusPill active>{tt.complementView}</StatusPill>}
         <button
           type="button"
           className={`${heroPill} ${matricesOpen ? heroPillActive : heroPillNormal}`}
           onClick={onOpenMatrices}
           aria-haspopup="dialog"
           aria-expanded={matricesOpen}
-          title="Ver y editar las matrices de adyacencia e incidencia"
+          title={tt.matricesTitle}
         >
           <Icon name="matrix" size={15} />
-          Matrices
+          {tt.matrices}
         </button>
         <button
           type="button"
           className={`${heroPill} ${heroPillGhost}`}
           onClick={onClear}
-          title="Vaciar el lienzo"
+          title={tt.clearTitle}
         >
           <Icon name="clear" size={15} />
-          Limpiar
+          {tt.clear}
         </button>
       </div>
     </div>

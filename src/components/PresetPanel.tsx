@@ -1,4 +1,5 @@
-import { PRESETS, type PresetDefinition } from '../data/presets';
+import { PRESET_IDS, type PresetDefinition } from '../data/presets';
+import { useT } from '../prefs/PrefsProvider';
 import type { PresetId, PresetParams } from '../types';
 import { LabCardHead } from './ui/LabCardHead';
 import { Slider } from './ui/Slider';
@@ -37,20 +38,23 @@ export function PresetPanel({
   onSelectPreset,
   onParamChange,
 }: PresetPanelProps) {
+  const t = useT();
+  const tp = t.graph.presets;
   const showKn = activePreset === 'complete';
   const showKmn = activePreset === 'bipartite';
 
   return (
     <section className={heroCard}>
       <LabCardHead
-        kicker="01 / Familias"
-        title="Tipos de grafo"
-        meta={<span className={heroMeta}>{String(PRESETS.length).padStart(2, '0')}</span>}
+        kicker={tp.kicker}
+        title={tp.title}
+        meta={<span className={heroMeta}>{String(PRESET_IDS.length).padStart(2, '0')}</span>}
       />
 
       <div className="p-[10px]">
         <div className="grid grid-cols-1 gap-[2px] max-[980px]:grid-cols-2 max-[620px]:grid-cols-1">
-          {PRESETS.map((preset, index) => {
+          {PRESET_IDS.map((id, index) => {
+            const preset = { id, ...tp.items[id] };
             const active = preset.id === activePreset;
             return (
               <button
@@ -97,7 +101,7 @@ export function PresetPanel({
         {(showKn || showKmn) && (
           <div className="flex flex-col gap-[16px] mt-[12px] mx-[4px] pt-[16px] pb-[6px] border-t border-hero-line">
             <div className="flex justify-between">
-              <span className={heroMeta}>Parámetros</span>
+              <span className={heroMeta}>{tp.params}</span>
               <span className="font-mono text-[11px] text-hero-text">
                 {showKn ? 'Kₙ' : 'Kₘ,ₙ'}
               </span>
@@ -105,7 +109,7 @@ export function PresetPanel({
 
             {showKn && (
               <Slider
-                label="Orden n de Kₙ"
+                label={tp.knOrder}
                 value={params.kn}
                 min={3}
                 max={7}
@@ -116,14 +120,14 @@ export function PresetPanel({
             {showKmn && (
               <>
                 <Slider
-                  label="Partición |V₁| = m"
+                  label={tp.kmnM}
                   value={params.km}
                   min={1}
                   max={5}
                   onChange={(value) => onParamChange('km', value)}
                 />
                 <Slider
-                  label="Partición |V₂| = n"
+                  label={tp.kmnN}
                   value={params.kn2}
                   min={1}
                   max={5}
@@ -142,7 +146,7 @@ export function PresetPanel({
       >
         <div className="flex items-center justify-between mb-[12px]">
           <span className={heroLabel} id="preset-definition-label">
-            Definición formal
+            {tp.definition}
           </span>
           <span className="font-mono text-[18px] leading-none text-hero-muted" aria-hidden="true">
             §

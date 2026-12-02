@@ -3,7 +3,8 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { HomeNav } from "./HomeNav";
 import { SpecimenPanel } from "./SpecimenPanel";
-import { HERO_BRAND, LEETCODE_BLOCK, WHY_BLOCK } from "../../data/heroContent";
+import { HERO_TITLE, WHY_LINK_HREF } from "../../data/heroContent";
+import { useT } from "../../prefs/PrefsProvider";
 
 /*
  * Recorte del título como polígono que excede la caja del h1: los spans usan
@@ -19,6 +20,7 @@ interface HeroProps {
 
 export function Hero({ onOpenGraph }: HeroProps) {
   const heroRef = useRef<HTMLElement | null>(null);
+  const t = useT();
 
   /*
    * Secuencia de entrada: negro → espécimen → título → nav y bloques.
@@ -91,7 +93,7 @@ export function Hero({ onOpenGraph }: HeroProps) {
       {/* Cortina negra inicial: se funde al arrancar la secuencia. */}
       <div
         data-hero-anim="curtain"
-        className="absolute inset-0 z-30 bg-[#050505] pointer-events-none"
+        className="absolute inset-0 z-30 bg-[var(--bg)] pointer-events-none"
         aria-hidden="true"
       />
 
@@ -104,9 +106,9 @@ export function Hero({ onOpenGraph }: HeroProps) {
           id="hero-title"
           className="hero-title absolute inset-x-0 top-[19%] z-10 mx-auto w-fit max-w-[96vw] text-[clamp(84px,23.6vw,380px)]"
         >
-          <span className="hero-title__solid">{HERO_BRAND.title}</span>
+          <span className="hero-title__solid">{HERO_TITLE}</span>
           <span className="hero-title__dither" aria-hidden="true">
-            {HERO_BRAND.title}
+            {HERO_TITLE}
           </span>
         </h1>
       </div>
@@ -116,13 +118,13 @@ export function Hero({ onOpenGraph }: HeroProps) {
         <div className="grid grid-cols-[minmax(0,420px)_minmax(0,1fr)_minmax(0,336px)] items-end gap-6 max-[1199px]:grid-cols-[minmax(0,1fr)_minmax(0,300px)] max-[767px]:grid-cols-1 max-[767px]:gap-5">
           <div data-hero-anim="block" className="min-w-0">
             <span className="block font-mono text-[11px] font-medium tracking-[0.16em] uppercase text-hero-accent">
-              {LEETCODE_BLOCK.label}
+              {t.home.leetcode.label}
             </span>
             <p className="m-0 mt-[10px] max-w-[420px] font-display-hero text-[clamp(22px,2.1vw,30px)] leading-[1.04] tracking-[0.01em] text-hero-text uppercase">
-              {LEETCODE_BLOCK.title}
+              {t.home.leetcode.title}
             </p>
             <p className="m-0 mt-[10px] max-w-[44ch] text-[14px] leading-[1.6] text-hero-secondary [text-wrap:pretty]">
-              {LEETCODE_BLOCK.body}
+              {t.home.leetcode.body}
             </p>
           </div>
 
@@ -133,16 +135,16 @@ export function Hero({ onOpenGraph }: HeroProps) {
             className="min-w-0 rounded-[16px]  p-[20px_22px] max-[767px]:hidden"
           >
             <span className="block font-mono text-[11px] font-medium tracking-[0.16em] uppercase text-hero-accent">
-              {WHY_BLOCK.label}
+              {t.home.why.label}
             </span>
             <p className="m-0 mt-[10px] text-[13px] leading-[1.6] text-hero-tertiary [text-wrap:pretty]">
-              {WHY_BLOCK.body}
+              {t.home.why.body}
             </p>
             <a
-              className="group mt-[14px] inline-flex items-center gap-[6px] text-[13px] text-[#9a9a93] no-underline transition-colors duration-150 ease-in-out hover:text-hero-text"
-              href={WHY_BLOCK.linkHref}
+              className="group mt-[14px] inline-flex items-center gap-[6px] text-[13px] text-hero-muted no-underline transition-colors duration-150 ease-in-out hover:text-hero-text"
+              href={WHY_LINK_HREF}
             >
-              {WHY_BLOCK.linkLabel}
+              {t.home.why.link}
               <svg
                 className="transition-transform duration-150 ease-in-out group-hover:translate-x-[2px]"
                 width="14"

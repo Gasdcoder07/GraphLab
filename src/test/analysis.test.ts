@@ -37,7 +37,7 @@ describe('analyzeGraph', () => {
     expect(analysis.isSimple).toBe(true);
     expect(analysis.isConnected).toBe(true);
     expect(analysis.isBipartite).toBe(false);
-    expect(analysis.eulerStatus).toBe('Circuito de Euler');
+    expect(analysis.eulerStatus).toBe('circuit');
   });
 
   it('detecta un grafo disconexo y sus componentes', () => {
@@ -70,7 +70,7 @@ describe('analyzeGraph', () => {
     expect(analysis.isBipartite).toBe(true);
     expect(analysis.isComplete).toBe(false);
     expect(analysis.m).toBe(9);
-    expect(analysis.eulerStatus).toBe('No Euleriano');
+    expect(analysis.eulerStatus).toBe('none');
   });
 
   it('detecta un camino de Euler con exactamente dos grados impares', () => {
@@ -89,7 +89,7 @@ describe('analyzeGraph', () => {
     const analysis = analyzeGraph(nodes, edges, false);
 
     expect(analysis.oddDegreeCount).toBe(2);
-    expect(analysis.eulerStatus).toBe('Camino de Euler');
+    expect(analysis.eulerStatus).toBe('path');
   });
 
   it('trata los bucles como grado 2 y rompe la bipartición', () => {
@@ -117,7 +117,7 @@ describe('analyzeGraph', () => {
 
     expect(analysis.inDeg).toEqual([1, 1, 1]);
     expect(analysis.outDeg).toEqual([1, 1, 1]);
-    expect(analysis.eulerStatus).toBe('N/A (Digrafo)');
+    expect(analysis.eulerStatus).toBe('directed');
   });
 
   it('considera un vértice aislado como conexo y bipartido', () => {
@@ -126,6 +126,6 @@ describe('analyzeGraph', () => {
     expect(analysis.isConnected).toBe(true);
     expect(analysis.isBipartite).toBe(true);
     expect(analysis.isComplete).toBe(true);
-    expect(analysis.eulerStatus).toBe('No Euleriano');
+    expect(analysis.eulerStatus).toBe('none');
   });
 });

@@ -3,6 +3,8 @@ import { TREE_ALGORITHMS } from '../../lib/trees/registry';
 import { TREE_VARIANTS } from '../../lib/trees/registry';
 import { mulberry32 } from '../../lib/trees/seeds';
 import type { TreeKey, TreeParams } from '../../lib/trees/types';
+import { formatMsg } from '../../lib/msg';
+import { DICTIONARIES } from '../../i18n';
 
 const PARAMS: TreeParams = { n: 0, heapKind: 'min', t: 3 };
 
@@ -22,7 +24,11 @@ describe.each(TREE_VARIANTS)('%s: trazas', (variant) => {
       const op = rand() < 0.7 ? 'insert' : 'remove';
       const result = op === 'insert' ? alg.insert(model, key) : alg.remove(model, key);
       expect(result.steps.length).toBeGreaterThan(0);
-      for (const step of result.steps) expect(step.message.trim().length).toBeGreaterThan(0);
+      for (const step of result.steps) {
+        for (const lang of ['es', 'en'] as const) {
+          expect(formatMsg(DICTIONARIES[lang].lib, step.message).trim().length).toBeGreaterThan(0);
+        }
+      }
       expect(result.steps.at(-1)?.view).toEqual(alg.toView(result.model));
       model = result.model;
     }

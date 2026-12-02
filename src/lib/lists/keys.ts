@@ -1,16 +1,17 @@
 import { KEY_RANGE } from '../trees/keys';
+import { msg, type Msg } from '../msg';
 
-export type Parsed = { ok: true; value: number } | { ok: false; error: string };
+export type Parsed = { ok: true; value: number } | { ok: false; error: Msg };
 
 /** Valor de un nodo: entero en −999…999 (DESIGN.md Parte VIII). */
 export function parseValue(text: string): Parsed {
   const raw = text.trim();
   if (!/^-?\d+$/.test(raw)) {
-    return { ok: false, error: `Introduce un valor entero entre −${KEY_RANGE} y ${KEY_RANGE}.` };
+    return { ok: false, error: msg('listValue', KEY_RANGE) };
   }
   const value = Number(raw);
   if (Math.abs(value) > KEY_RANGE) {
-    return { ok: false, error: `El valor debe estar entre −${KEY_RANGE} y ${KEY_RANGE}.` };
+    return { ok: false, error: msg('listValueRange', KEY_RANGE) };
   }
   return { ok: true, value };
 }
@@ -19,7 +20,7 @@ export function parseValue(text: string): Parsed {
 export function parseIndex(text: string): Parsed {
   const raw = text.trim();
   if (!/^\d+$/.test(raw)) {
-    return { ok: false, error: 'Introduce una posición entera mayor o igual que 0.' };
+    return { ok: false, error: msg('listIndex') };
   }
   return { ok: true, value: Number(raw) };
 }

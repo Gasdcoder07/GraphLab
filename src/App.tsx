@@ -8,6 +8,7 @@ import { ListLab } from './pages/ListLab';
 import { useGraphSession } from './state/useGraphSession';
 import { useTreeSession } from './state/useTreeSession';
 import { useListSession } from './state/useListSession';
+import { useT } from './prefs/PrefsProvider';
 
 export default function App() {
   const route = useHashRoute();
@@ -15,18 +16,22 @@ export default function App() {
   /* La sesión de árboles vive aquí para sobrevivir a la navegación, como la de grafos. */
   const treeSession = useTreeSession();
   const listSession = useListSession();
+  const t = useT();
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0 });
+  }, [route.name]);
+
+  useEffect(() => {
     document.title =
       route.name === 'graph'
-        ? 'GRAFO/LAB · Laboratorio de grafos · DSLAB'
+        ? t.titles.graph
         : route.name === 'tree'
-          ? 'ÁRBOL/LAB · Laboratorio de árboles · DSLAB'
+          ? t.titles.tree
           : route.name === 'list'
-            ? 'LISTA/LAB · Laboratorio de listas enlazadas · DSLAB'
-            : 'DSLAB · Laboratorio de estructuras de datos y matemáticas';
-  }, [route.name]);
+            ? t.titles.list
+            : t.titles.home;
+  }, [route.name, t]);
 
   /* El menú de laboratorios vive aquí: su cierre animado sobrevive al cambio de ruta. */
   const current: NavCurrent =

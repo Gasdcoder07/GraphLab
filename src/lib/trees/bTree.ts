@@ -2,6 +2,7 @@ import type { InvariantReport, OpResult, TreeAlgorithm, TreeKey, TreeParams, Tre
 import { StepRecorder } from './trace';
 import { numericKey } from './bst';
 import type { NodeId } from './types';
+import { msg } from '../msg';
 
 /* B-tree de orden mínimo t (CLRS cap. 18): inserción con división preventiva, borrado con préstamo y fusión. */
 
@@ -65,7 +66,7 @@ function splitChild(d: BTreeModel, parentId: NodeId, i: number, rec: StepRecorde
   parent.keys.splice(i, 0, mid);
   parent.children.splice(i + 1, 0, z);
   rec.stats.splits += 1;
-  rec.push('split', `Dividir nodo lleno: ${mid} sube a ${parent.id === d.root ? 'la nueva raíz' : 'el padre'}`, d, [parentId, y.id, z], [parentId, y.id, z], y.id);
+  rec.push('split', msg('btSplit', mid, parent.id === d.root), d, [parentId, y.id, z], [parentId, y.id, z], y.id);
 }
 
 /** Índice del primer elemento ≥ key (cuenta las claves menores). */
@@ -84,11 +85,11 @@ function locate(d: BTreeModel, key: number, rec: StepRecorder<BTreeModel>): { hi
     const i = slotOf(n, key);
     rec.stats.comparisons += 1;
     if (i < n.keys.length && n.keys[i] === key) {
-      rec.push('found', `${key} encontrada en el nodo ${n.keys.join(' ')}`, d, [cur], path);
+      rec.push('found', msg('btFoundIn', key, n.keys.join(' ')), d, [cur], path);
       return { hit: cur, path };
     }
     if (isLeaf(n)) break;
-    rec.push('compare', `${key} no está en ${n.keys.join(' ')}: bajar al hijo ${i}`, d, [cur], path);
+    rec.push('compare', msg('btDescendSearch', key, n.keys.join(' '), i), d, [cur], path);
     cur = n.children[i];
   }
   return { hit: null, path };
@@ -98,15 +99,15 @@ function insertBtree(model: BTreeModel, key: number): OpResult<BTreeModel> {
   const rec = new StepRecorder<BTreeModel>(toView);
   const { hit, path } = locate(model, key, rec);
   if (hit !== null) {
-    rec.push('done', `La clave ${key} ya existe; el árbol no cambia`, model, [hit], path);
+    rec.push('done', msg('keyExists', key), model, [hit], path);
     return rec.result(model);
   }
   const d = cloneBtree(model);
   const t = d.t;
   if (d.root === null) {
     d.root = newNode(d, [key], []);
-    rec.push('place', `Insertar ${key} como raíz`, d, [d.root], [d.root]);
-    rec.push('done', 'Operación terminada', d, [d.root], [d.root]);
+    rec.push('place', msg('insertRoot', key), d, [d.root], [d.root]);
+    rec.push('done', msg('opDone'), d, [d.root], [d.root]);
     return rec.result(d);
   }
   if (d.nodes[d.root].keys.length === 2 * t - 1) {
@@ -123,7 +124,7 @@ function insertBtree(model: BTreeModel, key: number): OpResult<BTreeModel> {
     if (isLeaf(n)) {
       const at = slotOf(n, key);
       n.keys.splice(at, 0, key);
-      rec.push('place', `Insertar ${key} en la hoja, posición ${at}`, d, [cur], walk);
+      rec.push('place', msg('btInsertLeaf', key, at), d, [cur], walk);
       break;
     }
     let i = slotOf(n, key);
@@ -131,10 +132,10 @@ function insertBtree(model: BTreeModel, key: number): OpResult<BTreeModel> {
       splitChild(d, cur, i, rec);
       if (key > n.keys[i]) i += 1;
     }
-    rec.push('descend', `Bajar al hijo ${i} para insertar ${key}`, d, [cur], walk);
+    rec.push('descend', msg('btDescendInsert', i, key), d, [cur], walk);
     cur = n.children[i];
   }
-  rec.push('done', 'Operación terminada', d, [cur], walk);
+  rec.push('done', msg('opDone'), d, [cur], walk);
   return rec.result(d);
 }
 
@@ -166,7 +167,7 @@ function merge(d: BTreeModel, parentId: NodeId, i: number, rec: StepRecorder<BTr
     d.root = left.id;
     delete d.nodes[parentId];
   }
-  rec.push('merge', `Fusionar hijos ${i} y ${i + 1} con la clave ${sep}`, d, [left.id], [left.id], left.id);
+  rec.push('merge', msg('btMerge', i, sep), d, [left.id], [left.id], left.id);
   return left.id;
 }
 
@@ -182,14 +183,14 @@ function ensureChildHasT(d: BTreeModel, parentId: NodeId, i: number, rec: StepRe
     child.keys.unshift(parent.keys[i - 1]);
     parent.keys[i - 1] = leftSib.keys.pop() as number;
     if (!isLeaf(leftSib)) child.children.unshift(leftSib.children.pop() as NodeId);
-    rec.push('borrow', `Préstamo desde la izquierda: ${parent.keys[i - 1]} sube al padre`, d, [child.id], [parentId, child.id], child.id);
+    rec.push('borrow', msg('btBorrowLeft', parent.keys[i - 1]), d, [child.id], [parentId, child.id], child.id);
     return i;
   }
   if (rightSib && rightSib.keys.length >= t) {
     child.keys.push(parent.keys[i]);
     parent.keys[i] = rightSib.keys.shift() as number;
     if (!isLeaf(rightSib)) child.children.push(rightSib.children.shift() as NodeId);
-    rec.push('borrow', `Préstamo desde la derecha: ${parent.keys[i]} sube al padre`, d, [child.id], [parentId, child.id], child.id);
+    rec.push('borrow', msg('btBorrowRight', parent.keys[i]), d, [child.id], [parentId, child.id], child.id);
     return i;
   }
   if (i + 1 < parent.children.length) {
@@ -208,7 +209,7 @@ function deleteFrom(d: BTreeModel, nodeId: NodeId, key: number, rec: StepRecorde
   if (isLeaf(n)) {
     if (!found) return false;
     n.keys.splice(i, 1);
-    rec.push('remove', `Eliminar ${key} de la hoja`, d, [nodeId], path);
+    rec.push('remove', msg('btRemoveLeaf', key), d, [nodeId], path);
     return true;
   }
   if (found) {
@@ -216,13 +217,13 @@ function deleteFrom(d: BTreeModel, nodeId: NodeId, key: number, rec: StepRecorde
     const right = d.nodes[n.children[i + 1]];
     if (left.keys.length >= d.t) {
       const pred = maxKey(d, left.id);
-      rec.push('successor', `${key} es interna: reemplazar por su predecesor ${pred}`, d, [nodeId], path);
+      rec.push('successor', msg('btReplacePred', key, pred), d, [nodeId], path);
       n.keys[i] = pred;
       return deleteFrom(d, left.id, pred, rec, [...path, left.id]);
     }
     if (right.keys.length >= d.t) {
       const succ = minKey(d, right.id);
-      rec.push('successor', `${key} es interna: reemplazar por su sucesor ${succ}`, d, [nodeId], path);
+      rec.push('successor', msg('btReplaceSucc', key, succ), d, [nodeId], path);
       n.keys[i] = succ;
       return deleteFrom(d, right.id, succ, rec, [...path, right.id]);
     }
@@ -240,14 +241,14 @@ function removeBtree(model: BTreeModel, key: number): OpResult<BTreeModel> {
   const rec = new StepRecorder<BTreeModel>(toView);
   const d = cloneBtree(model);
   if (d.root === null) {
-    rec.push('notFound', `${key} no está en el árbol; nada que eliminar`, model, [], []);
-    rec.push('done', 'Operación terminada', model, [], []);
+    rec.push('notFound', msg('nothingToRemove', key), model, [], []);
+    rec.push('done', msg('opDone'), model, [], []);
     return rec.result(model);
   }
   const ok = deleteFrom(d, d.root, key, rec, [d.root]);
   if (!ok) {
-    rec.push('notFound', `${key} no está en el árbol`, model, [], []);
-    rec.push('done', 'Operación terminada', model, [], []);
+    rec.push('notFound', msg('notInTree', key), model, [], []);
+    rec.push('done', msg('opDone'), model, [], []);
     return rec.result(model);
   }
   if (d.root !== null && d.nodes[d.root].keys.length === 0) {
@@ -255,15 +256,15 @@ function removeBtree(model: BTreeModel, key: number): OpResult<BTreeModel> {
     d.root = d.nodes[old].children.length > 0 ? d.nodes[old].children[0] : null;
     delete d.nodes[old];
   }
-  rec.push('done', 'Operación terminada', d, d.root === null ? [] : [d.root], d.root === null ? [] : [d.root]);
+  rec.push('done', msg('opDone'), d, d.root === null ? [] : [d.root], d.root === null ? [] : [d.root]);
   return rec.result(d);
 }
 
 function searchBtree(model: BTreeModel, key: number): OpResult<BTreeModel> {
   const rec = new StepRecorder<BTreeModel>(toView);
   const { hit, path } = locate(model, key, rec);
-  if (hit === null) rec.push('notFound', `${key} no está en el árbol`, model, [], path);
-  rec.push('done', 'Búsqueda terminada', model, hit === null ? [] : [hit], path);
+  if (hit === null) rec.push('notFound', msg('notInTree', key), model, [], path);
+  rec.push('done', msg('searchDone'), model, hit === null ? [] : [hit], path);
   return rec.result(model);
 }
 
@@ -289,9 +290,9 @@ export function checkBtree(m: BTreeModel): InvariantReport {
   if (m.root !== null) walk(m.root, 0, true);
   leavesEqual = leafDepths.size <= 1;
   const checks = [
-    { id: 'occupancy', label: `Ocupación t−1 … 2t−1 (t = ${t})`, ok: occupancy, value: occupancy ? 'cumplida' : 'violada' },
-    { id: 'leaves', label: 'Hojas al mismo nivel', ok: leavesEqual, value: leavesEqual ? 'sí' : 'no' },
-    { id: 'order', label: 'Claves ordenadas', ok: sorted, value: sorted ? 'sí' : 'no' },
+    { id: 'occupancy', label: msg('btOccupancy', t), ok: occupancy, value: occupancy ? msg('heldF') : msg('violatedF') },
+    { id: 'leaves', label: msg('btLeaves'), ok: leavesEqual, value: leavesEqual ? msg('yes') : msg('no') },
+    { id: 'order', label: msg('btSorted'), ok: sorted, value: sorted ? msg('yes') : msg('no') },
   ];
   return { ok: checks.every((c) => c.ok), checks };
 }

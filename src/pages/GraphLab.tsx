@@ -6,20 +6,13 @@ import { MatrixModal } from '../components/MatrixModal';
 import { PresetPanel } from '../components/PresetPanel';
 import { Toolbar } from '../components/Toolbar';
 import type { GraphSession } from '../state/useGraphSession';
-import type { GraphMode } from '../types';
 import { heroGutter, labFooterItem, labMain, labSide } from '../styles/ui';
 import { LabLava } from '../components/LabLava';
+import { useT } from '../prefs/PrefsProvider';
 
 interface GraphLabProps {
   session: GraphSession;
 }
-
-const MODE_LABEL: Record<GraphMode, string> = {
-  move: 'Mover',
-  addNode: 'Vértice',
-  addEdge: 'Arista',
-  delete: 'Eliminar',
-};
 
 export function GraphLab({ session }: GraphLabProps) {
   const {
@@ -45,6 +38,7 @@ export function GraphLab({ session }: GraphLabProps) {
     handleSetEdgeEndpoints,
     handleAddNodeAuto,
   } = session;
+  const t = useT();
   /* Las matrices viven en un modal, oculto al entrar al laboratorio. */
   const [matricesOpen, setMatricesOpen] = useState(false);
 
@@ -121,14 +115,14 @@ export function GraphLab({ session }: GraphLabProps) {
       <div className={`relative w-full ${heroGutter}`}>
         <footer className="flex flex-wrap items-center justify-between gap-y-3 gap-x-[24px] w-full max-w-[1640px] mx-auto pt-[24px] pb-[28px] border-t border-hero-line">
           <span className="font-display-hero text-[22px] leading-none tracking-[0.02em] text-hero-text">
-            GRAFO<span className="text-hero-muted">/</span>LAB
+            {t.wordmarks.graph[0]}<span className="text-hero-muted">/</span>{t.wordmarks.graph[1]}
           </span>
           <span className={labFooterItem}>
             {state.nodes.length}V / {state.edges.length}E
           </span>
-          <span className={labFooterItem}>Modo {MODE_LABEL[state.mode]}</span>
-          <span className={labFooterItem}>{state.directed ? 'Digrafo' : 'No dirigido'}</span>
-          {state.complement.active && <span className={labFooterItem}>Vista Ḡ</span>}
+          <span className={labFooterItem}>{t.graph.footer.mode(t.graph.modes[state.mode])}</span>
+          <span className={labFooterItem}>{state.directed ? t.graph.footer.digraph : t.graph.footer.undirected}</span>
+          {state.complement.active && <span className={labFooterItem}>{t.graph.footer.complementView}</span>}
         </footer>
       </div>
     </div>

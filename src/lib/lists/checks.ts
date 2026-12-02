@@ -1,5 +1,6 @@
 import type { InvariantCheck, InvariantReport, ListModel, NodeId } from './types';
 import { isCircular, isDoubly } from './types';
+import { msg, raw } from '../msg';
 
 /** Recorre `next` desde head hasta NULL, hasta repetir un nodo o hasta `limit` pasos. */
 function walk(model: ListModel, limit: number): { visited: NodeId[]; end: NodeId | null; repeated: boolean } {
@@ -25,19 +26,19 @@ export function checkList(model: ListModel): InvariantReport {
   const empty = model.head === null;
 
   const lengthOk = visited.length === model.size && total === model.size;
-  checks.push({ id: 'length', label: 'Longitud', ok: lengthOk, value: lengthOk ? `${model.size} alcanzables` : `${visited.length} ≠ ${model.size}` });
+  checks.push({ id: 'length', label: msg('listLength'), ok: lengthOk, value: lengthOk ? msg('listReachable', model.size) : raw(`${visited.length} ≠ ${model.size}`) });
 
   const tailNode = model.tail !== null ? model.nodes[model.tail] : undefined;
   if (circular) {
     const closed = empty ? model.tail === null : repeated && end === model.head && tailNode?.next === model.head;
-    checks.push({ id: 'closure', label: 'Cierre', ok: closed, value: empty ? 'vacía' : closed ? 'tail.next = head' : 'ciclo abierto' });
+    checks.push({ id: 'closure', label: msg('listClosure'), ok: closed, value: empty ? msg('listEmptyValue') : closed ? raw('tail.next = head') : msg('listOpenCycle') });
   } else {
     const terminated = empty ? model.tail === null : !repeated && end === null && tailNode?.next === null;
-    checks.push({ id: 'closure', label: 'Fin', ok: terminated, value: empty ? 'vacía' : terminated ? 'tail.next = NULL' : 'ciclo inesperado' });
+    checks.push({ id: 'closure', label: msg('listEnd'), ok: terminated, value: empty ? msg('listEmptyValue') : terminated ? raw('tail.next = NULL') : msg('listUnexpectedCycle') });
   }
 
   const lastOk = empty ? model.tail === null : visited[visited.length - 1] === model.tail;
-  checks.push({ id: 'tail', label: 'Puntero tail', ok: lastOk, value: empty ? 'NULL' : lastOk ? 'último nodo' : 'desfasado' });
+  checks.push({ id: 'tail', label: msg('listTailPointer'), ok: lastOk, value: empty ? raw('NULL') : lastOk ? msg('listLastNode') : msg('listOffset') });
 
   if (doubly) {
     let consistent = true;
@@ -48,10 +49,10 @@ export function checkList(model: ListModel): InvariantReport {
     const headNode = model.head !== null ? model.nodes[model.head] : undefined;
     const headPrevOk = empty || headNode?.prev === (circular ? model.tail : null);
     const ok = consistent && headPrevOk;
-    checks.push({ id: 'links', label: 'Enlaces dobles', ok, value: ok ? 'next.prev = x' : 'prev incoherente' });
+    checks.push({ id: 'links', label: msg('listDoubleLinks'), ok, value: ok ? raw('next.prev = x') : msg('listPrevBad') });
   } else {
     const noPrev = Object.values(model.nodes).every((node) => node.prev === null);
-    checks.push({ id: 'links', label: 'Un sentido', ok: noPrev, value: noPrev ? 'solo next' : 'prev presente' });
+    checks.push({ id: 'links', label: msg('listOneWay'), ok: noPrev, value: noPrev ? msg('listOnlyNext') : msg('listPrevPresent') });
   }
 
   return { ok: checks.every((c) => c.ok), checks };

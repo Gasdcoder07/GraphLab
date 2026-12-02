@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useReducer } from 'react';
 import { TREE_ALGORITHMS } from '../lib/trees/registry';
 import { analyzeTree, type TreeAnalysis } from '../lib/trees/analysis';
 import { parseKey } from '../lib/trees/keys';
-import { getVariant, type VariantDefinition } from '../lib/trees/seeds';
+import { VARIANT_BADGES, type VariantDefinition } from '../lib/trees/seeds';
+import { useT } from '../prefs/PrefsProvider';
 import type { SeedKind } from '../lib/trees/seeds';
 import type { InvariantReport, TraceStep, TreeParams, TreeVariant, TreeView } from '../lib/trees/types';
 import { createInitialTreeState, treeReducer, type TreeAction, type TreeOp, type TreeState } from './treeReducer';
@@ -57,7 +58,11 @@ export function useTreeSession(): TreeSession {
   );
   const analysis = useMemo(() => analyzeTree(view, state.variant), [view, state.variant]);
   const invariants = useMemo(() => algorithm.check(model), [algorithm, model]);
-  const definition = useMemo(() => getVariant(state.variant), [state.variant]);
+  const t = useT();
+  const definition = useMemo<VariantDefinition>(
+    () => ({ id: state.variant, badge: VARIANT_BADGES[state.variant], ...t.tree.variants.items[state.variant] }),
+    [state.variant, t],
+  );
 
   const run = useCallback(
     (op: TreeOp, text: string) => {

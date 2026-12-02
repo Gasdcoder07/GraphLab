@@ -1,5 +1,6 @@
 import type { ListView, NodeId } from './types';
 import { isCircular, isDoubly } from './types';
+import { msg, type Msg } from '../msg';
 
 /** Dirección de memoria simulada y estable por nodo (no depende de la posición). */
 export function addressOf(id: NodeId): string {
@@ -59,5 +60,5 @@ export function memoryTable(view: ListView): MemoryRow[] {
   });
 }
 
-export const circularNote = (view: ListView): string | null =>
-  isCircular(view.variant) ? 'El recorrido se detiene al volver a head.' : null;
+export const circularNote = (view: ListView): Msg | null =>
+  isCircular(view.variant) ? msg('listCircularNote') : null;

@@ -7,6 +7,8 @@ import { isCircular, isDoubly } from '../../lib/lists/types';
 import type { Size } from '../../types';
 import { Icon } from '../ui/Icon';
 import { heroCard } from '../../styles/ui';
+import { useCanvasPalette, useT } from '../../prefs/PrefsProvider';
+import type { Messages } from '../../i18n';
 
 type BaseScene = Omit<ListScene, 'animate' | 'hoveredId' | 'draggingId' | 'pointer' | 'motion'>;
 
@@ -21,19 +23,19 @@ interface ListStageProps {
 const CHIP =
   'inline-flex items-center gap-[6px] max-w-full min-h-[28px] px-[12px] py-[5px] rounded-full font-mono text-[11px] leading-[1.35] bg-[var(--hero-chip-bg)] text-hero-secondary';
 const LEGEND_ITEM = 'inline-flex items-center gap-[6px] whitespace-nowrap';
-const BOX = 'inline-block w-[16px] h-[10px] rounded-[2px] bg-[linear-gradient(#e6e6e6,#9a9a9a_60%,#4a4a4a)]';
+const BOX = 'inline-block w-[16px] h-[10px] rounded-[2px] bg-[image:var(--box-light)]';
 
 /** Umbral en px para distinguir un clic de un arrastre. */
 const DRAG_THRESHOLD = 4;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-function nodeStatus(view: ListView, id: NodeId | null): string | null {
+function nodeStatus(view: ListView, id: NodeId | null, ts: Messages['list']['stage']): string | null {
   const node = id !== null ? view.nodes[id] : undefined;
   if (!node) return null;
   const ref = (target: NodeId | null) => (target === null ? 'NULL' : String(view.nodes[target]?.value ?? '?'));
   const index = view.order.indexOf(node.id);
-  const parts = [index >= 0 ? `pos ${index}` : 'suelto', `valor ${node.value}`, `next → ${ref(node.next)}`];
+  const parts = [index >= 0 ? ts.pos(index) : ts.loose, ts.value(node.value), `next → ${ref(node.next)}`];
   if (isDoubly(view.variant)) parts.push(`prev → ${ref(node.prev)}`);
   parts.push(addressOf(node.id));
   return parts.join(' · ');
@@ -47,6 +49,8 @@ export function ListStage({ scene, animate, label, onPickNode }: ListStageProps)
   const sceneRef = useRef<ListScene | null>(null);
   const pressRef = useRef<{ id: NodeId; x: number; y: number; moved: boolean } | null>(null);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
+  const palette = useCanvasPalette();
+  const ts = useT().list.stage;
   const [motion] = useState(
     () => typeof window === 'undefined' || !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
@@ -78,6 +82,14 @@ export function ListStage({ scene, animate, label, onPickNode }: ListStageProps)
     if (!canvasRef.current || rendererRef.current) return;
     rendererRef.current = new ListRenderer(canvasRef.current);
   }, []);
+
+  useEffect(() => {
+    rendererRef.current?.setPalette(palette);
+  }, [palette]);
+
+  useEffect(() => {
+    rendererRef.current?.setTexts({ empty: ts.empty, emptyHint: ts.emptyHint, newPointer: ts.newPointer });
+  }, [ts]);
 
   useEffect(() => {
     const renderer = rendererRef.current;
@@ -112,7 +124,7 @@ export function ListStage({ scene, animate, label, onPickNode }: ListStageProps)
     renderer.setScene(fullScene, now);
     renderer.tick(now);
     // fullScene se reconstruye en cada render; sus partes son las dependencias reales.
-  }, [motion, size, scene, animate, hoveredId, draggingId, pointer]);
+  }, [motion, size, scene, animate, hoveredId, draggingId, pointer, palette, ts]);
 
   /* El nodo bajo el cursor puede desaparecer tras una operación o un paso. */
   useEffect(() => {
@@ -174,7 +186,7 @@ export function ListStage({ scene, animate, label, onPickNode }: ListStageProps)
   };
 
   /* Estado del nodo bajo el cursor: se conserva el último texto durante el fundido de salida. */
-  const status = nodeStatus(scene.view, hoveredId);
+  const status = nodeStatus(scene.view, hoveredId, ts);
   const [lastStatus, setLastStatus] = useState('');
   if (status !== null && status !== lastStatus) setLastStatus(status);
 
@@ -203,7 +215,7 @@ export function ListStage({ scene, animate, label, onPickNode }: ListStageProps)
             <span className="flex-none text-hero-accent">
               <Icon name="info" size={13} />
             </span>
-            Pasa el cursor para ver los punteros de un nodo. Arrastra o haz clic para cargar su valor y posición.
+            {ts.hint}
           </span>
         </div>
         {/* Chip de estado superpuesto: no ocupa espacio fuera del lienzo, así el hover no redimensiona nada. */}
@@ -222,19 +234,19 @@ export function ListStage({ scene, animate, label, onPickNode }: ListStageProps)
         <div className="flex flex-wrap items-center gap-x-[16px] gap-y-2">
           <span className={LEGEND_ITEM}>
             <span className={BOX} />
-            {doubly ? 'prev · valor · next' : 'valor · next'}
+            {doubly ? ts.legend.doubly : ts.legend.singly}
           </span>
           <span className={LEGEND_ITEM}>
             <span className="inline-block w-[16px] h-[10px] rounded-[2px] bg-hero-text outline outline-1 outline-offset-2 outline-hero-text" />
-            foco del paso
+            {ts.legend.focus}
           </span>
           <span className={LEGEND_ITEM}>
             <span className="inline-block w-[16px] h-[2.4px] bg-hero-text" />
-            puntero reasignado
+            {ts.legend.relinked}
           </span>
           <span className={LEGEND_ITEM}>
             <span className="inline-block w-[16px] h-[10px] rounded-[2px] border border-dashed border-hero-text" />
-            nodo suelto
+            {ts.legend.loose}
           </span>
           {!circular && (
             <span className={LEGEND_ITEM}>

@@ -1,8 +1,9 @@
 import type { ListVariant, ListView } from './types';
 import { isCircular, isDoubly } from './types';
+import { msg, type Msg } from '../msg';
 
 export interface ComplexityRow {
-  label: string;
+  label: Msg;
   cost: string;
 }
 
@@ -20,11 +21,11 @@ export interface ListAnalysis {
 export function complexityOf(variant: ListVariant): ComplexityRow[] {
   const doubly = isDoubly(variant);
   return [
-    { label: 'Acceso a i', cost: 'O(n)' },
-    { label: 'Insertar al inicio', cost: 'O(1)' },
-    { label: 'Insertar al final', cost: 'O(1)' },
-    { label: 'Eliminar el último', cost: doubly ? 'O(1)' : 'O(n)' },
-    { label: 'Retroceder (prev)', cost: doubly ? 'O(1)' : 'O(n)' },
+    { label: msg('cxAccess'), cost: 'O(n)' },
+    { label: msg('cxInsertHead'), cost: 'O(1)' },
+    { label: msg('cxInsertTail'), cost: 'O(1)' },
+    { label: msg('cxRemoveLast'), cost: doubly ? 'O(1)' : 'O(n)' },
+    { label: msg('cxBack'), cost: doubly ? 'O(1)' : 'O(n)' },
   ];
 }
 

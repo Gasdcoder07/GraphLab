@@ -1,19 +1,15 @@
 import { heroBody, heroCard, heroHeadline, heroLabel } from '../../styles/ui';
 import { StatusPill } from '../ui/StatusPill';
-import {
-  HOME_SECTIONS,
-  METHOD_STEPS,
-  ROADMAP_ITEMS,
-  ROADMAP_NOTE,
-  ROADMAP_STATUS,
-  type HomeSectionHead,
-} from '../../data/homeContent';
+import { HOME_SECTION_IDS, ROADMAP_GLYPHS, pad2, type HomeSectionKey } from '../../data/homeContent';
+import { useT } from '../../prefs/PrefsProvider';
 
 /**
  * Cabecera de sección de la home: etiqueta mono en acento + titular Anton
  * a la izquierda, entradilla y metadato alineados con la columna del aside.
  */
-export function HomeSectionHeader({ section, meta }: { section: HomeSectionHead; meta: string }) {
+export function HomeSectionHeader({ sectionKey, meta }: { sectionKey: HomeSectionKey; meta: string }) {
+  const t = useT();
+  const section = { id: HOME_SECTION_IDS[sectionKey], ...t.home.sections[sectionKey] };
   return (
     <header
       data-reveal-group
@@ -45,25 +41,24 @@ export function HomeSectionHeader({ section, meta }: { section: HomeSectionHead;
 const SECTION = 'scroll-mt-32';
 
 export function MethodPanel() {
-  const section = HOME_SECTIONS.method;
+  const t = useT();
+  const id = HOME_SECTION_IDS.method;
+  const steps = t.home.method.items;
 
   return (
-    <section className={SECTION} id={section.id} aria-labelledby={`${section.id}-title`}>
-      <HomeSectionHeader
-        section={section}
-        meta={`${String(METHOD_STEPS.length).padStart(2, '0')} pasos`}
-      />
+    <section className={SECTION} id={id} aria-labelledby={`${id}-title`}>
+      <HomeSectionHeader sectionKey="method" meta={t.home.method.steps(pad2(steps.length))} />
 
       <ol data-reveal-group className="m-0 p-0 list-none grid grid-cols-3 gap-6 max-[980px]:grid-cols-1 max-[980px]:gap-8">
-        {METHOD_STEPS.map((step) => (
-          <li key={step.index} data-reveal className="min-w-0">
+        {steps.map((step, i) => (
+          <li key={i} data-reveal className="min-w-0">
             {/* Eco de la barra de fase del hero: pista tenue con tramo en acento. */}
             <div className="relative h-[2px] mb-[20px]" aria-hidden="true">
               <span data-reveal="line" className="absolute inset-0 bg-hero-line" />
               <span data-reveal="line" className="absolute inset-y-0 left-0 w-[40px] bg-hero-accent" />
             </div>
             <span className="block font-mono text-[11px] font-medium tracking-[0.16em] uppercase text-hero-faint tabular-nums">
-              Paso {step.index}
+              {t.home.method.step(pad2(i + 1))}
             </span>
             <h3 className={`${heroHeadline} mt-[10px] text-[clamp(26px,2.4vw,34px)]`}>
               {step.title}
@@ -77,26 +72,26 @@ export function MethodPanel() {
 }
 
 export function RoadmapPanel() {
-  const section = HOME_SECTIONS.roadmap;
+  const t = useT();
+  const id = HOME_SECTION_IDS.roadmap;
+  const items = t.home.roadmap.items;
+  const status = t.status.design;
 
   return (
-    <section className={SECTION} id={section.id} aria-labelledby={`${section.id}-title`}>
-      <HomeSectionHeader
-        section={section}
-        meta={`${String(ROADMAP_ITEMS.length).padStart(2, '0')} ${ROADMAP_STATUS.toLowerCase()}`}
-      />
+    <section className={SECTION} id={id} aria-labelledby={`${id}-title`}>
+      <HomeSectionHeader sectionKey="roadmap" meta={`${pad2(items.length)} ${status.toLowerCase()}`} />
 
       <ul data-reveal-group className="m-0 p-0 list-none grid grid-cols-4 gap-4 max-[1199px]:grid-cols-2 max-[620px]:grid-cols-1 max-[620px]:gap-3">
-        {ROADMAP_ITEMS.map((item) => (
-          <li key={item.name} data-reveal className={`${heroCard} flex flex-col p-[20px_22px] min-h-[200px]`}>
+        {items.map((item, i) => (
+          <li key={i} data-reveal className={`${heroCard} flex flex-col p-[20px_22px] min-h-[200px]`}>
             <div className="flex items-start justify-between gap-3">
               <span
                 className="font-mono text-[28px] leading-none text-hero-muted"
                 aria-hidden="true"
               >
-                {item.glyph}
+                {ROADMAP_GLYPHS[i]}
               </span>
-              <StatusPill active={false}>{ROADMAP_STATUS}</StatusPill>
+              <StatusPill active={false}>{status}</StatusPill>
             </div>
             <h3 className="m-0 mt-auto pt-[28px] text-[16px] font-medium tracking-[-0.01em] text-hero-text">
               {item.name}
@@ -109,7 +104,7 @@ export function RoadmapPanel() {
       </ul>
 
       <p data-reveal-group="fade" className="m-0 mt-[18px] max-w-[72ch] font-mono text-[11px] leading-[1.6] text-hero-faint">
-        {ROADMAP_NOTE}
+        {t.home.roadmap.note}
       </p>
     </section>
   );

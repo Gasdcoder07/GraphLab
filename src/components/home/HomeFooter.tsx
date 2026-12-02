@@ -1,9 +1,16 @@
-import { FOOTER_ITEMS, REPO } from '../../data/homeContent';
+import { LAB_COUNTS, REPO, pad2 } from '../../data/homeContent';
+import { useT } from '../../prefs/PrefsProvider';
 import { heroFocus } from '../../styles/ui';
 import { Icon } from '../ui/Icon';
 
 /** Footer de estado de la home (§IV.2): logo Anton, resumen mono derivado de LABS. */
 export function HomeFooter({ className = '' }: { className?: string }) {
+  const t = useT();
+  const items = [
+    t.home.footer.brand,
+    t.home.footer.summary(pad2(LAB_COUNTS.total), pad2(LAB_COUNTS.active), pad2(LAB_COUNTS.design)),
+    'REACT · TYPESCRIPT · VITE',
+  ];
   return (
     <footer
       data-reveal-group="fade"
@@ -12,7 +19,7 @@ export function HomeFooter({ className = '' }: { className?: string }) {
       <span className="font-display-hero text-[22px] leading-none tracking-[0.02em] text-hero-text">
         DS<span className="text-hero-muted">/</span>LAB
       </span>
-      {FOOTER_ITEMS.map((item) => (
+      {items.map((item) => (
         <span
           key={item}
           className="font-mono text-[11px] tracking-[0.1em] uppercase text-hero-faint max-[767px]:hidden"
@@ -25,7 +32,7 @@ export function HomeFooter({ className = '' }: { className?: string }) {
         href={REPO.href}
         target="_blank"
         rel="noreferrer"
-        aria-label={`${REPO.label} (abre en una pestaña nueva)`}
+        aria-label={t.home.footer.newTab(REPO.label)}
       >
         {REPO.label}
         <span className="text-hero-accent">

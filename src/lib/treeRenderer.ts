@@ -12,6 +12,7 @@ import {
   stepJelly,
   type JellyState,
 } from './canvasShared';
+import { DARK_PALETTE, type CanvasPalette } from './canvasPalette';
 import { makeDitherCanvas } from './dither';
 import { layoutTree, type LayoutResult } from './trees/layout';
 import { bfsEdges, pathTo, subtreeOf } from './trees/pick';
@@ -51,16 +52,10 @@ export interface TreeHit {
   keyIndex: number;
 }
 
-const FG = '#f2f2f2';
-const BG = '#050505';
-const INK = '#0b0b0b';
-const EDGE_COLOR = 'rgba(255, 255, 255, 0.74)';
-const EDGE_COLOR_HOVERED = '#ffffff';
 const EDGE_WIDTH = 1.5;
 const HIGHLIGHT_WIDTH = 2.4;
 const DIM_EDGE_ALPHA = 0.24;
 const DIM_NODE_ALPHA = 0.4;
-const LABEL = 'rgba(242, 242, 242, 0.62)';
 const PAD_X = 34;
 const PAD_TOP = 64;
 const PAD_BOTTOM = 40;
@@ -109,6 +104,9 @@ export class TreeRenderer {
   private pulseKey = '';
   private pulseStartedAt = 0;
 
+  private palette: CanvasPalette = DARK_PALETTE;
+  private emptyText = { title: '', hint: '' };
+
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     const ctx = canvas.getContext('2d');
@@ -126,10 +124,25 @@ export class TreeRenderer {
     this.canvas.style.height = `${height}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.ctx.imageSmoothingEnabled = true;
-    /* Tramado oscuro sobre la esfera clara: el rojo se lee por textura, no por color. */
-    const tile = makeDitherCanvas(BG, null, 0.5);
+    this.buildCaches();
+  }
+
+  /** Textos del estado vacío en el idioma activo. */
+  setEmptyText(title: string, hint: string): void {
+    this.emptyText = { title, hint };
+  }
+
+  /** Cambia la paleta del tema y rehace fondo y tramado. El llamador redibuja. */
+  setPalette(palette: CanvasPalette): void {
+    this.palette = palette;
+    if (this.width > 0 && this.height > 0) this.buildCaches();
+  }
+
+  private buildCaches(): void {
+    /* Tramado en color de recorte sobre la esfera: el rojo se lee por textura, no por color. */
+    const tile = makeDitherCanvas(this.palette.cutout, null, 0.5);
     this.pattern = this.ctx.createPattern(tile, 'repeat');
-    this.background = buildDotGridBackground(width, height);
+    this.background = buildDotGridBackground(this.width, this.height, this.palette);
   }
 
   /** Fija la escena. Si cambia la vista y `animate` está activo, el paso anterior se interpola hasta el nuevo layout. */
@@ -368,7 +381,7 @@ export class TreeRenderer {
 
     if (pulse) {
       ctx.save();
-      ctx.fillStyle = EDGE_COLOR_HOVERED;
+      ctx.fillStyle = this.palette.fgStrong;
       ctx.beginPath();
       ctx.arc(pulse.x, pulse.y, PULSE_RADIUS, 0, Math.PI * 2);
       ctx.fill();
@@ -382,7 +395,7 @@ export class TreeRenderer {
         const parentDimmed = emphasis !== null && !emphasis.has(hole.parent);
         ctx.save();
         ctx.globalAlpha = parentDimmed ? 0.3 : 0.7;
-        ctx.strokeStyle = FG;
+        ctx.strokeStyle = this.palette.fg;
         ctx.lineWidth = 1;
         ctx.strokeRect(p.x - 3, p.y - 3, 6, 6);
         ctx.restore();
@@ -421,7 +434,7 @@ export class TreeRenderer {
     const { ctx } = this;
     ctx.save();
     ctx.globalAlpha = opts.alpha;
-    ctx.strokeStyle = opts.highlighted ? EDGE_COLOR_HOVERED : EDGE_COLOR;
+    ctx.strokeStyle = opts.highlighted ? this.palette.fgStrong : this.palette.edge;
     ctx.lineWidth = opts.highlighted ? HIGHLIGHT_WIDTH : EDGE_WIDTH;
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
@@ -434,12 +447,12 @@ export class TreeRenderer {
       const w = ctx.measureText(label).width + 10;
       ctx.beginPath();
       ctx.roundRect(mx - w / 2, my - 9, w, 18, 3);
-      ctx.fillStyle = BG;
+      ctx.fillStyle = this.palette.cutout;
       ctx.fill();
-      ctx.strokeStyle = opts.highlighted ? EDGE_COLOR_HOVERED : 'rgba(125, 125, 125, 0.7)';
+      ctx.strokeStyle = opts.highlighted ? this.palette.fgStrong : this.palette.rule;
       ctx.lineWidth = 1;
       ctx.stroke();
-      ctx.fillStyle = FG;
+      ctx.fillStyle = this.palette.fg;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(label, mx, my + 0.5);
@@ -452,7 +465,7 @@ export class TreeRenderer {
     const { ctx } = this;
     ctx.save();
     ctx.globalAlpha *= strong ? 0.32 : 0.16;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.fillStyle = this.palette.halo;
     ctx.beginPath();
     if (box) ctx.roundRect(p.x - box.w / 2 - 10, p.y - box.h / 2 - 10, box.w + 20, box.h + 20, 12);
     else ctx.arc(p.x, p.y, r + 10, 0, Math.PI * 2);
@@ -492,17 +505,17 @@ export class TreeRenderer {
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, 3);
       if (focused) {
-        ctx.fillStyle = FG;
+        ctx.fillStyle = this.palette.fg;
       } else {
         /* Equivalente rectangular de la esfera: luz desde arriba. */
         const gradient = ctx.createLinearGradient(x, y, x, y + h);
-        gradient.addColorStop(0, '#e6e6e6');
-        gradient.addColorStop(0.6, '#9a9a9a');
-        gradient.addColorStop(1, '#4a4a4a');
+        gradient.addColorStop(0, this.palette.box0);
+        gradient.addColorStop(0.6, this.palette.box1);
+        gradient.addColorStop(1, this.palette.box2);
         ctx.fillStyle = gradient;
       }
       ctx.fill();
-      ctx.strokeStyle = active ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 255, 255, 0.35)';
+      ctx.strokeStyle = active ? this.palette.rimActive : this.palette.rim;
       ctx.lineWidth = active ? 1.5 : 1;
       ctx.stroke();
       node.keys.forEach((k, i) => {
@@ -510,18 +523,18 @@ export class TreeRenderer {
           ctx.beginPath();
           ctx.moveTo(x + i * cell, y + 3);
           ctx.lineTo(x + i * cell, y + h - 3);
-          ctx.strokeStyle = 'rgba(5, 5, 5, 0.55)';
+          ctx.strokeStyle = this.palette.divider;
           ctx.lineWidth = 1;
           ctx.stroke();
         }
         ctx.font = FONT_KEY;
-        ctx.fillStyle = focused ? BG : INK;
+        ctx.fillStyle = focused ? this.palette.cutout : this.palette.onSphere;
         ctx.fillText(k, x + (i + 0.5) * cell, p.y + 0.5);
       });
       if (focused) {
         ctx.beginPath();
         ctx.roundRect(x - 5, y - 5, w + 10, h + 10, 3);
-        ctx.strokeStyle = FG;
+        ctx.strokeStyle = this.palette.fg;
         ctx.lineWidth = 1;
         ctx.stroke();
       }
@@ -541,7 +554,7 @@ export class TreeRenderer {
       ctx.beginPath();
       ctx.arc(p.x, p.y, r + 7, 0, Math.PI * 2);
       ctx.setLineDash([2, 4]);
-      ctx.strokeStyle = FG;
+      ctx.strokeStyle = this.palette.fg;
       ctx.lineWidth = 1.2;
       ctx.stroke();
       ctx.setLineDash([]);
@@ -551,15 +564,15 @@ export class TreeRenderer {
       /* Foco del paso: disco invertido + halo de 1 px (VII.2). */
       ctx.beginPath();
       ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = FG;
+      ctx.fillStyle = this.palette.fg;
       ctx.fill();
       ctx.beginPath();
       ctx.arc(p.x, p.y, r + 5, 0, Math.PI * 2);
-      ctx.strokeStyle = FG;
+      ctx.strokeStyle = this.palette.fg;
       ctx.lineWidth = 1;
       ctx.stroke();
     } else {
-      drawShadedSphere(ctx, p.x, p.y, r, node.mark === 'black');
+      drawShadedSphere(ctx, p.x, p.y, r, this.palette, node.mark === 'black');
       if (node.mark === 'red' && this.pattern) {
         ctx.save();
         ctx.beginPath();
@@ -575,14 +588,14 @@ export class TreeRenderer {
       ctx.beginPath();
       ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
       ctx.lineWidth = 1.5;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.strokeStyle = this.palette.rimActive;
       ctx.stroke();
     }
 
     if (node.mark === 'terminal') {
       ctx.beginPath();
       ctx.arc(p.x, p.y, r + 3, 0, Math.PI * 2);
-      ctx.strokeStyle = FG;
+      ctx.strokeStyle = this.palette.fg;
       ctx.lineWidth = 1;
       ctx.stroke();
     }
@@ -597,15 +610,15 @@ export class TreeRenderer {
     if (text !== null) {
       ctx.font = r < 11 ? FONT_KEY_SMALL : FONT_KEY;
       if (focused) {
-        ctx.fillStyle = BG;
+        ctx.fillStyle = this.palette.cutout;
       } else if (node.mark === 'red') {
         ctx.lineWidth = 3;
         ctx.lineJoin = 'round';
-        ctx.strokeStyle = BG;
+        ctx.strokeStyle = this.palette.cutout;
         ctx.strokeText(text, p.x, p.y + 0.5);
-        ctx.fillStyle = FG;
+        ctx.fillStyle = this.palette.fg;
       } else {
-        ctx.fillStyle = node.mark === 'black' ? FG : INK;
+        ctx.fillStyle = node.mark === 'black' ? this.palette.fg : this.palette.onSphere;
       }
       ctx.fillText(text, p.x, p.y + 0.5);
     }
@@ -613,7 +626,7 @@ export class TreeRenderer {
 
     /* Anotaciones fuera del disco, sin deformación: rojo (R), altura (h), badge (bf o índice). */
     ctx.font = FONT_SMALL;
-    ctx.fillStyle = LABEL;
+    ctx.fillStyle = this.palette.label;
     if (node.mark === 'red') {
       ctx.fillText('R', p.x - r - 8, p.y - r);
     }
@@ -635,19 +648,19 @@ export class TreeRenderer {
     const centerY = this.height / 2;
     ctx.save();
     ctx.globalAlpha = 0.5;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.fillStyle = this.palette.wash;
     ctx.fillRect(centerX - 44, centerY - 64, 88, 26);
     ctx.restore();
 
     ctx.save();
-    ctx.fillStyle = '#e8e8e8';
+    ctx.fillStyle = this.palette.fgSoft;
     ctx.font = '700 14px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('ÁRBOL VACÍO', centerX, centerY - 16);
-    ctx.fillStyle = '#8a8a8a';
+    ctx.fillText(this.emptyText.title, centerX, centerY - 16);
+    ctx.fillStyle = this.palette.fgDim;
     ctx.font = '400 10px "JetBrains Mono", monospace';
-    ctx.fillText('ESCRIBE UNA CLAVE E INSERTA O CARGA UNA SEMILLA', centerX, centerY + 8);
+    ctx.fillText(this.emptyText.hint, centerX, centerY + 8);
     ctx.restore();
   }
 }

@@ -3,6 +3,8 @@ import type { ListOp } from '../../state/listReducer';
 import { MAX_NODES } from '../../lib/lists/types';
 import { Icon } from '../ui/Icon';
 import { heroFocus, heroMeta, heroPill, heroPillGhost, heroPillNormal } from '../../styles/ui';
+import { formatMsg, type Msg } from '../../lib/msg';
+import { useT } from '../../prefs/PrefsProvider';
 
 interface ListOperationBarProps {
   /** Textos de los campos: viven en ListLab para que el clic sobre un nodo pueda cargarlos. */
@@ -12,7 +14,7 @@ interface ListOperationBarProps {
   onIndexChange: (text: string) => void;
   valueRef?: Ref<HTMLInputElement>;
   size: number;
-  notice: string | null;
+  notice: Msg | null;
   canUndo: boolean;
   onRun: (op: ListOp) => void;
   onUndo: () => void;
@@ -44,8 +46,10 @@ export function ListOperationBar({
 }: ListOperationBarProps) {
   const empty = size === 0;
   const full = size >= MAX_NODES;
-  const emptyTitle = 'La lista está vacía: inserta un valor antes de eliminar';
-  const fullTitle = `La lista ya tiene ${MAX_NODES} nodos: elimina alguno antes de insertar`;
+  const t = useT();
+  const to = t.list.opBar;
+  const emptyTitle = to.empty;
+  const fullTitle = to.full(MAX_NODES);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -54,14 +58,14 @@ export function ListOperationBar({
 
   return (
     <div className="flex flex-col gap-[10px]">
-      <form className="flex flex-wrap items-center gap-2" onSubmit={submit} aria-label="Operaciones">
+      <form className="flex flex-wrap items-center gap-2" onSubmit={submit} aria-label={to.label}>
         <input
           ref={valueRef}
           className={`${FIELD} flex-1 min-w-[120px]`}
           value={valueText}
           onChange={(event) => onValueChange(event.target.value)}
-          placeholder="valor (−999…999)"
-          aria-label="Valor"
+          placeholder={to.valuePlaceholder}
+          aria-label={to.value}
           autoComplete="off"
           spellCheck={false}
         />
@@ -69,69 +73,69 @@ export function ListOperationBar({
           className={`${FIELD} w-[118px]`}
           value={indexText}
           onChange={(event) => onIndexChange(event.target.value)}
-          placeholder={`posición 0…${size}`}
-          aria-label="Posición"
+          placeholder={to.indexPlaceholder(size)}
+          aria-label={to.index}
           inputMode="numeric"
           autoComplete="off"
           spellCheck={false}
         />
-        <button type="button" className={PILL} onClick={() => onRun('insertHead')} disabled={full} title={full ? fullTitle : 'Insertar el valor como nuevo head, O(1)'}>
+        <button type="button" className={PILL} onClick={() => onRun('insertHead')} disabled={full} title={full ? fullTitle : to.insertHeadTitle}>
           <Icon name="edge" size={15} />
-          Al inicio
+          {to.atHead}
         </button>
-        <button type="submit" className={PILL} disabled={full} title={full ? fullTitle : 'Insertar el valor tras tail, O(1) (Enter)'}>
+        <button type="submit" className={PILL} disabled={full} title={full ? fullTitle : to.insertTailTitle}>
           <Icon name="edge" size={15} />
-          Al final
+          {to.atTail}
         </button>
-        <button type="button" className={PILL} onClick={() => onRun('insertAt')} disabled={full} title={full ? fullTitle : 'Insertar el valor en la posición indicada, O(n)'}>
+        <button type="button" className={PILL} onClick={() => onRun('insertAt')} disabled={full} title={full ? fullTitle : to.insertAtTitle}>
           <Icon name="edge" size={15} />
-          En posición
+          {to.atIndex}
         </button>
       </form>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className={PILL} onClick={() => onRun('search')} disabled={empty} title={empty ? 'La lista está vacía: inserta un valor antes de buscar' : 'Buscar el valor recorriendo desde head'}>
+          <button type="button" className={PILL} onClick={() => onRun('search')} disabled={empty} title={empty ? to.emptySearch : to.searchTitle}>
             <Icon name="search" size={15} />
-            Buscar
+            {to.search}
           </button>
-          <button type="button" className={PILL} onClick={() => onRun('removeValue')} disabled={empty} title={empty ? emptyTitle : 'Eliminar la primera aparición del valor'}>
+          <button type="button" className={PILL} onClick={() => onRun('removeValue')} disabled={empty} title={empty ? emptyTitle : to.removeValueTitle}>
             <Icon name="trash" size={15} />
-            Eliminar valor
+            {to.removeValue}
           </button>
-          <button type="button" className={PILL} onClick={() => onRun('removeAt')} disabled={empty} title={empty ? emptyTitle : 'Eliminar el nodo de la posición indicada'}>
+          <button type="button" className={PILL} onClick={() => onRun('removeAt')} disabled={empty} title={empty ? emptyTitle : to.removeAtTitle}>
             <Icon name="trash" size={15} />
-            Eliminar en i
+            {to.removeAt}
           </button>
           <button
             type="button"
             className={PILL}
             onClick={() => onRun('reverse')}
             disabled={size < 2}
-            title={size < 2 ? 'Con menos de dos nodos no hay nada que invertir: inserta más valores' : 'Invertir el sentido de todos los punteros, O(n)'}
+            title={size < 2 ? to.reverseShort : to.reverseTitle}
           >
             <Icon name="refresh" size={15} />
-            Invertir
+            {to.reverse}
           </button>
         </div>
         <div className="flex flex-wrap items-center gap-1">
-          <button type="button" className={GHOST} onClick={onUndo} disabled={!canUndo} title={canUndo ? 'Volver a la lista anterior' : 'Aún no hay cambios que deshacer'}>
+          <button type="button" className={GHOST} onClick={onUndo} disabled={!canUndo} title={canUndo ? to.undoTitle : to.undoDisabled}>
             <Icon name="undo" size={15} />
-            Deshacer
+            {to.undo}
           </button>
           <button type="button" className={GHOST} onClick={onOpenRepresentations}>
             <Icon name="list" size={15} />
-            Representaciones
+            {to.representations}
           </button>
-          <button type="button" className={GHOST} onClick={onClear} disabled={empty} title={empty ? 'La lista ya está vacía' : 'Vaciar la variante actual'}>
+          <button type="button" className={GHOST} onClick={onClear} disabled={empty} title={empty ? to.clearDisabled : to.clearTitle}>
             <Icon name="clear" size={15} />
-            Limpiar
+            {to.clear}
           </button>
         </div>
       </div>
 
       <p className={`${heroMeta} min-h-[16px] m-0 normal-case tracking-[0.02em] ${notice ? 'text-hero-text' : 'text-hero-faint'}`} role="alert">
-        {notice ?? 'Escribe un valor (y una posición si la operación la usa) y elige una operación.'}
+        {notice ? formatMsg(t.lib, notice) : to.hint}
       </p>
     </div>
   );

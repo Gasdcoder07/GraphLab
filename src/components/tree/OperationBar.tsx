@@ -3,6 +3,8 @@ import type { TreeOp } from '../../state/treeReducer';
 import type { TreeVariant } from '../../lib/trees/types';
 import { Icon } from '../ui/Icon';
 import { heroFocus, heroPill, heroPillGhost, heroPillNormal, heroMeta } from '../../styles/ui';
+import { formatMsg, type Msg } from '../../lib/msg';
+import { useT } from '../../prefs/PrefsProvider';
 
 interface OperationBarProps {
   variant: TreeVariant;
@@ -10,7 +12,7 @@ interface OperationBarProps {
   text: string;
   onTextChange: (text: string) => void;
   inputRef?: Ref<HTMLInputElement>;
-  notice: string | null;
+  notice: Msg | null;
   canUndo: boolean;
   isEmpty: boolean;
   onRun: (op: TreeOp, text: string) => void;
@@ -37,6 +39,8 @@ export function OperationBar({
   onClear,
   onOpenRepresentations,
 }: OperationBarProps) {
+  const t = useT();
+  const to = t.tree.opBar;
   const isHeap = variant === 'heap';
   const isTrie = variant === 'trie';
 
@@ -47,31 +51,31 @@ export function OperationBar({
 
   return (
     <div className="flex flex-col gap-[10px]">
-      <form className="flex flex-wrap items-center gap-2" onSubmit={submit('insert')} role="search" aria-label="Operaciones">
+      <form className="flex flex-wrap items-center gap-2" onSubmit={submit('insert')} role="search" aria-label={to.label}>
         <input
           ref={inputRef}
           className={FIELD}
           value={text}
           onChange={(event) => onTextChange(event.target.value)}
-          placeholder={isTrie ? 'palabra (a–z)' : 'clave (−999…999)'}
-          aria-label={isTrie ? 'Palabra' : 'Clave'}
+          placeholder={isTrie ? to.wordPlaceholder : to.keyPlaceholder}
+          aria-label={isTrie ? to.word : to.key}
           autoComplete="off"
           spellCheck={false}
         />
         <button type="submit" className={`${heroPill} ${heroPillNormal}`}>
           <Icon name="edge" size={15} />
-          Insertar
+          {t.tree.ops.insert}
         </button>
         {!isHeap && (
           <button type="button" className={`${heroPill} ${heroPillNormal}`} onClick={submit('search')}>
             <Icon name="search" size={15} />
-            Buscar
+            {t.tree.ops.search}
           </button>
         )}
         {!isHeap && (
           <button type="button" className={`${heroPill} ${heroPillNormal}`} onClick={submit('remove')}>
             <Icon name="trash" size={15} />
-            Eliminar
+            {t.tree.ops.remove}
           </button>
         )}
         {isHeap && (
@@ -79,11 +83,11 @@ export function OperationBar({
             type="button"
             className={`${heroPill} ${heroPillNormal}`}
             onClick={() => onRun('remove', '0')}
-            title={isEmpty ? 'El heap está vacío: inserta una clave antes de extraer' : 'Extraer la raíz (mínimo o máximo)'}
+            title={isEmpty ? to.extractEmpty : to.extractTitle}
             disabled={isEmpty}
           >
             <Icon name="step-forward" size={15} />
-            Extraer raíz
+            {to.extract}
           </button>
         )}
       </form>
@@ -95,14 +99,14 @@ export function OperationBar({
             className={`${heroPill} ${heroPillGhost}`}
             onClick={onUndo}
             disabled={!canUndo}
-            title={canUndo ? 'Volver a la estructura anterior' : 'Aún no hay cambios que deshacer'}
+            title={canUndo ? to.undoTitle : to.undoDisabled}
           >
             <Icon name="undo" size={15} />
-            Deshacer
+            {to.undo}
           </button>
           <button type="button" className={`${heroPill} ${heroPillGhost}`} onClick={onOpenRepresentations}>
             <Icon name="list" size={15} />
-            Representaciones
+            {to.representations}
           </button>
         </div>
         <button
@@ -110,10 +114,10 @@ export function OperationBar({
           className={`${heroPill} ${heroPillGhost}`}
           onClick={onClear}
           disabled={isEmpty}
-          title={isEmpty ? 'El árbol ya está vacío' : 'Vaciar la variante actual'}
+          title={isEmpty ? to.clearDisabled : to.clearTitle}
         >
           <Icon name="clear" size={15} />
-          Limpiar
+          {to.clear}
         </button>
       </div>
 
@@ -121,7 +125,7 @@ export function OperationBar({
         className={`${heroMeta} min-h-[16px] m-0 normal-case tracking-[0.02em] ${notice ? 'text-hero-text' : 'text-hero-faint'}`}
         role="alert"
       >
-        {notice ?? (isTrie ? 'Escribe una palabra y elige una operación.' : 'Escribe una clave y elige una operación.')}
+        {notice ? formatMsg(t.lib, notice) : isTrie ? to.hintWord : to.hintKey}
       </p>
     </div>
   );

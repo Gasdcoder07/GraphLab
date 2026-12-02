@@ -16,6 +16,8 @@
  * fase (`role="status"` + `aria-label`), nunca duplicada aquí.
  */
 
+import { DARK_PALETTE, type CanvasPalette } from './canvasPalette';
+
 export type SpecimenPhase = 'graph' | 'list' | 'tree';
 
 export interface Vec3 {
@@ -26,30 +28,11 @@ export interface Vec3 {
 
 export const PHASE_ORDER: SpecimenPhase[] = ['graph', 'list', 'tree'];
 
-export const PHASE_LABEL: Record<SpecimenPhase, string> = {
-  graph: 'Grafo',
-  list: 'Lista enlazada',
-  tree: 'Árbol binario',
-};
-
-/** Etiqueta corta mono para el indicador de estado: GRAFO · LISTA · ÁRBOL. */
-export const PHASE_SHORT_LABEL: Record<SpecimenPhase, string> = {
-  graph: 'GRAFO',
-  list: 'LISTA',
-  tree: 'ÁRBOL',
-};
-
 /** Dato medible por estructura, en mono bajo la escena. */
 export const PHASE_METRIC: Record<SpecimenPhase, string> = {
   graph: 'n=6 · e=7',
   list: 'n=6 · e=5',
   tree: 'n=6 · h=3',
-};
-
-export const PHASE_DESCRIPTION: Record<SpecimenPhase, string> = {
-  graph: 'Grafo de seis vértices y siete aristas, en perspectiva.',
-  list: 'Lista enlazada de seis nodos y cinco enlaces, en perspectiva.',
-  tree: 'Árbol binario de seis nodos, en perspectiva.',
 };
 
 export const NODE_IDS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
@@ -152,7 +135,6 @@ const PARALLAX_PX = 7;
 
 const FOG_NEAR = -0.4;
 const FOG_FAR = 1.5;
-const EDGE_COLOR = '#cfd8b0';
 const EDGE_DASH: [number, number] = [1, 6];
 
 /* --- Transiciones --------------------------------------------------------- */
@@ -172,6 +154,8 @@ export interface SpecimenProgress {
 
 export interface SpecimenRendererOptions {
   reducedMotion: boolean;
+  /** Paleta del tema (por defecto, la oscura). */
+  palette?: CanvasPalette;
   onPhaseChange?: (phase: SpecimenPhase) => void;
   onProgress?: (progress: SpecimenProgress) => void;
   /** Elemento que escucha el puntero (el hero completo). */
@@ -251,8 +235,6 @@ const SPRITE_SIZE = 320;
 const SPRITE_PAD = 8;
 const SPRITE_RADIUS = (SPRITE_SIZE - SPRITE_PAD * 2) / 2;
 
-/** Núcleo casi neutro, apenas más cálido que el fondo; no intenso. */
-const BLOOM_RGB = '242, 242, 238';
 
 interface BloomLobe {
   dx: number;
@@ -272,9 +254,10 @@ const BLOOM_LOBES: BloomLobe[] = [
 const BLOOM_NEAR_RES = 128;
 const BLOOM_HAZE_RES = 56;
 
-const bloomSpriteCache = new Map<number, HTMLCanvasElement>();
+const bloomSpriteCache = new Map<string, HTMLCanvasElement>();
 
-function buildBloomSprite(resolution: number): HTMLCanvasElement {
+/** `bloom` = canales `r, g, b` de la mancha (paleta del tema). */
+function buildBloomSprite(resolution: number, bloom: string): HTMLCanvasElement {
   // 1) Mancha a baja resolución: el reescalado posterior hace de blur suave.
   const low = document.createElement('canvas');
   low.width = resolution;
@@ -290,11 +273,11 @@ function buildBloomSprite(resolution: number): HTMLCanvasElement {
     const cy = lc + lobe.dy * lr;
     const r = Math.max(1, lobe.radius * lr);
     const gradient = lctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-    gradient.addColorStop(0, `rgba(${BLOOM_RGB}, ${lobe.alpha})`);
-    gradient.addColorStop(0.35, `rgba(${BLOOM_RGB}, ${lobe.alpha * 0.55})`);
-    gradient.addColorStop(0.65, `rgba(${BLOOM_RGB}, ${lobe.alpha * 0.18})`);
-    gradient.addColorStop(0.85, `rgba(${BLOOM_RGB}, ${lobe.alpha * 0.05})`);
-    gradient.addColorStop(1, `rgba(${BLOOM_RGB}, 0)`);
+    gradient.addColorStop(0, `rgba(${bloom}, ${lobe.alpha})`);
+    gradient.addColorStop(0.35, `rgba(${bloom}, ${lobe.alpha * 0.55})`);
+    gradient.addColorStop(0.65, `rgba(${bloom}, ${lobe.alpha * 0.18})`);
+    gradient.addColorStop(0.85, `rgba(${bloom}, ${lobe.alpha * 0.05})`);
+    gradient.addColorStop(1, `rgba(${bloom}, 0)`);
     lctx.fillStyle = gradient;
     lctx.beginPath();
     lctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -324,12 +307,13 @@ function buildBloomSprite(resolution: number): HTMLCanvasElement {
   return blurred;
 }
 
-function getBloomSprite(resolution: number): HTMLCanvasElement {
-  const cached = bloomSpriteCache.get(resolution);
+function getBloomSprite(resolution: number, bloom: string): HTMLCanvasElement {
+  const key = `${bloom}|${resolution}`;
+  const cached = bloomSpriteCache.get(key);
   if (cached) return cached;
-  const sprite = buildBloomSprite(resolution);
+  const sprite = buildBloomSprite(resolution, bloom);
   if (bloomSpriteCache.size >= 8) bloomSpriteCache.clear();
-  bloomSpriteCache.set(resolution, sprite);
+  bloomSpriteCache.set(key, sprite);
   return sprite;
 }
 
@@ -348,9 +332,11 @@ export class SpecimenRenderer {
 
   private readonly maxPixels: number;
 
-  private readonly coreSprite: HTMLCanvasElement | null;
+  private coreSprite: HTMLCanvasElement | null = null;
 
-  private readonly hazeSprite: HTMLCanvasElement | null;
+  private hazeSprite: HTMLCanvasElement | null = null;
+
+  private palette: CanvasPalette = DARK_PALETTE;
 
   private ctx: CanvasRenderingContext2D | null = null;
 
@@ -406,10 +392,23 @@ export class SpecimenRenderer {
 
     // Creamos los sprites de forma perezosa pero los reutilizamos entre
     // instancias (navegación entre rutas) mediante la caché de módulo.
-    this.coreSprite =
-      typeof document !== 'undefined' ? getBloomSprite(BLOOM_NEAR_RES) : null;
-    this.hazeSprite =
-      typeof document !== 'undefined' ? getBloomSprite(BLOOM_HAZE_RES) : null;
+    this.palette = options.palette ?? DARK_PALETTE;
+    this.buildSprites();
+  }
+
+  private buildSprites(): void {
+    const ready = typeof document !== 'undefined';
+    this.coreSprite = ready ? getBloomSprite(BLOOM_NEAR_RES, this.palette.specimenBloom) : null;
+    this.hazeSprite = ready ? getBloomSprite(BLOOM_HAZE_RES, this.palette.specimenBloom) : null;
+  }
+
+  /** Cambia la paleta del tema sin reiniciar el ciclo de fases. */
+  setPalette(palette: CanvasPalette): void {
+    this.palette = palette;
+    this.buildSprites();
+    if (!this.running) return;
+    if (this.options.reducedMotion) this.draw(performance.now(), true);
+    else this.wake();
   }
 
   start(): boolean {
@@ -766,7 +765,7 @@ export class SpecimenRenderer {
       const endY = edge.a.y + (edge.b.y - edge.a.y) * drawn;
 
       ctx.globalAlpha = (0.9 - edge.fog * 0.4) * 0.52;
-      ctx.strokeStyle = mixColor(EDGE_COLOR, '#050505', edge.fog * 0.4);
+      ctx.strokeStyle = mixColor(this.palette.specimenEdge, this.palette.specimenFog, edge.fog * 0.4);
       ctx.lineWidth = Math.max(0.9, 1.25 * edge.persp);
       ctx.beginPath();
       ctx.moveTo(edge.a.x, edge.a.y);
@@ -832,7 +831,7 @@ export class SpecimenRenderer {
         ctx.globalAlpha = opacity * 0.5;
         ctx.beginPath();
         ctx.arc(point.x, point.y, radius * 0.6, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${BLOOM_RGB}, 0.5)`;
+        ctx.fillStyle = `rgba(${this.palette.specimenBloom}, 0.5)`;
         ctx.fill();
       }
     }

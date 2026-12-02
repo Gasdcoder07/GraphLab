@@ -12,6 +12,7 @@ import {
   stepJelly,
   type JellyState,
 } from './canvasShared';
+import { DARK_PALETTE, type CanvasPalette } from './canvasPalette';
 
 const NODE_RADIUS = 20;
 const NODE_HOVER_RADIUS = 22;
@@ -22,8 +23,6 @@ const EDGE_WIDTH = 1.5;
 const HIGHLIGHT_WIDTH = 2.4;
 const MIN_EDGE_WIDTH = 0.6;
 const MAX_EDGE_ALPHA = 0.16;
-const EDGE_COLOR = 'rgba(255, 255, 255, 0.74)';
-const EDGE_COLOR_HOVERED = '#ffffff';
 
 export interface Scene {
   nodes: GraphNode[];
@@ -246,6 +245,9 @@ export class GraphRenderer {
   private jelly = new Map<number, JellyState>();
   private lastFrameAt = 0;
 
+  private palette: CanvasPalette = DARK_PALETTE;
+  private emptyText = { title: '', hint: '' };
+
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     const ctx = canvas.getContext('2d');
@@ -263,7 +265,20 @@ export class GraphRenderer {
     this.canvas.style.height = `${height}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.ctx.imageSmoothingEnabled = true;
-    this.background = buildDotGridBackground(this.width, this.height);
+    this.background = buildDotGridBackground(this.width, this.height, this.palette);
+  }
+
+  /** Textos del estado vacío en el idioma activo. */
+  setEmptyText(title: string, hint: string): void {
+    this.emptyText = { title, hint };
+  }
+
+  /** Cambia la paleta del tema y rehace el fondo cacheado. El llamador redibuja. */
+  setPalette(palette: CanvasPalette): void {
+    this.palette = palette;
+    if (this.width > 0 && this.height > 0) {
+      this.background = buildDotGridBackground(this.width, this.height, palette);
+    }
   }
 
   draw(scene: Scene): void {
@@ -371,8 +386,8 @@ export class GraphRenderer {
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = (highlighted || isPulse)
-        ? EDGE_COLOR_HOVERED
-        : EDGE_COLOR;
+        ? this.palette.fgStrong
+        : this.palette.edge;
       ctx.lineWidth = lineWidth;
       ctx.setLineDash(scene.complementActive ? [5, 5] : []);
 
@@ -395,7 +410,7 @@ export class GraphRenderer {
             centerX + geometry.loopRadius - 2,
             centerY,
             Math.PI / 2,
-            (highlighted || isPulse) ? EDGE_COLOR_HOVERED : EDGE_COLOR,
+            (highlighted || isPulse) ? this.palette.fgStrong : this.palette.edge,
           );
         }
       } else {
@@ -428,7 +443,7 @@ export class GraphRenderer {
             geometry.vNode.x - NODE_RADIUS * Math.cos(angle),
             geometry.vNode.y - NODE_RADIUS * Math.sin(angle),
             angle,
-            (highlighted || isPulse) ? EDGE_COLOR_HOVERED : EDGE_COLOR,
+            (highlighted || isPulse) ? this.palette.fgStrong : this.palette.edge,
           );
         }
       }
@@ -448,7 +463,7 @@ export class GraphRenderer {
     const { ctx } = this;
     ctx.save();
     ctx.globalAlpha = 1;
-    ctx.fillStyle = EDGE_COLOR_HOVERED;
+    ctx.fillStyle = this.palette.fgStrong;
     ctx.beginPath();
     ctx.arc(pulse.x, pulse.y, PULSE_RADIUS, 0, Math.PI * 2);
     ctx.fill();
@@ -547,7 +562,7 @@ export class GraphRenderer {
 
     ctx.save();
     ctx.setLineDash([6, 6]);
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = this.palette.fgStrong;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(guideStart.x, guideStart.y);
@@ -560,7 +575,7 @@ export class GraphRenderer {
     ctx.stroke();
 
     ctx.setLineDash([]);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = this.palette.fgStrong;
     ctx.beginPath();
     ctx.arc(scene.pointer.x, scene.pointer.y, 4, 0, Math.PI * 2);
     ctx.fill();
@@ -632,7 +647,7 @@ export class GraphRenderer {
       if (isHovered || isNeighbor || isSource) {
         ctx.save();
         ctx.globalAlpha = isActive ? 0.32 : 0.16;
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.fillStyle = this.palette.halo;
         ctx.beginPath();
         ctx.arc(node.x, node.y, radius + 10, 0, Math.PI * 2);
         ctx.fill();
@@ -641,19 +656,19 @@ export class GraphRenderer {
 
       // Todos los nodos se dibujan como esfera sombreada; el foco (nodo
       // activo) solo añade un contorno fino y un halo suave, sin invertir.
-      drawShadedSphere(ctx, node.x, node.y, radius);
+      drawShadedSphere(ctx, node.x, node.y, radius, this.palette);
 
       if (isActive) {
         ctx.save();
         ctx.lineWidth = 1.5;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.strokeStyle = this.palette.rimActive;
         ctx.beginPath();
         ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
 
-      const ringColor = '#ffffff';
+      const ringColor = this.palette.fgStrong;
 
       if (isV2) {
         // Partición V₂: anillo exterior discontinuo.
@@ -691,7 +706,7 @@ export class GraphRenderer {
 
       // Etiqueta: mono pequeño, tamaño constante (billboard), fuera del disco.
       ctx.save();
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = this.palette.fgStrong;
       ctx.font = '700 10px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
@@ -723,10 +738,10 @@ export class GraphRenderer {
           : node.y + radius + DEGREE_GAP;
 
         ctx.save();
-        ctx.fillStyle = 'rgba(5, 5, 5, 0.94)';
+        ctx.fillStyle = this.palette.badge;
         ctx.strokeStyle = isOdd
-          ? '#ffffff'
-          : 'rgba(125, 125, 125, 0.7)';
+          ? this.palette.fgStrong
+          : this.palette.rule;
         ctx.lineWidth = 1;
         roundRect(
           ctx,
@@ -739,7 +754,7 @@ export class GraphRenderer {
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = isOdd ? '#ffffff' : '#d8d8d8';
+        ctx.fillStyle = isOdd ? this.palette.fgStrong : this.palette.fgMuted;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(
@@ -759,20 +774,20 @@ export class GraphRenderer {
 
     ctx.save();
     ctx.globalAlpha = 0.5;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.fillStyle = this.palette.wash;
     ctx.fillRect(centerX - 44, centerY - 64, 88, 26);
     ctx.restore();
 
-    ctx.fillStyle = '#e8e8e8';
+    ctx.fillStyle = this.palette.fgSoft;
     ctx.font = '700 14px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('SIN VÉRTICES', centerX, centerY - 16);
+    ctx.fillText(this.emptyText.title, centerX, centerY - 16);
 
-    ctx.fillStyle = '#8a8a8a';
+    ctx.fillStyle = this.palette.fgDim;
     ctx.font = '400 10px "JetBrains Mono", monospace';
     ctx.fillText(
-      'ELIGE UNA FAMILIA O USA + VÉRTICE',
+      this.emptyText.hint,
       centerX,
       centerY + 8,
     );

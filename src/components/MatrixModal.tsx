@@ -16,6 +16,7 @@ import type { GraphEdge, GraphState, MatrixTab } from '../types';
 import { Icon } from './ui/Icon';
 import { LabCardHead } from './ui/LabCardHead';
 import { StatusPill } from './ui/StatusPill';
+import { useT } from '../prefs/PrefsProvider';
 import {
   heroCard,
   heroCardBody,
@@ -51,7 +52,6 @@ interface PendingEndpoint {
   role: 'u' | 'v';
 }
 
-const LOCKED_TITLE = 'Vuelve al grafo original (Ḡ) para editar la matriz';
 
 const MATRIX_TAB = `${heroSegmentItem} flex-1`;
 
@@ -99,6 +99,7 @@ export function MatrixModal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const { nodes, edges, directed, matrixTab } = state;
   const locked = state.complement.active;
+  const tm = useT().graph.matrix;
   const n = nodes.length;
   const m = edges.length;
   const [pending, setPending] = useState<PendingEndpoint | null>(null);
@@ -137,19 +138,17 @@ export function MatrixModal({
 
   const caption =
     matrixTab === 'adj'
-      ? `Matriz de adyacencia A (${n}×${n}): número de aristas entre vᵢ y vⱼ.`
+      ? tm.captionAdj(n)
       : directed
-        ? `Matriz de incidencia M (${n}×${m}): −1 sale de vᵢ, +1 entra en vᵢ.`
-        : `Matriz de incidencia M (${n}×${m}): 1 si eⱼ incide en vᵢ; 2 si es bucle.`;
+        ? tm.captionIncDirected(n, m)
+        : tm.captionInc(n, m);
 
   const hint =
     matrixTab === 'adj'
-      ? `Clic o «+» para sumar una arista; Mayús+clic, clic derecho o «−» para quitarla; 0–${MAX_PARALLEL_EDGES} fija el valor.${
-          directed ? '' : ' A es simétrica: editar (i, j) actualiza (j, i).'
-        }`
+      ? `${tm.hintAdj(MAX_PARALLEL_EDGES)}${directed ? '' : tm.hintSymmetric}`
       : directed
-        ? 'Seleccionar un extremo (−1 origen, +1 destino) y luego la fila de destino para reconectar eⱼ; elegir el otro extremo invierte la arista. Clic en la cabecera eⱼ para eliminarla.'
-        : 'Seleccionar un extremo (celda no nula) y luego la fila de destino para reconectar eⱼ; elegir el otro extremo crea un bucle. Clic en la cabecera eⱼ para eliminarla.';
+        ? tm.hintIncDirected
+        : tm.hintInc;
 
   const label = (id: number) =>
     nodes.find((node) => node.id === id)?.label ?? '?';
@@ -230,9 +229,11 @@ export function MatrixModal({
 
   const pendingStatus =
     activePending && pendingEdge
-      ? `e${edges.indexOf(pendingEdge) + 1} · mover ${
-          directed ? (activePending.role === 'u' ? 'origen' : 'destino') : 'extremo'
-        } ${label(activePending.nodeId)} → elegir fila`
+      ? tm.pending(
+          `e${edges.indexOf(pendingEdge) + 1}`,
+          directed ? tm.roles[activePending.role] : tm.roles.any,
+          label(activePending.nodeId),
+        )
       : null;
 
   const showEmpty = n === 0 || (matrixTab === 'inc' && m === 0);
@@ -241,7 +242,7 @@ export function MatrixModal({
     <dialog
       ref={dialogRef}
       aria-labelledby="matrix-modal-title"
-      className="m-auto p-0 border-0 bg-transparent text-hero-text w-[min(980px,calc(100vw-32px))] max-w-none max-h-[calc(100dvh-32px)] overflow-visible backdrop:bg-[rgba(5,5,5,0.78)] backdrop:backdrop-blur-[3px]"
+      className="m-auto p-0 border-0 bg-transparent text-hero-text w-[min(980px,calc(100vw-32px))] max-w-none max-h-[calc(100dvh-32px)] overflow-visible backdrop:bg-[var(--modal-backdrop)] backdrop:backdrop-blur-[3px]"
       onClose={onClose}
       onCancel={(event) => {
         /* Esc primero cancela la selección pendiente, después cierra. */
@@ -255,11 +256,11 @@ export function MatrixModal({
       }}
     >
       {open && (
-        <section className="rounded-[16px] bg-hero-ink shadow-[0_0_0_1px_var(--hero-line),0_24px_80px_rgba(0,0,0,0.6)]">
+        <section className="rounded-[16px] bg-hero-ink shadow-[var(--modal-shadow)]">
           <div className={`${heroCard} flex flex-col max-h-[calc(100dvh-32px)]`}>
             <LabCardHead
-              kicker="03 / Matrices"
-              title="Representación matricial"
+              kicker={tm.kicker}
+              title={tm.title}
               titleId="matrix-modal-title"
               meta={
                 <div className="flex items-center gap-[12px]">
@@ -270,8 +271,8 @@ export function MatrixModal({
                     type="button"
                     className={`${heroPill} ${heroPillGhost} w-[36px] px-0`}
                     onClick={onClose}
-                    aria-label="Cerrar matrices"
-                    title="Cerrar (Esc)"
+                    aria-label={tm.close}
+                    title={tm.closeTitle}
                   >
                     <Icon name="x" size={15} />
                   </button>
@@ -284,7 +285,7 @@ export function MatrixModal({
               <div
                 className={`${heroSegment} flex-nowrap min-w-[280px] max-[620px]:min-w-0 max-[620px]:w-full`}
                 role="tablist"
-                aria-label="Tipo de matriz"
+                aria-label={tm.tabs}
               >
                 <button
                   type="button"
@@ -293,7 +294,7 @@ export function MatrixModal({
                   className={`${MATRIX_TAB} ${matrixTab === 'adj' ? heroSegmentActive : heroSegmentNormal}`}
                   onClick={() => onTab('adj')}
                 >
-                  A · Adyacencia
+                  {tm.adjacency}
                 </button>
                 <button
                   type="button"
@@ -302,21 +303,21 @@ export function MatrixModal({
                   className={`${MATRIX_TAB} ${matrixTab === 'inc' ? heroSegmentActive : heroSegmentNormal}`}
                   onClick={() => onTab('inc')}
                 >
-                  M · Incidencia
+                  {tm.incidence}
                 </button>
               </div>
 
               <div className="flex items-center gap-2">
-                {locked && <StatusPill active>Vista Ḡ · solo lectura</StatusPill>}
+                {locked && <StatusPill active>{tm.readOnly}</StatusPill>}
                 <button
                   type="button"
                   className={`${heroPill} ${heroPillNormal}`}
                   onClick={onAddNode}
                   disabled={locked}
-                  title={locked ? LOCKED_TITLE : 'Agregar un vértice aislado al grafo'}
+                  title={locked ? tm.locked : tm.addVertexTitle}
                 >
                   <Icon name="node" size={15} />
-                  Agregar vértice
+                  {tm.addVertex}
                 </button>
               </div>
             </div>
@@ -325,7 +326,7 @@ export function MatrixModal({
               {caption}
             </p>
             <p className="mx-0 mt-0 mb-[12px] font-mono text-[11px] leading-[1.6] text-hero-faint [text-wrap:pretty]">
-              {locked ? LOCKED_TITLE + '.' : hint}
+              {locked ? tm.locked + '.' : hint}
             </p>
 
             {showEmpty ? (
@@ -335,8 +336,8 @@ export function MatrixModal({
                 <Icon name="matrix" size={26} />
                 <span>
                   {n === 0
-                    ? 'Agregar vértices para generar las matrices.'
-                    : 'Agregar aristas desde A o el lienzo para ver las columnas de incidencia.'}
+                    ? tm.emptyNodes
+                    : tm.emptyEdges}
                 </span>
               </div>
             ) : (
@@ -377,10 +378,10 @@ export function MatrixModal({
                                   }}
                                   title={
                                     locked
-                                      ? LOCKED_TITLE
-                                      : `Eliminar e${index + 1} (${label(edge.u)}${directed ? '→' : '–'}${label(edge.v)})`
+                                      ? tm.locked
+                                      : tm.removeEdge(`e${index + 1}`, `${label(edge.u)}${directed ? '→' : '–'}${label(edge.v)}`)
                                   }
-                                  aria-label={`Eliminar arista e${index + 1}`}
+                                  aria-label={tm.removeEdgeLabel(`e${index + 1}`)}
                                 >
                                   <span className={locked ? '' : 'group-hover:hidden group-focus-visible:hidden'}>
                                     e{index + 1}
@@ -418,7 +419,7 @@ export function MatrixModal({
                                     type="button"
                                     className={CELL_BUTTON}
                                     disabled={locked}
-                                    title={locked ? `${cellTitle}. ${LOCKED_TITLE}` : cellTitle}
+                                    title={locked ? `${cellTitle}. ${tm.locked}` : cellTitle}
                                     aria-label={`A(${rowNode.label}, ${colNode.label}) = ${display}`}
                                     onClick={(event) => handleAdjClick(event, rowNode.id, colNode.id, value)}
                                     onContextMenu={(event) => handleAdjContext(event, rowNode.id, colNode.id, value)}
@@ -450,7 +451,7 @@ export function MatrixModal({
                                   className={CELL_BUTTON}
                                   disabled={locked}
                                   aria-pressed={isPending}
-                                  title={locked ? `${cellTitle}. ${LOCKED_TITLE}` : cellTitle}
+                                  title={locked ? `${cellTitle}. ${tm.locked}` : cellTitle}
                                   aria-label={`M(${rowNode.label}, e${columnIndex + 1}) = ${display}`}
                                   onClick={() => handleIncClick(edge, rowNode.id, value)}
                                 >
@@ -477,7 +478,7 @@ export function MatrixModal({
                   className={`${heroPill} ${heroPillGhost} h-[28px]! px-[12px]`}
                   onClick={() => setPending(null)}
                 >
-                  Cancelar selección
+                  {tm.cancel}
                 </button>
               )}
             </div>

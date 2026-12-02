@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
-  PHASE_DESCRIPTION,
-  PHASE_LABEL,
   PHASE_METRIC,
   PHASE_ORDER,
-  PHASE_SHORT_LABEL,
   SpecimenRenderer,
   type SpecimenPhase,
   type SpecimenProgress,
 } from '../../lib/specimenRenderer';
+import { useCanvasPalette, useT } from '../../prefs/PrefsProvider';
 
 function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(
@@ -64,25 +62,25 @@ function StaticSpecimen() {
     >
       <defs>
         <radialGradient id="hero-bloom-1" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#f2f2ee" stopOpacity="0.42" />
-          <stop offset="35%" stopColor="#f2f2ee" stopOpacity="0.23" />
-          <stop offset="65%" stopColor="#f2f2ee" stopOpacity="0.076" />
-          <stop offset="85%" stopColor="#f2f2ee" stopOpacity="0.02" />
-          <stop offset="100%" stopColor="#f2f2ee" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--hero-specimen-bloom)" stopOpacity="0.42" />
+          <stop offset="35%" stopColor="var(--hero-specimen-bloom)" stopOpacity="0.23" />
+          <stop offset="65%" stopColor="var(--hero-specimen-bloom)" stopOpacity="0.076" />
+          <stop offset="85%" stopColor="var(--hero-specimen-bloom)" stopOpacity="0.02" />
+          <stop offset="100%" stopColor="var(--hero-specimen-bloom)" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="hero-bloom-2" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#f2f2ee" stopOpacity="0.26" />
-          <stop offset="35%" stopColor="#f2f2ee" stopOpacity="0.143" />
-          <stop offset="65%" stopColor="#f2f2ee" stopOpacity="0.047" />
-          <stop offset="85%" stopColor="#f2f2ee" stopOpacity="0.013" />
-          <stop offset="100%" stopColor="#f2f2ee" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--hero-specimen-bloom)" stopOpacity="0.26" />
+          <stop offset="35%" stopColor="var(--hero-specimen-bloom)" stopOpacity="0.143" />
+          <stop offset="65%" stopColor="var(--hero-specimen-bloom)" stopOpacity="0.047" />
+          <stop offset="85%" stopColor="var(--hero-specimen-bloom)" stopOpacity="0.013" />
+          <stop offset="100%" stopColor="var(--hero-specimen-bloom)" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="hero-bloom-3" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#f2f2ee" stopOpacity="0.18" />
-          <stop offset="35%" stopColor="#f2f2ee" stopOpacity="0.099" />
-          <stop offset="65%" stopColor="#f2f2ee" stopOpacity="0.032" />
-          <stop offset="85%" stopColor="#f2f2ee" stopOpacity="0.009" />
-          <stop offset="100%" stopColor="#f2f2ee" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--hero-specimen-bloom)" stopOpacity="0.18" />
+          <stop offset="35%" stopColor="var(--hero-specimen-bloom)" stopOpacity="0.099" />
+          <stop offset="65%" stopColor="var(--hero-specimen-bloom)" stopOpacity="0.032" />
+          <stop offset="85%" stopColor="var(--hero-specimen-bloom)" stopOpacity="0.009" />
+          <stop offset="100%" stopColor="var(--hero-specimen-bloom)" stopOpacity="0" />
         </radialGradient>
         <filter
           id="hero-bloom-blur"
@@ -96,7 +94,7 @@ function StaticSpecimen() {
       </defs>
 
       <g
-        stroke="#cfd8b0"
+        stroke="var(--hero-edge)"
         strokeOpacity="0.45"
         strokeWidth="1.2"
         strokeLinecap="round"
@@ -153,6 +151,10 @@ export function SpecimenPanel({
   const [phase, setPhase] = useState<SpecimenPhase>('graph');
   const [failed, setFailed] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
+  const palette = useCanvasPalette();
+  const t = useT();
+  const paletteRef = useRef(palette);
+  const rendererRef = useRef<SpecimenRenderer | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -162,6 +164,7 @@ export function SpecimenPanel({
     try {
       renderer = new SpecimenRenderer(canvas, {
         reducedMotion,
+        palette: paletteRef.current,
         pointerTarget: pointerTarget.current,
         onPhaseChange: (next) => {
           setPhase(next);
@@ -179,8 +182,18 @@ export function SpecimenPanel({
       setFailed(true);
     }
 
-    return () => renderer?.destroy();
+    rendererRef.current = renderer;
+    return () => {
+      renderer?.destroy();
+      rendererRef.current = null;
+    };
   }, [reducedMotion, pointerTarget, onPhaseChange]);
+
+  /* Cambio de tema: nueva paleta sin reiniciar el ciclo de fases. */
+  useEffect(() => {
+    paletteRef.current = palette;
+    rendererRef.current?.setPalette(palette);
+  }, [palette]);
 
   return (
     <>
@@ -200,7 +213,7 @@ export function SpecimenPanel({
 
       {/* Transición suave hacia la sección inferior. */}
       <div
-        className="absolute inset-x-0 bottom-0 z-2 h-[22vh] pointer-events-none bg-[linear-gradient(to_bottom,transparent,#050505_92%)]"
+        className="absolute inset-x-0 bottom-0 z-2 h-[22vh] pointer-events-none bg-[linear-gradient(to_bottom,transparent,rgb(var(--fade-ink))_92%)]"
         aria-hidden="true"
       />
 
@@ -214,23 +227,23 @@ export function SpecimenPanel({
           {PHASE_ORDER.map((item, index) => (
             <span key={item} className="inline-flex items-center gap-[10px]">
               {index > 0 ? (
-                <span className="text-[#4a4a45]" aria-hidden="true">
+                <span className="text-[var(--hero-text-void)]" aria-hidden="true">
                   ·
                 </span>
               ) : null}
               <span
                 className={
-                  item === phase ? 'text-hero-text' : 'text-[#6b6b66]'
+                  item === phase ? 'text-hero-text' : 'text-[var(--hero-text-ghost)]'
                 }
               >
-                {PHASE_SHORT_LABEL[item]}
+                {t.home.specimen.short[item]}
               </span>
             </span>
           ))}
         </div>
 
         <div
-          className="w-[200px] h-[2px] overflow-hidden rounded-full bg-white/10"
+          className="w-[200px] h-[2px] overflow-hidden rounded-full bg-[var(--hero-cta-bg-hover)]"
           aria-hidden="true"
         >
           <div
@@ -245,7 +258,7 @@ export function SpecimenPanel({
         </span>
 
         <span className="sr-only">
-          {PHASE_LABEL[phase]}. {PHASE_DESCRIPTION[phase]} {PHASE_METRIC[phase]}
+          {t.home.specimen.label[phase]}. {t.home.specimen.description[phase]} {PHASE_METRIC[phase]}
         </span>
       </div>
     </>

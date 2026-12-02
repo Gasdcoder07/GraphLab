@@ -6,6 +6,8 @@ import type { NodeId, TreeView, TreeVariant } from '../../lib/trees/types';
 import type { Size } from '../../types';
 import { Icon } from '../ui/Icon';
 import { heroCard } from '../../styles/ui';
+import { useCanvasPalette, useT } from '../../prefs/PrefsProvider';
+import type { Messages } from '../../i18n';
 
 type BaseScene = Omit<TreeScene, 'animate' | 'hoveredId' | 'draggingId' | 'pointer' | 'motion'>;
 
@@ -24,28 +26,28 @@ const LEGEND_ITEM = 'inline-flex items-center gap-[6px] whitespace-nowrap';
 
 /* Las muestras reproducen la codificación del canvas (VII.2). */
 const SWATCH = 'inline-block w-[10px] h-[10px] rounded-full';
-const SPHERE = 'bg-[radial-gradient(circle_at_35%_30%,#e6e6e6,#8a8a8a_55%,#2a2a2a)]';
-const SPHERE_DARK = 'bg-[radial-gradient(circle_at_35%_30%,#5a5a5a,#262626_55%,#0b0b0b)] border border-hero-text';
+const SPHERE = 'bg-[image:var(--sphere-light)]';
+const SPHERE_DARK = 'bg-[image:var(--sphere-dark)] border border-hero-text';
 
 /** Umbral en px para distinguir un clic de un arrastre. */
 const DRAG_THRESHOLD = 4;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-function nodeStatus(view: TreeView, variant: TreeVariant, id: NodeId | null): string {
+function nodeStatus(view: TreeView, variant: TreeVariant, id: NodeId | null, ts: Messages['tree']['stage']): string {
   const node = id !== null ? view.nodes[id] : undefined;
-  if (!node) return 'Nodo: ninguno';
+  if (!node) return ts.noNode;
   if (variant === 'trie') {
     const prefix = prefixOf(view, node.id);
-    return `${prefix === '' ? 'ε' : prefix} · ${node.mark === 'terminal' ? 'palabra' : 'prefijo'}`;
+    return `${prefix === '' ? 'ε' : prefix} · ${node.mark === 'terminal' ? ts.word : ts.prefix}`;
   }
-  if (variant === 'btree') return `[${node.keys.join(' ')}] · ${node.keys.length} claves`;
+  if (variant === 'btree') return `[${node.keys.join(' ')}] · ${ts.keysCount(node.keys.length)}`;
   const parts: string[] = [];
   if (variant === 'heap' && node.badge) parts.push(node.badge);
   parts.push(node.keys[0] ?? '');
   if (node.height !== undefined) parts.push(`h${node.height}`);
   if (variant === 'avl' && node.badge) parts.push(node.badge);
-  if (variant === 'rb' && node.mark) parts.push(node.mark === 'red' ? 'rojo' : 'negro');
+  if (variant === 'rb' && node.mark) parts.push(node.mark === 'red' ? ts.red : ts.black);
   return parts.join(' · ');
 }
 
@@ -57,6 +59,8 @@ export function TreeStage({ scene, animate, label, onPickNode }: TreeStageProps)
   const sceneRef = useRef<TreeScene | null>(null);
   const pressRef = useRef<{ id: NodeId; keyIndex: number; x: number; y: number; moved: boolean } | null>(null);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
+  const palette = useCanvasPalette();
+  const ts = useT().tree.stage;
   const [motion] = useState(
     () => typeof window === 'undefined' || !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
@@ -99,6 +103,14 @@ export function TreeStage({ scene, animate, label, onPickNode }: TreeStageProps)
   }, []);
 
   useEffect(() => {
+    rendererRef.current?.setPalette(palette);
+  }, [palette]);
+
+  useEffect(() => {
+    rendererRef.current?.setEmptyText(ts.empty, ts.emptyHint);
+  }, [ts]);
+
+  useEffect(() => {
     const renderer = rendererRef.current;
     if (!renderer || size.width <= 0 || size.height <= 0) return;
     renderer.resize(size.width, size.height, window.devicePixelRatio || 1);
@@ -131,7 +143,7 @@ export function TreeStage({ scene, animate, label, onPickNode }: TreeStageProps)
     renderer.setScene(fullScene, now);
     renderer.tick(now);
     // fullScene se reconstruye en cada render; sus partes son las dependencias reales.
-  },[motion, size, scene, animate, hoveredId, draggingId, pointer]);
+  },[motion, size, scene, animate, hoveredId, draggingId, pointer, palette, ts]);
 
   /* El nodo bajo el cursor puede desaparecer tras una operación o un paso. */
   useEffect(() => {
@@ -200,9 +212,7 @@ export function TreeStage({ scene, animate, label, onPickNode }: TreeStageProps)
   const { variant } = scene;
   const isTrie = variant === 'trie';
   const isBinary = variant === 'bst' || variant === 'avl' || variant === 'rb' || variant === 'heap';
-  const hint = isTrie
-    ? 'Pasa el cursor para ver el subárbol. Arrastra un nodo o haz clic para cargar su prefijo.'
-    : 'Pasa el cursor para ver el subárbol. Arrastra un nodo o haz clic para cargar su clave.';
+  const hint = isTrie ? ts.hintTrie : ts.hintKey;
 
   return (
     <section
@@ -235,43 +245,43 @@ export function TreeStage({ scene, animate, label, onPickNode }: TreeStageProps)
         <div className="flex flex-wrap items-center gap-x-[16px] gap-y-2">
           <span className={LEGEND_ITEM}>
             {variant === 'btree' ? (
-              <span className={`inline-block w-[16px] h-[10px] rounded-[2px] bg-[linear-gradient(#e6e6e6,#9a9a9a_60%,#4a4a4a)]`} />
+              <span className={`inline-block w-[16px] h-[10px] rounded-[2px] bg-[image:var(--box-light)]`} />
             ) : (
               <span className={`${SWATCH} ${SPHERE}`} />
             )}
-            {variant === 'btree' ? 'nodo multiclave' : 'nodo'}
+            {variant === 'btree' ? ts.legend.multiKey : ts.legend.node}
           </span>
           <span className={LEGEND_ITEM}>
             <span className={`${SWATCH} bg-hero-text outline outline-1 outline-offset-2 outline-hero-text`} />
-            foco del paso
+            {ts.legend.focus}
           </span>
           {variant === 'rb' && (
             <>
               <span className={LEGEND_ITEM}>
                 <span className={`${SWATCH} bg-paper bg-[image:var(--dots-black-40)]`} />
-                rojo
+                {ts.legend.red}
               </span>
               <span className={LEGEND_ITEM}>
                 <span className={`${SWATCH} ${SPHERE_DARK}`} />
-                negro
+                {ts.legend.black}
               </span>
             </>
           )}
           {isTrie && (
             <span className={LEGEND_ITEM}>
               <span className={`${SWATCH} ${SPHERE} outline outline-1 outline-offset-1 outline-hero-text`} />
-              terminal
+              {ts.legend.terminal}
             </span>
           )}
           {isBinary && scene.showNulls && (
             <span className={LEGEND_ITEM}>
               <span className="inline-block w-[6px] h-[6px] border border-hero-text" />
-              {variant === 'rb' ? 'NIL' : 'nulo'}
+              {variant === 'rb' ? ts.legend.nil : ts.legend.null}
             </span>
           )}
         </div>
         <span className="tabular-nums text-hero-text whitespace-nowrap max-[620px]:w-full">
-          {nodeStatus(scene.view, variant, hoveredId)}
+          {nodeStatus(scene.view, variant, hoveredId, ts)}
         </span>
       </div>
     </section>

@@ -4,6 +4,7 @@ import type { ListModel, ListParams, ListVariant } from './types';
 
 export type SeedKind = 'sorted' | 'random' | 'canonical';
 
+/** Textos de la variante: viven en el diccionario (`t.list.variants[id]`). */
 export interface ListVariantDefinition {
   id: ListVariant;
   name: string;
@@ -13,46 +14,15 @@ export interface ListVariantDefinition {
   formula: string;
 }
 
-export const LIST_VARIANTS: ListVariantDefinition[] = [
-  {
-    id: 'singly',
-    name: 'Lista simple',
-    badge: 'SLL',
-    title: 'Un puntero por nodo',
-    description: 'Cada nodo guarda un valor y un puntero next al siguiente. El último apunta a NULL; solo se recorre hacia adelante.',
-    formula: 'nodo = ⟨valor, next⟩ · tail.next = NULL',
-  },
-  {
-    id: 'doubly',
-    name: 'Lista doble',
-    badge: 'DLL',
-    title: 'Enlaces en ambos sentidos',
-    description: 'Cada nodo enlaza con el siguiente y con el anterior: se recorre en los dos sentidos y se elimina sin buscar el previo.',
-    formula: '∀x: next(x).prev = x · head.prev = NULL',
-  },
-  {
-    id: 'circular',
-    name: 'Circular simple',
-    badge: 'CSLL',
-    title: 'Ciclo de punteros next',
-    description: 'Como la lista simple, pero el último nodo apunta de nuevo a head. Ningún next es NULL si la lista no está vacía.',
-    formula: 'tail.next = head',
-  },
-  {
-    id: 'circularDoubly',
-    name: 'Circular doble',
-    badge: 'CDLL',
-    title: 'Ciclo en ambos sentidos',
-    description: 'Lista doble cerrada: tail.next es head y head.prev es tail. Desde cualquier nodo se alcanza cualquier otro en ambos sentidos.',
-    formula: 'tail.next = head · head.prev = tail',
-  },
-];
+export const LIST_VARIANT_BADGES: Record<ListVariant, string> = {
+  singly: 'SLL',
+  doubly: 'DLL',
+  circular: 'CSLL',
+  circularDoubly: 'CDLL',
+};
 
-export const LIST_VARIANT_IDS: ListVariant[] = LIST_VARIANTS.map((v) => v.id);
+export const LIST_VARIANT_IDS: ListVariant[] = ['singly', 'doubly', 'circular', 'circularDoubly'];
 
-export function getListVariant(id: ListVariant): ListVariantDefinition {
-  return LIST_VARIANTS.find((v) => v.id === id) ?? LIST_VARIANTS[0];
-}
 
 const CANONICAL = [12, 7, 25, 3, 18];
 

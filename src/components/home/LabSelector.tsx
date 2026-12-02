@@ -1,7 +1,8 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import type { LabId, LabModule } from '../../data/labs';
-import { LABS, STATUS_LABEL, getLab } from '../../data/labs';
-import { HOME_SECTIONS, LAB_DETAIL_COPY } from '../../data/homeContent';
+import { localizeLabs } from '../../data/labs';
+import { HOME_SECTION_IDS, pad2 } from '../../data/homeContent';
+import { useT } from '../../prefs/PrefsProvider';
 import { heroBody, heroCard, heroFocus, heroHeadline, heroLabel, heroPill, heroPillActive } from '../../styles/ui';
 import { HomeSectionHeader } from './HomePanels';
 import { StatusPill } from '../ui/StatusPill';
@@ -24,9 +25,10 @@ const LAB_TAB_NORMAL = 'bg-[var(--hero-block-bg)] hover:bg-[var(--hero-block-bg-
 const LAB_TAB_SELECTED = 'bg-[var(--hero-block-bg-active)]';
 
 function LabStatus({ lab, className = '' }: { lab: LabModule; className?: string }) {
+  const t = useT();
   return (
     <StatusPill active={lab.status === 'active'} className={className}>
-      {STATUS_LABEL[lab.status]}
+      {t.status[lab.status]}
     </StatusPill>
   );
 }
@@ -98,6 +100,7 @@ function LabTab({
 }
 
 function LabDetail({ lab }: { lab: LabModule }) {
+  const t = useT();
   const design = lab.status === 'design';
 
   return (
@@ -111,7 +114,7 @@ function LabDetail({ lab }: { lab: LabModule }) {
       <div key={lab.id} className="flex flex-1 flex-col gap-[20px] animate-lab-swap">
       <div className="flex items-start justify-between gap-[12px]">
         <span className={heroLabel}>
-          {LAB_DETAIL_COPY.kicker} · {lab.index} · {lab.domain}
+          {t.home.selector.kicker} · {lab.index} · {lab.domain}
         </span>
         <LabStatus lab={lab} />
       </div>
@@ -123,7 +126,7 @@ function LabDetail({ lab }: { lab: LabModule }) {
 
       <div className="pt-[18px] border-t border-hero-line">
         <span className="block mb-[10px] font-mono text-[11px] font-medium tracking-[0.16em] uppercase text-hero-faint">
-          {LAB_DETAIL_COPY.featuresLabel}
+          {t.home.selector.features}
         </span>
         <ul className="m-0 p-0 list-none flex flex-col gap-[8px]">
           {lab.features.map((feature, i) => (
@@ -145,13 +148,13 @@ function LabDetail({ lab }: { lab: LabModule }) {
           href={lab.href}
           className={`${heroPill} ${heroPillActive} mt-auto self-start no-underline`}
         >
-          Abrir laboratorio
+          {t.home.selector.open}
           <span aria-hidden="true">→</span>
         </a>
       ) : (
         design && (
           <p className="mt-auto mb-0 font-mono text-[11px] leading-[1.6] text-hero-muted">
-            {LAB_DETAIL_COPY.designNote}
+            {t.home.selector.designNote}
           </p>
         )
       )}
@@ -162,7 +165,9 @@ function LabDetail({ lab }: { lab: LabModule }) {
 
 export function LabSelector({ selectedLabId, onSelect }: LabSelectorProps) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  const section = HOME_SECTIONS.labs;
+  const t = useT();
+  const LABS = useMemo(() => localizeLabs(t), [t]);
+  const id = HOME_SECTION_IDS.labs;
   const selectedIndex = LABS.findIndex((lab) => lab.id === selectedLabId);
 
   // ↑/↓ selecciona y mueve el foco (selección en roving, con bucle).
@@ -173,11 +178,11 @@ export function LabSelector({ selectedLabId, onSelect }: LabSelectorProps) {
   };
 
   return (
-    <section className="scroll-mt-32" id={section.id} aria-labelledby={`${section.id}-title`}>
-      <HomeSectionHeader section={section} meta={`${String(LABS.length).padStart(2, '0')} módulos`} />
+    <section className="scroll-mt-32" id={id} aria-labelledby={`${id}-title`}>
+      <HomeSectionHeader sectionKey="labs" meta={t.home.selector.modules(pad2(LABS.length))} />
 
       <div data-reveal-group className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-4 max-[980px]:grid-cols-1 max-[620px]:gap-3">
-        <div className="flex flex-col gap-[8px]" role="group" aria-label="Laboratorios del proyecto">
+        <div className="flex flex-col gap-[8px]" role="group" aria-label={t.home.selector.group}>
           {LABS.map((lab, i) => (
             <LabTab
               key={lab.id}
@@ -192,7 +197,7 @@ export function LabSelector({ selectedLabId, onSelect }: LabSelectorProps) {
           ))}
         </div>
 
-        <LabDetail lab={getLab(selectedLabId)} />
+        <LabDetail lab={LABS[Math.max(0, selectedIndex)]} />
       </div>
     </section>
   );

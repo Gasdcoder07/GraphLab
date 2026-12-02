@@ -6,6 +6,7 @@ import { useScrollReveal } from '../components/home/useScrollReveal';
 import { ScrollBlur } from '../components/home/ScrollBlur';
 import type { LabId } from '../data/labs';
 import { heroGutter } from '../styles/ui';
+import { useT } from '../prefs/PrefsProvider';
 
 interface HomeProps {
   onOpenGraph: () => void;
@@ -14,6 +15,7 @@ interface HomeProps {
 export function Home({ onOpenGraph }: HomeProps) {
   const [selectedLabId, setSelectedLabId] = useState<LabId>('graphs');
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const t = useT();
   useScrollReveal(rootRef);
 
   return (
@@ -24,7 +26,7 @@ export function Home({ onOpenGraph }: HomeProps) {
       {/* Bajo el hero continúa el registro del hero (§IV). */}
       <main
         className={`w-full max-w-[1640px] mx-auto text-hero-text pt-[clamp(72px,10vh,128px)] pb-[clamp(96px,14vh,160px)] ${heroGutter}`}
-        aria-label="Laboratorios y método"
+        aria-label={t.home.main}
       >
         <BentoGrid selectedLabId={selectedLabId} onSelect={setSelectedLabId} />
       </main>

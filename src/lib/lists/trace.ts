@@ -10,6 +10,7 @@ import type {
   StepKind,
 } from './types';
 import { EMPTY_LIST_STATS } from './types';
+import type { Msg } from '../msg';
 
 /**
  * Orden de los nodos encadenados desde `head`. Sigue `next` sin repetir nodos
@@ -64,7 +65,7 @@ export class ListRecorder {
   readonly steps: ListStep[] = [];
   readonly stats = EMPTY_LIST_STATS();
 
-  push(kind: StepKind, message: string, model: ListModel, options: PushOptions = {}): void {
+  push(kind: StepKind, message: Msg, model: ListModel, options: PushOptions = {}): void {
     this.steps.push({
       kind,
       message,

@@ -11,6 +11,7 @@ import {
   stepJelly,
   type JellyState,
 } from './canvasShared';
+import { DARK_PALETTE, type CanvasPalette } from './canvasPalette';
 import { layoutList, type ListGeometry, type Pos } from './lists/layout';
 import { addressOf } from './lists/representations';
 import type { ListStep, ListView, NodeId } from './lists/types';
@@ -42,16 +43,10 @@ export interface ListScene {
   motion: boolean;
 }
 
-const FG = '#f2f2f2';
-const BG = '#050505';
-const INK = '#0b0b0b';
-const EDGE_COLOR = 'rgba(255, 255, 255, 0.74)';
-const EDGE_STRONG = '#ffffff';
 const EDGE_WIDTH = 1.5;
 const HIGHLIGHT_WIDTH = 2.4;
 const DIM_EDGE_ALPHA = 0.24;
 const DIM_NODE_ALPHA = 0.4;
-const LABEL = 'rgba(242, 242, 242, 0.62)';
 const TWEEN_MS = 240;
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
 
@@ -95,6 +90,9 @@ export class ListRenderer {
   private pulseKey = '';
   private pulseStartedAt = 0;
 
+  private palette: CanvasPalette = DARK_PALETTE;
+  private texts = { empty: '', emptyHint: '', newPointer: 'nuevo' };
+
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     const ctx = canvas.getContext('2d');
@@ -111,7 +109,20 @@ export class ListRenderer {
     this.canvas.style.width = `${width}px`;
     this.canvas.style.height = `${height}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.background = buildDotGridBackground(width, height);
+    this.background = buildDotGridBackground(width, height, this.palette);
+  }
+
+  /** Textos del lienzo en el idioma activo: estado vacío y nombre del puntero `nuevo`. */
+  setTexts(texts: { empty: string; emptyHint: string; newPointer: string }): void {
+    this.texts = texts;
+  }
+
+  /** Cambia la paleta del tema y rehace el fondo cacheado. El llamador redibuja. */
+  setPalette(palette: CanvasPalette): void {
+    this.palette = palette;
+    if (this.width > 0 && this.height > 0) {
+      this.background = buildDotGridBackground(this.width, this.height, palette);
+    }
   }
 
   /** Fija la escena. Si cambia la vista y `animate` está activo, se interpola desde el paso anterior. */
@@ -344,7 +355,7 @@ export class ListRenderer {
 
     if (pulse) {
       ctx.save();
-      ctx.fillStyle = EDGE_STRONG;
+      ctx.fillStyle = this.palette.fgStrong;
       ctx.beginPath();
       ctx.arc(pulse.x, pulse.y, PULSE_RADIUS, 0, Math.PI * 2);
       ctx.fill();
@@ -387,14 +398,14 @@ export class ListRenderer {
     const { ctx } = this;
     ctx.save();
     ctx.globalAlpha = opts.alpha;
-    ctx.strokeStyle = opts.highlighted ? EDGE_STRONG : EDGE_COLOR;
+    ctx.strokeStyle = opts.highlighted ? this.palette.fgStrong : this.palette.edge;
     ctx.fillStyle = ctx.strokeStyle;
     ctx.lineWidth = opts.weight;
 
     /* Origen del puntero: punto en la celda. */
     ctx.beginPath();
     ctx.arc(from.x, from.y, 2.2 * Math.max(0.7, s), 0, Math.PI * 2);
-    ctx.fillStyle = INK;
+    ctx.fillStyle = this.palette.onSphere;
     ctx.fill();
     ctx.fillStyle = ctx.strokeStyle;
 
@@ -436,14 +447,14 @@ export class ListRenderer {
     const end = { x: from.x + dir * length, y: from.y };
     ctx.save();
     ctx.globalAlpha = opts.alpha;
-    ctx.strokeStyle = opts.highlighted ? EDGE_STRONG : EDGE_COLOR;
+    ctx.strokeStyle = opts.highlighted ? this.palette.fgStrong : this.palette.edge;
     ctx.lineWidth = opts.highlighted ? HIGHLIGHT_WIDTH : 1;
     ctx.beginPath();
     ctx.moveTo(from.x, from.y);
     ctx.lineTo(end.x, end.y);
     ctx.stroke();
     ctx.lineWidth = 1;
-    ctx.strokeStyle = FG;
+    ctx.strokeStyle = this.palette.fg;
     ctx.strokeRect(end.x + (dir > 0 ? 0 : -6), end.y - 3, 6, 6);
     ctx.restore();
   }
@@ -452,7 +463,7 @@ export class ListRenderer {
     const { ctx } = this;
     ctx.save();
     ctx.globalAlpha *= strong ? 0.32 : 0.16;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.fillStyle = this.palette.halo;
     ctx.beginPath();
     ctx.roundRect(p.x - w / 2 - 10, p.y - h / 2 - 10, w + 20, h + 20, 12);
     ctx.fill();
@@ -473,23 +484,23 @@ export class ListRenderer {
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, 3);
     if (focused) {
-      ctx.fillStyle = FG;
+      ctx.fillStyle = this.palette.fg;
     } else {
       const gradient = ctx.createLinearGradient(x, y, x, y + h);
-      gradient.addColorStop(0, '#e6e6e6');
-      gradient.addColorStop(0.6, '#9a9a9a');
-      gradient.addColorStop(1, '#4a4a4a');
+      gradient.addColorStop(0, this.palette.box0);
+      gradient.addColorStop(0.6, this.palette.box1);
+      gradient.addColorStop(1, this.palette.box2);
       ctx.fillStyle = gradient;
     }
     ctx.fill();
-    ctx.strokeStyle = active ? 'rgba(255, 255, 255, 0.9)' : 'rgba(255, 255, 255, 0.35)';
+    ctx.strokeStyle = active ? this.palette.rimActive : this.palette.rim;
     ctx.lineWidth = active ? 1.5 : 1;
     ctx.stroke();
 
     const dataX = doubly ? x + geo.ptrCell : x;
     const nextX = dataX + geo.dataCell;
     const dividers = doubly ? [dataX, nextX] : [nextX];
-    ctx.strokeStyle = 'rgba(5, 5, 5, 0.55)';
+    ctx.strokeStyle = this.palette.divider;
     ctx.lineWidth = 1;
     for (const dx of dividers) {
       ctx.beginPath();
@@ -503,7 +514,7 @@ export class ListRenderer {
       ctx.beginPath();
       ctx.moveTo(cx + 3, y + h - 4);
       ctx.lineTo(cx + geo.ptrCell - 3, y + 4);
-      ctx.strokeStyle = 'rgba(5, 5, 5, 0.75)';
+      ctx.strokeStyle = this.palette.dividerStrong;
       ctx.lineWidth = 1.2;
       ctx.stroke();
     };
@@ -511,7 +522,7 @@ export class ListRenderer {
     if (doubly && node.prev === null) slash(x);
 
     ctx.font = `700 ${Math.max(9, Math.round(12 * s))}px ${MONO}`;
-    ctx.fillStyle = focused ? BG : INK;
+    ctx.fillStyle = focused ? this.palette.cutout : this.palette.onSphere;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(node.value), dataX + geo.dataCell / 2, p.y + 0.5);
@@ -539,7 +550,7 @@ export class ListRenderer {
     if (opts.detached) {
       /* Nodo suelto: contorno discontinuo exterior. */
       ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = FG;
+      ctx.strokeStyle = this.palette.fg;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.roundRect(p.x - geo.boxW / 2 - 4, p.y - geo.boxH / 2 - 4, geo.boxW + 8, geo.boxH + 8, 3);
@@ -554,7 +565,7 @@ export class ListRenderer {
     if (view.tail === id) structural.push('tail');
     const auxiliary = (Object.entries(scene.pointers) as [string, NodeId | null][])
       .filter(([, target]) => target === id)
-      .map(([name]) => name);
+      .map(([name]) => (name === 'nuevo' ? this.texts.newPointer : name));
     const tags = [...structural, ...auxiliary];
     if (tags.length > 0) {
       const changedTag = structural.some((tag) => scene.changed.includes(tag as 'head' | 'tail'));
@@ -570,7 +581,7 @@ export class ListRenderer {
     if (scene.showAddresses) below.push(addressOf(id));
     if (below.length > 0) {
       ctx.font = `500 ${Math.max(8, Math.round(10 * s))}px ${MONO}`;
-      ctx.fillStyle = LABEL;
+      ctx.fillStyle = this.palette.label;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(below.join(' '), p.x, p.y + geo.boxH / 2 + 12 * Math.max(0.75, s));
@@ -585,7 +596,7 @@ export class ListRenderer {
     const w = ctx.measureText(text).width + 12;
     const h = size + 7;
     ctx.save();
-    ctx.strokeStyle = opts.strong ? EDGE_STRONG : 'rgba(255, 255, 255, 0.4)';
+    ctx.strokeStyle = opts.strong ? this.palette.fgStrong : this.palette.edgeFaint;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(at.x, at.y + h / 2);
@@ -593,11 +604,11 @@ export class ListRenderer {
     ctx.stroke();
     ctx.beginPath();
     ctx.roundRect(at.x - w / 2, at.y - h / 2, w, h, h / 2);
-    ctx.fillStyle = opts.inverted ? FG : BG;
+    ctx.fillStyle = opts.inverted ? this.palette.fg : this.palette.cutout;
     ctx.fill();
     ctx.lineWidth = opts.strong ? 1.5 : 1;
     ctx.stroke();
-    ctx.fillStyle = opts.inverted ? BG : FG;
+    ctx.fillStyle = opts.inverted ? this.palette.cutout : this.palette.fg;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, at.x, at.y + 0.5);
@@ -617,15 +628,15 @@ export class ListRenderer {
     const cx = this.width / 2;
     const cy = this.height / 2;
     ctx.save();
-    ctx.fillStyle = '#e8e8e8';
+    ctx.fillStyle = this.palette.fgSoft;
     ctx.font = `700 14px ${MONO}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('LISTA VACÍA', cx, cy - 16);
-    ctx.fillStyle = '#8a8a8a';
+    ctx.fillText(this.texts.empty, cx, cy - 16);
+    ctx.fillStyle = this.palette.fgDim;
     ctx.font = `400 10px ${MONO}`;
-    ctx.fillText(showNulls ? 'HEAD = TAIL = NULL' : 'ESCRIBE UN VALOR E INSERTA O CARGA UNA SEMILLA', cx, cy + 8);
-    if (showNulls) ctx.fillText('ESCRIBE UN VALOR E INSERTA O CARGA UNA SEMILLA', cx, cy + 26);
+    ctx.fillText(showNulls ? 'HEAD = TAIL = NULL' : this.texts.emptyHint, cx, cy + 8);
+    if (showNulls) ctx.fillText(this.texts.emptyHint, cx, cy + 26);
     ctx.restore();
   }
 }

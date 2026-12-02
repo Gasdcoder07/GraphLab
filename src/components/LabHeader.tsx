@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { NavMenuTrigger } from './NavMenu';
+import { PrefsControls } from './ui/PrefsControls';
 import { heroFocus, heroGutter } from '../styles/ui';
+import { useT } from '../prefs/PrefsProvider';
 
 interface LabHeaderProps {
   /** Partes del marca: `GRAFO` + `LAB`, `ÁRBOL` + `LAB`. */
@@ -12,6 +14,7 @@ interface LabHeaderProps {
 
 /** Cabecera de laboratorio en registro hero (DESIGN.md Parte VI.2), genérica para todos los labs. */
 export function LabHeader({ wordmark, subtitle, children }: LabHeaderProps) {
+  const t = useT();
   return (
     <header className="sticky top-0 z-30 border-b border-hero-line bg-[var(--hero-header-bg)] backdrop-blur-[14px] backdrop-saturate-150 max-[620px]:relative">
       <div
@@ -21,7 +24,7 @@ export function LabHeader({ wordmark, subtitle, children }: LabHeaderProps) {
           <a
             className={`group inline-flex items-center gap-[6px] text-[14px] text-hero-secondary no-underline whitespace-nowrap transition-colors duration-150 ease-in-out hover:text-hero-text rounded-[4px] ${heroFocus}`}
             href="#/"
-            aria-label="Volver a DS/LAB"
+            aria-label={t.labHeader.back}
           >
             <svg
               className="shrink-0 text-hero-accent transition-transform duration-150 ease-in-out group-hover:-translate-x-[2px]"
@@ -55,7 +58,10 @@ export function LabHeader({ wordmark, subtitle, children }: LabHeaderProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 ml-auto max-[620px]:order-last max-[620px]:w-full max-[620px]:ml-0">{children}</div>
-        <NavMenuTrigger />
+        <div className="flex items-center gap-[8px]">
+          <PrefsControls className="max-[620px]:hidden" />
+          <NavMenuTrigger />
+        </div>
       </div>
     </header>
   );

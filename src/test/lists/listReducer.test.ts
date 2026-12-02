@@ -5,6 +5,8 @@ import { fromValues, valuesOf } from '../../lib/lists/ops';
 import { toView } from '../../lib/lists/trace';
 import { MAX_NODES } from '../../lib/lists/types';
 import { createInitialListState, listReducer } from '../../state/listReducer';
+import { formatMsg } from '../../lib/msg';
+import { DICTIONARIES } from '../../i18n';
 
 describe('listReducer', () => {
   it('inserta, guarda historial y deshace', () => {
@@ -26,7 +28,7 @@ describe('listReducer', () => {
     expect(state.trace?.steps.at(-1)?.kind).toBe('found');
     state = listReducer(state, { type: 'RUN_OP', op: 'removeAt', index: 40 });
     expect(state.history.singly).toHaveLength(0);
-    expect(state.notice).toMatch(/posición/);
+    expect(state.notice && formatMsg(DICTIONARIES.es.lib, state.notice)).toMatch(/posición/);
   });
 
   it('cada variante conserva su lista', () => {

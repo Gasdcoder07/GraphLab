@@ -1,5 +1,5 @@
 import type { OpResult, TreeAlgorithm, TreeKey, TreeParams, TreeView } from './types';
-import { StepRecorder, keyText } from './trace';
+import { StepRecorder } from './trace';
 import {
   binaryView,
   cloneBinary,
@@ -11,6 +11,7 @@ import {
 } from './binary';
 import type { NodeId } from './types';
 import { checkBinarySearchOrder } from './checks';
+import { msg, MsgError } from '../msg';
 
 export type BstModel = BinaryModel;
 
@@ -30,14 +31,14 @@ export function locate(
     last = cur;
     rec.stats.comparisons += 1;
     if (key === node.key) {
-      rec.push('found', `${key} = ${node.key}: clave encontrada`, model, [cur], path);
+      rec.push('found', msg('bstFound', key, node.key), model, [cur], path);
       return { hit: cur, last, path };
     }
     const goLeft = key < node.key;
     const next = goLeft ? node.left : node.right;
     rec.push(
       'compare',
-      `${key} ${goLeft ? '<' : '>'} ${node.key}: ir a la ${goLeft ? 'izquierda' : 'derecha'}`,
+      msg('bstCompare', key, goLeft, node.key),
       model,
       [cur],
       path,
@@ -56,19 +57,19 @@ export function spliceRemove(
   const zn = d.nodes[z];
   if (zn.left !== null && zn.right !== null) {
     const s = minimumOf(d, zn.right);
-    rec.push('successor', `Sucesor de ${zn.key}: ${d.nodes[s].key}`, d, [s], [z]);
+    rec.push('successor', msg('successorOf', zn.key, d.nodes[s].key), d, [s], [z]);
     zn.key = d.nodes[s].key;
     const parent = d.nodes[s].parent;
     replaceChild(d, parent, s, d.nodes[s].right);
     delete d.nodes[s];
-    rec.push('remove', `Eliminar el sucesor ${zn.key} de su posición original`, d, [z], [z]);
+    rec.push('remove', msg('bstRemoveSuccessor', zn.key), d, [z], [z]);
     return parent;
   }
   const child = zn.left ?? zn.right;
   const parent = zn.parent;
   replaceChild(d, parent, z, child);
   delete d.nodes[z];
-  rec.push('remove', `Eliminar ${zn.key}${child === null ? ' (hoja)' : ' y subir su hijo'}`, d, [], parent === null ? [] : [parent]);
+  rec.push('remove', msg('bstRemove', zn.key, child === null), d, [], parent === null ? [] : [parent]);
   return parent;
 }
 
@@ -89,12 +90,12 @@ export function insertCore(
   if (d.root === null) {
     const id = createNode(d, key, null);
     d.root = id;
-    rec.push('place', `Insertar ${key} como raíz`, d, [id], [id]);
+    rec.push('place', msg('insertRoot', key), d, [id], [id]);
     return { model: d, inserted: true, id, path: [id] };
   }
   const loc = locate(d, key, rec, model);
   if (loc.hit !== null) {
-    rec.push('found', `La clave ${key} ya existe; el árbol no cambia`, model, [loc.hit], loc.path);
+    rec.push('found', msg('keyExists', key), model, [loc.hit], loc.path);
     return { model, inserted: false, id: loc.hit, path: loc.path };
   }
   const parent = loc.last as NodeId;
@@ -105,7 +106,7 @@ export function insertCore(
   const path = [...loc.path, id];
   rec.push(
     'place',
-    `Colocar ${key} como hijo ${goLeft ? 'izquierdo' : 'derecho'} de ${d.nodes[parent].key}`,
+    msg('bstPlace', key, goLeft, d.nodes[parent].key),
     d,
     [id],
     path,
@@ -115,16 +116,16 @@ export function insertCore(
 
 function insertBst(model: BinaryModel, key: number, rec: StepRecorder<BinaryModel>): OpResult<BinaryModel> {
   const core = insertCore(model, key, rec);
-  rec.push('done', core.inserted ? 'Operación terminada' : 'Operación terminada', core.model, core.id === null ? [] : [core.id], core.path);
+  rec.push('done', msg('opDone'), core.model, core.id === null ? [] : [core.id], core.path);
   return rec.result(core.model);
 }
 
 function searchBst(model: BinaryModel, key: number, rec: StepRecorder<BinaryModel>): OpResult<BinaryModel> {
   const loc = locate(model, key, rec, model);
   if (loc.hit === null) {
-    rec.push('notFound', `${key} no está en el árbol`, model, [], loc.path);
+    rec.push('notFound', msg('notInTree', key), model, [], loc.path);
   }
-  rec.push('done', 'Búsqueda terminada', model, loc.hit === null ? [] : [loc.hit], loc.path);
+  rec.push('done', msg('searchDone'), model, loc.hit === null ? [] : [loc.hit], loc.path);
   return rec.result(model);
 }
 
@@ -137,14 +138,14 @@ function removeBst(
   const d = cloneBinary(model);
   const loc = locate(d, key, rec, model);
   if (loc.hit === null) {
-    rec.push('notFound', `${key} no está en el árbol; nada que eliminar`, model, [], loc.path);
-    rec.push('done', 'Operación terminada', model, [], loc.path);
+    rec.push('notFound', msg('nothingToRemove', key), model, [], loc.path);
+    rec.push('done', msg('opDone'), model, [], loc.path);
     return rec.result(model);
   }
   const start = spliceRemove(d, loc.hit, rec);
   if (retrace) retrace(d, start, rec);
   const endFocus = start === null ? [] : [start];
-  rec.push('done', 'Operación terminada', d, endFocus, start === null ? [] : [start]);
+  rec.push('done', msg('opDone'), d, endFocus, start === null ? [] : [start]);
   return rec.result(d);
 }
 
@@ -175,7 +176,7 @@ export const bstAlgorithm: TreeAlgorithm<BinaryModel> = {
 
 export function numericKey(key: TreeKey): number {
   if (typeof key !== 'number' || !Number.isInteger(key)) {
-    throw new Error(`Clave no numérica: ${keyText(key)}`);
+    throw new MsgError(msg('errNotNumeric', key));
   }
   return key;
 }
