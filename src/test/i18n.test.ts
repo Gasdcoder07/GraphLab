@@ -12,6 +12,11 @@ import { toView } from '../lib/lists/trace';
 import { parseKey } from '../lib/trees/keys';
 import { TREE_ALGORITHMS, TREE_VARIANTS } from '../lib/trees/registry';
 import { mulberry32 } from '../lib/trees/seeds';
+import { complexityOf as hashComplexity } from '../lib/hash/analysis';
+import { checkHash } from '../lib/hash/checks';
+import { parseHashKey } from '../lib/hash/keys';
+import { emptyTable as emptyHash, fromKeys, insert as hashInsert, remove as hashRemove, resize as hashResize, search as hashSearch } from '../lib/hash/ops';
+import { buildHashSeed, HASH_VARIANT_IDS } from '../lib/hash/seeds';
 import type { TreeKey, TreeParams } from '../lib/trees/types';
 
 const LANGS = ['es', 'en'] as const;
@@ -110,6 +115,44 @@ describe('i18n: trazas de listas', () => {
     expectRendered((parseValue('x') as { error: Msg }).error);
     expectRendered((parseValue('5000') as { error: Msg }).error);
     expectRendered((parseIndex('-1') as { error: Msg }).error);
+  });
+});
+
+describe('i18n: trazas de tablas hash', () => {
+  for (const variant of HASH_VARIANT_IDS) {
+    it(`${variant}: todas las operaciones se traducen a ES y EN`, () => {
+      let model = buildHashSeed(variant, 'canonical', { n: 6, m: 11 });
+      const tomb = hashRemove(model, 33);
+      const results = [
+        hashInsert(model, 55),
+        hashInsert(model, 22),
+        hashInsert(model, -4),
+        hashSearch(model, 27),
+        hashSearch(model, 404),
+        hashSearch(emptyHash(variant, 7), 3),
+        hashRemove(model, 404),
+        tomb,
+        hashInsert(tomb.model, 66),
+        hashSearch(tomb.model, 44),
+        hashResize(model),
+        hashResize(tomb.model),
+        hashInsert(fromKeys('quadratic', 7, [0, 1, 2, 4]), 7),
+      ];
+      for (const r of results) r.steps.forEach((step) => expectRendered(step.message));
+      model = results[0].model;
+      for (const c of checkHash(model).checks) {
+        expectRendered(c.label);
+        expectRendered(c.value);
+      }
+      for (const row of hashComplexity(variant)) expectRendered(row.label);
+      expectRendered(caught(() => hashRemove(emptyHash(variant, 7), 1)));
+      expectRendered(caught(() => hashResize(emptyHash(variant, 47))));
+    });
+  }
+
+  it('los errores de entrada se traducen', () => {
+    expectRendered((parseHashKey('x') as { error: Msg }).error);
+    expectRendered(caught(() => hashInsert(fromKeys('linear', 5, [1, 2, 3, 4, 5]), 6)));
   });
 });
 

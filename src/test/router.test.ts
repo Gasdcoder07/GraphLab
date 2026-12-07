@@ -22,6 +22,11 @@ describe('parseRoute', () => {
     expect(parseRoute('#/lists/')).toEqual({ name: 'list' });
   });
 
+  it('resuelve el laboratorio de tablas hash', () => {
+    expect(parseRoute('#/hash')).toEqual({ name: 'hash' });
+    expect(parseRoute('#/hashes/')).toEqual({ name: 'hash' });
+  });
+
   it('resuelve rutas desconocidas como home', () => {
     expect(parseRoute('#/varios')).toEqual({ name: 'home' });
   });

@@ -5,9 +5,11 @@ import { Home } from './pages/Home';
 import { GraphLab } from './pages/GraphLab';
 import { TreeLab } from './pages/TreeLab';
 import { ListLab } from './pages/ListLab';
+import { HashLab } from './pages/HashLab';
 import { useGraphSession } from './state/useGraphSession';
 import { useTreeSession } from './state/useTreeSession';
 import { useListSession } from './state/useListSession';
+import { useHashSession } from './state/useHashSession';
 import { useT } from './prefs/PrefsProvider';
 
 export default function App() {
@@ -16,6 +18,7 @@ export default function App() {
   /* La sesión de árboles vive aquí para sobrevivir a la navegación, como la de grafos. */
   const treeSession = useTreeSession();
   const listSession = useListSession();
+  const hashSession = useHashSession();
   const t = useT();
 
   useEffect(() => {
@@ -30,7 +33,9 @@ export default function App() {
           ? t.titles.tree
           : route.name === 'list'
             ? t.titles.list
-            : t.titles.home;
+            : route.name === 'hash'
+              ? t.titles.hash
+              : t.titles.home;
   }, [route.name, t]);
 
   /* El menú de laboratorios vive aquí: su cierre animado sobrevive al cambio de ruta. */
@@ -41,7 +46,9 @@ export default function App() {
         ? 'trees'
         : route.name === 'list'
           ? 'linked-lists'
-          : 'home';
+          : route.name === 'hash'
+            ? 'hash-maps'
+            : 'home';
 
   return (
     <NavMenuProvider current={current}>
@@ -51,6 +58,8 @@ export default function App() {
         <TreeLab session={treeSession} />
       ) : route.name === 'list' ? (
         <ListLab session={listSession} />
+      ) : route.name === 'hash' ? (
+        <HashLab session={hashSession} />
       ) : (
         <Home onOpenGraph={() => navigate('/grafos')} />
       )}

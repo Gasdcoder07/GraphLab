@@ -688,6 +688,23 @@ Navegación directa entre laboratorios sin pasar por la home (`components/NavMen
 - **Interacción**: cierra con `Escape`, clic en el velo, botón `✕` o al navegar; foco al primer enlace al abrir y de vuelta al botón al cerrar; Tab circula dentro del panel; el `body` no desplaza mientras está abierto.
 - **`prefers-reduced-motion`**: sin transiciones ni retardos (regla global de `base.css`).
 
+## VI.10 Barra de operaciones: «operación primero»
+
+Patrón común de ÁRBOL/LAB, LISTA/LAB y HASH/LAB (`components/ops/`). GRAFO/LAB conserva sus modos de edición sobre el lienzo (`Toolbar`).
+
+```
+[ Insertar | Buscar | Eliminar | … ]            Deshacer   Limpiar
+[ sub-selector ] ( campo(s) de la operación )   [ ▶ Insertar 42 ]
+h(42) = 42 mod 47 = 42 · sondear desde ahí hasta una casilla libre
+```
+
+- **Fila 1**: selector de operación (`OpSegment`, `heroSegment`, `role="radiogroup"`, tabulación itinerante, `←/→/Inicio/Fin`) a la izquierda; acciones de **sesión** (`SessionActions`: `Deshacer`, `Limpiar`, fantasma) a la derecha. La operación elegida es estado local de la barra y empieza en `Insertar`; si deja de existir al cambiar de variante, cae a `Insertar`.
+- **Fila 2**: sub-selector compacto cuando la operación tiene variantes (`OpSegment size="sm"`), solo los campos que esa operación usa y un único botón de ejecución (`RunButton`, invertido, `type="submit"`: Enter ejecuta la operación seleccionada) con verbo, icono propio y argumento escrito en mono.
+- **Fila 3** (`OpPreview`): aviso de la última operación si lo hay; si no, **vista previa** de lo que hará la operación con lo escrito (fórmula, recorrido, coste) o el error de validación; con el campo vacío, la pista de la operación.
+- Iconos por operación: insertar `node`, buscar `search`, eliminar `trash`, redimensionar `refresh`, invertir `complement`, extraer `step-forward`.
+- Operación no aplicable (vacía, llena, sin capacidad): opción deshabilitada con `title` de causa y arreglo; el botón de ejecución hereda el mismo `title`.
+- **Representaciones** es una vista, no una operación: vive en el pie del lienzo, a la derecha de la leyenda (`RepresentationsButton`, fantasma, `aria-haspopup="dialog"`).
+
 ---
 
 # Parte VII — ÁRBOL/LAB (laboratorio de árboles)
@@ -700,7 +717,7 @@ Navegación directa entre laboratorios sin pasar por la home (`components/NavMen
 |---|---|
 | Cabecera `LabHeader` | Marca `ÁRBOL/LAB`; toggles `Claves` (`Índices` en heap), `Altura`, `Nulos` (solo binarios) y `Animar` |
 | `01 / Variantes` | Seis filas (BST, AVL, heap, rojo-negro, B-tree, trie), definición formal y semillas: `Ordenada`, `Aleatoria`, `Ejemplo`. Controles propios: `n`, tipo de heap (`Min-heap` / `Max-heap`) y orden `t ∈ {2, 3, 4}` |
-| Barra de operaciones | Campo de clave (`−999…999`) o palabra (`a–z`, 1–12 letras); `Insertar`, `Buscar`, `Eliminar`. Heap: `Insertar` y `Extraer raíz`. Además `Deshacer`, `Representaciones`, `Limpiar` |
+| Barra de operaciones | Patrón «operación primero» (VI.10). Operaciones `Insertar`, `Buscar`, `Eliminar`; heap: `Insertar` y `Extraer raíz` (sin campo). Campo de clave (`−999…999`) o palabra (`a–z`, 1–12 letras). Vista previa: recorrido de la variante y coste (`O(h)`, `O(log n)`, `O(t · log_t n)`, `O(\|w\|)`). `Representaciones` en el pie del lienzo |
 | Lienzo | Layout automático ordenado con el lenguaje del lienzo de grafos (fondo con viñeta y retícula de puntos). Interpolación entre pasos (240 ms); sin ella con `prefers-reduced-motion` o el toggle `Animar` apagado. Interacción: ver VII.5 |
 | Controles de paso | `|◀ ◀ ▶/❚❚ ▶ ▶|`, contador `paso k/n` y chip con el mensaje del paso actual. Atajos `←`, `→` y `Espacio` con foco dentro del laboratorio |
 | `02 / Análisis` | `|V|`, `h`, `hojas`; cota `⌊log₂ n⌋ ≤ h ≤ n − 1` en binarios y heap; badges de invariante; costo de la última operación (comparaciones, y rotaciones, intercambios o divisiones según la variante) |
@@ -757,7 +774,7 @@ LISTA/LAB replica la arquitectura de ÁRBOL/LAB (Parte VII): cada operación pro
 |---|---|
 | Cabecera `LabHeader` | Marca `LISTA/LAB`; toggles `Índices`, `Direcciones`, `Nulos` y `Animar` |
 | `01 / Variantes` | Cuatro filas (lista simple `SLL`, doble `DLL`, circular simple `CSLL`, circular doble `CDLL`), definición formal y semillas `Ordenada`, `Aleatoria`, `Ejemplo` con slider `Nodos (n)` |
-| Barra de operaciones | Campos `valor` (`−999…999`) y `posición` (`0…n`). `Al inicio`, `Al final` (Enter), `En posición`, `Buscar`, `Eliminar valor`, `Eliminar en i`, `Invertir`; además `Deshacer`, `Representaciones`, `Limpiar`. Máximo 16 nodos |
+| Barra de operaciones | Patrón «operación primero» (VI.10). Operaciones `Insertar` (sub-selector `Al inicio` · `Al final` · `En posición`, por defecto `Al final`), `Buscar`, `Eliminar` (sub-selector `Por valor` · `Por posición`) e `Invertir` (sin campos). Solo se muestran los campos que usa la operación: `valor` (`−999…999`) y/o `posición` (`0…n`). Vista previa con destino y coste. Máximo 16 nodos. `Representaciones` en el pie del lienzo |
 | Lienzo | Filas de izquierda a derecha; si no caben, la escala baja hasta 0.5 y luego salta de fila. Interpolación entre pasos (240 ms) salvo con `prefers-reduced-motion` o `Animar` apagado |
 | Controles de paso | Los de ÁRBOL/LAB (`StepControls` compartido), con atajos `←`, `→` y `Espacio` |
 | `02 / Análisis` | `n`, `enlaces`, `head`, `tail`; tabla de costes de la variante (con puntero tail); badges `Longitud`, `Fin`/`Cierre`, `Puntero tail`, `Enlaces dobles`/`Un sentido`; coste de la última operación (comparaciones, saltos, reenlaces) |
@@ -834,3 +851,55 @@ El tema claro no es el oscuro con blanco puro: es **papel hueso**, un papel cál
 - La notación matemática y los nombres de puntero de código (`head`, `tail`, `next`, `prev`, `curr`, `NULL`, `|V|`, `deg(v)`, `Kₙ`, `Ḡ`) no se traducen. Excepción: el puntero auxiliar `nuevo`, que en inglés es `new`.
 - Microcopy en inglés con las mismas reglas que en español: tono técnico, sin exclamaciones, títulos de panel en sentence case, kickers en mayúsculas mono, verbos en imperativo (`Insert`, `Delete`, `Load`) y un `title` que explique la causa en los controles deshabilitados.
 - Wordmarks: `GRAPH/LAB`, `TREE/LAB`, `LIST/LAB`. `DS/LAB` no cambia.
+
+---
+
+# Parte X — HASH/LAB (laboratorio de tablas hash)
+
+HASH/LAB replica la arquitectura de LISTA/LAB (Parte VIII), pero una tabla hash **no tiene nodos sino casillas indexadas**: cada paso de la traza es **un cálculo de hash o la visita a una casilla**. Ruta `#/hash` (alias `#/hashes`), accesible desde el menú de laboratorios (VI.9) y el selector de la home. El canvas (`lib/hashRenderer.ts`) mantiene la codificación monocroma de §7–§8.
+
+## X.1 Módulos
+
+| Módulo | Contenido |
+|---|---|
+| Cabecera `LabHeader` | Marca `HASH/LAB`; toggles `Índices`, `Sondeos`, `Clústeres` (deshabilitado en encadenamiento, con `title`) y `Animar` |
+| `01 / Variantes` | Cuatro filas (encadenamiento `CH`, sondeo lineal `LP`, cuadrático `QP`, doble hash `DH`), función de sondeo con la `m` actual (`h(k, i) = (k mod 11 + i²) mod 11`), semillas `Ejemplo`, `Aleatoria`, `Colisiones`, slider `Claves (n)` y segmento `Capacidad (m)` con primos 5…23 (se aplica al cargar semilla o limpiar) |
+| Barra de operaciones | Patrón «operación primero» (VI.10). Operaciones `Insertar`, `Buscar`, `Eliminar` (campo `clave`, `−999…999`) y `Redimensionar` (sin campo; `m → nextPrime(2m)`, máximo 47). Vista previa: `h(k)` (y `h₂(k)` en doble hash) más lo que hará la operación; en `Redimensionar`, `m → m′` y claves a reinsertar. Abierto: máximo `m` claves; encadenamiento: 32. `Representaciones` en el pie del lienzo |
+| Lienzo | Una fila de casillas; si no cabe, la escala baja y (solo abierto) la fila se parte en hasta 4. Interpolación por clave entre pasos (240 ms) salvo con `prefers-reduced-motion` o `Animar` apagado |
+| Controles de paso | `StepControls` compartido, con atajos `←`, `→` y `Espacio` |
+| `02 / Análisis` | `n`, `m`, `α`, `lápidas` (abierto) o `cubetas usadas`; aviso si `α > α_max` (`CH` 1, `LP`/`DH` 0,7, `QP` 0,5); sondeos por búsqueda (clúster o cadena más larga, medido, esperado con y sin éxito según Knuth); costes; badges `Tamaño`, `Claves únicas`, `Alcanzables`, `Factor de carga`, `Lápidas`; coste de la última operación (hash, sondeos, comparaciones, reubicadas) |
+| `03 / Representaciones` | Pestañas `Tabla` (`T[i]`, estado, clave, `h(k)`, sondeos; o la cadena), `Distribución` (barras por casilla + clústeres primarios) y `Sondeos` (secuencia de cada clave) |
+| Pie | `HASH/LAB`, `n claves`, `m = …`, `α = …`, variante, `paso k/n` |
+
+## X.2 Codificación de la tabla (extiende §8)
+
+| Elemento | Codificación |
+|---|---|
+| Casilla ocupada | Cuadrado radio ≤3 px con el degradado de la caja de lista y la clave en mono |
+| Casilla vacía | Solo contorno tenue sobre el fondo |
+| Lápida | Trama diagonal + `DEL`; nunca color |
+| Cubeta (encadenamiento) | Celda de puntero con su índice: punto y flecha hacia la cadena, o barra diagonal si `T[i] = NULL` |
+| Entrada de cadena | Caja `[clave · next]` colgando bajo su cubeta; barra diagonal en el último `next` |
+| Sondeo | Arcos por encima de la fila desde `h(k)`; el del paso en blanco 2.4 px, los anteriores al 50 %; ordinal `0, 1, 2…` invertido en la esquina de cada casilla (varios si el cuadrático repite) |
+| Foco del paso | Casilla o entrada invertida + halo |
+| Clave en curso | Píldora invertida `k = 42` sobre la casilla del foco, unida por un trazo discontinuo; al colocarse viaja hasta su casilla |
+| Rehash | Fila de píldoras `PENDIENTES` arriba; cada paso mueve una a la tabla nueva |
+| Clúster primario | Corchete bajo el tramo con `×longitud` (toggle `Clústeres`) |
+| Fórmula | Chip arriba a la derecha del lienzo con el cálculo del paso (`h(42, 2) = (9 + 2²) mod 11 = 2`) |
+
+## X.3 Interacción del lienzo
+
+- **Hover** sobre una clave: se dibuja su secuencia de sondeo (aunque `Sondeos` esté apagado) y el resto se atenúa. Chip de estado abajo a la izquierda: `[i] · clave k · h(k) = j · sondeos s` (o `cubeta i · cadena de n`, `vacía`, `lápida`).
+- **Clic** sobre una clave: la carga en el campo, sin ejecutar. No hay arrastre: las casillas son posiciones fijas del arreglo.
+
+## X.4 Microcopy
+
+- Los pasos nombran la casilla y el sondeo (`Sondeo 2: colisión en la casilla 2, ocupada por 44 ≠ 55`, `lápida en la casilla 1; se recuerda y se sigue sondeando para descartar duplicados`).
+- Insertar una clave repetida o no encontrar hueco (cuadrático con `α > 0,5`) produce traza pero no cambia la tabla; el mensaje dice la causa y la salida (`Redimensiona`).
+- Deshabilitados con `title` causa + solución (`La tabla está llena (11 claves): redimensiona o elimina alguna antes de insertar`).
+
+## X.5 Estado y ciclo de vida
+
+- La sesión (`state/useHashSession.ts`, reducer `state/hashReducer.ts`) vive en `App.tsx`. Todas las variantes arrancan con la semilla de ejemplo (`m = 11`, claves `22, 33, 5, 16, 27, 9, 44`: colisiones en 0 y 5).
+- Cada variante conserva su tabla. `Redimensionar` es una operación con historial; `Deshacer` la revierte. `Buscar`, un duplicado, una inserción sin hueco o una entrada inválida no añaden historial.
+- Borrado en abierto = lápida (perezoso); insertar reutiliza la primera lápida de la secuencia tras comprobar que la clave no está más adelante; el rehash descarta las lápidas.

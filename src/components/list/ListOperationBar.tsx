@@ -1,9 +1,14 @@
+import { useState } from 'react';
 import type { FormEvent, Ref } from 'react';
 import type { ListOp } from '../../state/listReducer';
+import { parseIndex, parseValue } from '../../lib/lists/keys';
 import { MAX_NODES } from '../../lib/lists/types';
-import { Icon } from '../ui/Icon';
-import { heroFocus, heroMeta, heroPill, heroPillGhost, heroPillNormal } from '../../styles/ui';
-import { formatMsg, type Msg } from '../../lib/msg';
+import type { IconName } from '../ui/Icon';
+import { OpSegment, type OpOption } from '../ops/OpSegment';
+import { OpPreview, RunButton } from '../ops/OpRun';
+import { SessionActions } from '../ops/SessionActions';
+import { heroField } from '../../styles/ui';
+import { formatMsg, msg, type Msg } from '../../lib/msg';
 import { useT } from '../../prefs/PrefsProvider';
 
 interface ListOperationBarProps {
@@ -19,17 +24,19 @@ interface ListOperationBarProps {
   onRun: (op: ListOp) => void;
   onUndo: () => void;
   onClear: () => void;
-  onOpenRepresentations: () => void;
 }
 
-const FIELD =
-  `h-[36px] px-[14px] rounded-full bg-[var(--hero-inset)] text-hero-text font-mono text-[13px] border-0 outline-none placeholder:text-hero-faint ${heroFocus} ` +
-  'focus-visible:outline-offset-0 max-[620px]:h-[44px]';
+/** Familia de operación: lo que elige el selector principal. */
+type Family = 'insert' | 'search' | 'remove' | 'reverse';
+type Where = 'insertHead' | 'insertTail' | 'insertAt';
+type By = 'removeValue' | 'removeAt';
 
-const PILL = `${heroPill} ${heroPillNormal} px-[14px]`;
-const GHOST = `${heroPill} ${heroPillGhost} px-[12px]`;
+const ICONS: Record<Family, IconName> = { insert: 'node', search: 'search', remove: 'trash', reverse: 'complement' };
 
-/** Operaciones sobre la lista: valor, posición y acciones con traza (DESIGN.md Parte VIII). */
+/**
+ * Operaciones sobre la lista, «operación primero» (DESIGN.md Parte VIII): familia, variante
+ * (dónde insertar, cómo eliminar) y solo los campos que esa variante usa.
+ */
 export function ListOperationBar({
   valueText,
   indexText,
@@ -42,101 +49,142 @@ export function ListOperationBar({
   onRun,
   onUndo,
   onClear,
-  onOpenRepresentations,
 }: ListOperationBarProps) {
-  const empty = size === 0;
-  const full = size >= MAX_NODES;
   const t = useT();
   const to = t.list.opBar;
-  const emptyTitle = to.empty;
-  const fullTitle = to.full(MAX_NODES);
+  const [family, setFamily] = useState<Family>('insert');
+  const [where, setWhere] = useState<Where>('insertTail');
+  const [by, setBy] = useState<By>('removeValue');
+  const op: ListOp = family === 'insert' ? where : family === 'remove' ? by : family;
+
+  const empty = size === 0;
+  const blocked: Record<Family, string | null> = {
+    insert: size >= MAX_NODES ? to.full(MAX_NODES) : null,
+    search: empty ? to.emptySearch : null,
+    remove: empty ? to.empty : null,
+    reverse: size < 2 ? to.reverseShort : null,
+  };
+  const familyTitles: Record<Family, string> = {
+    insert: to.insertTitle,
+    search: to.searchTitle,
+    remove: to.removeTitle,
+    reverse: to.reverseTitle,
+  };
+  const opTitles: Record<ListOp, string> = {
+    insertHead: to.insertHeadTitle,
+    insertTail: to.insertTailTitle,
+    insertAt: to.insertAtTitle,
+    search: to.searchTitle,
+    removeValue: to.removeValueTitle,
+    removeAt: to.removeAtTitle,
+    reverse: to.reverseTitle,
+  };
+  const options: Array<OpOption<Family>> = (['insert', 'search', 'remove', 'reverse'] as const).map((id) => ({
+    id,
+    label: to[id],
+    icon: ICONS[id],
+    disabled: blocked[id] !== null,
+    title: blocked[id] ?? familyTitles[id],
+  }));
+
+  const usesValue = op !== 'reverse' && op !== 'removeAt';
+  const usesIndex = op === 'insertAt' || op === 'removeAt';
+  const rawValue = valueText.trim();
+  const rawIndex = indexText.trim();
+
+  /* Vista previa: primero el error del primer campo que falle; si falta algo, la pista. */
+  let preview: string | null = null;
+  const value = usesValue && rawValue ? parseValue(rawValue) : null;
+  const index = usesIndex && rawIndex ? parseIndex(rawIndex) : null;
+  const maxIndex = op === 'insertAt' ? size : size - 1;
+  if (value && !value.ok) preview = formatMsg(t.lib, value.error);
+  else if (index && !index.ok) preview = formatMsg(t.lib, index.error);
+  else if (index?.ok && index.value > maxIndex) {
+    preview = formatMsg(t.lib, op === 'insertAt' ? msg('listInsertRange', maxIndex) : msg('listRemoveRange', maxIndex));
+  } else if (op === 'reverse') preview = size >= 2 ? to.preview.reverse(size) : null;
+  else if (op === 'removeAt') preview = index?.ok ? to.preview.removeAt(index.value) : null;
+  else if (value?.ok) {
+    if (op === 'insertAt') preview = index?.ok ? to.preview.insertAt(value.value, index.value) : null;
+    else preview = to.preview[op](value.value);
+  }
+
+  const hint =
+    op === 'insertAt' ? to.hint.insertAt : op === 'insertHead' || op === 'insertTail' ? to.hint.insert : op === 'reverse' ? to.reverseShort : to.hint[op];
+
+  const arg = [usesValue ? rawValue : '', usesIndex && rawIndex ? `@${rawIndex}` : ''].filter(Boolean).join(' ');
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    onRun('insertTail');
+    if (blocked[family] === null) onRun(op);
   };
 
   return (
     <div className="flex flex-col gap-[10px]">
-      <form className="flex flex-wrap items-center gap-2" onSubmit={submit} aria-label={to.label}>
-        <input
-          ref={valueRef}
-          className={`${FIELD} flex-1 min-w-[120px]`}
-          value={valueText}
-          onChange={(event) => onValueChange(event.target.value)}
-          placeholder={to.valuePlaceholder}
-          aria-label={to.value}
-          autoComplete="off"
-          spellCheck={false}
-        />
-        <input
-          className={`${FIELD} w-[118px]`}
-          value={indexText}
-          onChange={(event) => onIndexChange(event.target.value)}
-          placeholder={to.indexPlaceholder(size)}
-          aria-label={to.index}
-          inputMode="numeric"
-          autoComplete="off"
-          spellCheck={false}
-        />
-        <button type="button" className={PILL} onClick={() => onRun('insertHead')} disabled={full} title={full ? fullTitle : to.insertHeadTitle}>
-          <Icon name="edge" size={15} />
-          {to.atHead}
-        </button>
-        <button type="submit" className={PILL} disabled={full} title={full ? fullTitle : to.insertTailTitle}>
-          <Icon name="edge" size={15} />
-          {to.atTail}
-        </button>
-        <button type="button" className={PILL} onClick={() => onRun('insertAt')} disabled={full} title={full ? fullTitle : to.insertAtTitle}>
-          <Icon name="edge" size={15} />
-          {to.atIndex}
-        </button>
-      </form>
-
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className={PILL} onClick={() => onRun('search')} disabled={empty} title={empty ? to.emptySearch : to.searchTitle}>
-            <Icon name="search" size={15} />
-            {to.search}
-          </button>
-          <button type="button" className={PILL} onClick={() => onRun('removeValue')} disabled={empty} title={empty ? emptyTitle : to.removeValueTitle}>
-            <Icon name="trash" size={15} />
-            {to.removeValue}
-          </button>
-          <button type="button" className={PILL} onClick={() => onRun('removeAt')} disabled={empty} title={empty ? emptyTitle : to.removeAtTitle}>
-            <Icon name="trash" size={15} />
-            {to.removeAt}
-          </button>
-          <button
-            type="button"
-            className={PILL}
-            onClick={() => onRun('reverse')}
-            disabled={size < 2}
-            title={size < 2 ? to.reverseShort : to.reverseTitle}
-          >
-            <Icon name="refresh" size={15} />
-            {to.reverse}
-          </button>
-        </div>
-        <div className="flex flex-wrap items-center gap-1">
-          <button type="button" className={GHOST} onClick={onUndo} disabled={!canUndo} title={canUndo ? to.undoTitle : to.undoDisabled}>
-            <Icon name="undo" size={15} />
-            {to.undo}
-          </button>
-          <button type="button" className={GHOST} onClick={onOpenRepresentations}>
-            <Icon name="list" size={15} />
-            {to.representations}
-          </button>
-          <button type="button" className={GHOST} onClick={onClear} disabled={empty} title={empty ? to.clearDisabled : to.clearTitle}>
-            <Icon name="clear" size={15} />
-            {to.clear}
-          </button>
-        </div>
+        <OpSegment options={options} value={family} onChange={setFamily} label={to.opsLabel} />
+        <SessionActions canUndo={canUndo} onUndo={onUndo} onClear={onClear} clearDisabled={empty} texts={to} />
       </div>
 
-      <p className={`${heroMeta} min-h-[16px] m-0 normal-case tracking-[0.02em] ${notice ? 'text-hero-text' : 'text-hero-faint'}`} role="alert">
-        {notice ? formatMsg(t.lib, notice) : to.hint}
-      </p>
+      <form className="flex flex-wrap items-center gap-2" onSubmit={submit} aria-label={to.label}>
+        {family === 'insert' && (
+          <OpSegment
+            size="sm"
+            label={to.whereLabel}
+            value={where}
+            onChange={setWhere}
+            options={[
+              { id: 'insertHead', label: to.atHead, title: to.insertHeadTitle },
+              { id: 'insertTail', label: to.atTail, title: to.insertTailTitle },
+              { id: 'insertAt', label: to.atIndex, title: to.insertAtTitle },
+            ]}
+          />
+        )}
+        {family === 'remove' && (
+          <OpSegment
+            size="sm"
+            label={to.byLabel}
+            value={by}
+            onChange={setBy}
+            options={[
+              { id: 'removeValue', label: to.byValue, title: to.removeValueTitle },
+              { id: 'removeAt', label: to.byIndex, title: to.removeAtTitle },
+            ]}
+          />
+        )}
+        {usesValue && (
+          <input
+            ref={valueRef}
+            className={`${heroField} flex-1 min-w-[120px]`}
+            value={valueText}
+            onChange={(event) => onValueChange(event.target.value)}
+            placeholder={to.valuePlaceholder}
+            aria-label={to.value}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        )}
+        {usesIndex && (
+          <input
+            className={`${heroField} ${usesValue ? 'w-[118px]' : 'flex-1 min-w-[120px]'}`}
+            value={indexText}
+            onChange={(event) => onIndexChange(event.target.value)}
+            placeholder={to.indexPlaceholder(Math.max(0, maxIndex))}
+            aria-label={to.index}
+            inputMode="numeric"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        )}
+        <RunButton
+          icon={ICONS[family]}
+          label={to[family]}
+          arg={arg}
+          disabled={blocked[family] !== null}
+          title={blocked[family] ?? `${opTitles[op]} · ${to.runTitle}`}
+        />
+      </form>
+
+      <OpPreview notice={notice ? formatMsg(t.lib, notice) : null} preview={preview} hint={hint} />
     </div>
   );
 }

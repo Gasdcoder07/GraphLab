@@ -1,8 +1,13 @@
+import { useState } from 'react';
 import type { FormEvent, Ref } from 'react';
 import type { TreeOp } from '../../state/treeReducer';
+import { parseKey } from '../../lib/trees/keys';
 import type { TreeVariant } from '../../lib/trees/types';
-import { Icon } from '../ui/Icon';
-import { heroFocus, heroPill, heroPillGhost, heroPillNormal, heroMeta } from '../../styles/ui';
+import type { IconName } from '../ui/Icon';
+import { OpSegment, type OpOption } from '../ops/OpSegment';
+import { OpPreview, RunButton } from '../ops/OpRun';
+import { SessionActions } from '../ops/SessionActions';
+import { heroField } from '../../styles/ui';
 import { formatMsg, type Msg } from '../../lib/msg';
 import { useT } from '../../prefs/PrefsProvider';
 
@@ -18,14 +23,14 @@ interface OperationBarProps {
   onRun: (op: TreeOp, text: string) => void;
   onUndo: () => void;
   onClear: () => void;
-  onOpenRepresentations: () => void;
 }
 
-const FIELD =
-  `flex-1 min-w-[140px] h-[36px] px-[14px] rounded-full bg-[var(--hero-inset)] text-hero-text font-mono text-[13px] border-0 outline-none placeholder:text-hero-faint ${heroFocus} ` +
-  'focus-visible:outline-offset-0 max-[620px]:h-[44px]';
+/** Operación elegida: en el heap, `extract` sustituye a buscar y eliminar. */
+type BarOp = TreeOp | 'extract';
 
-/** Operaciones sobre el árbol: campo de clave o palabra + acciones (DESIGN.md Parte VII). */
+const ICONS: Record<BarOp, IconName> = { insert: 'node', search: 'search', remove: 'trash', extract: 'step-forward' };
+
+/** Operaciones sobre el árbol, «operación primero»: operación, clave o palabra y vista previa (DESIGN.md Parte VII). */
 export function OperationBar({
   variant,
   text,
@@ -37,96 +42,93 @@ export function OperationBar({
   onRun,
   onUndo,
   onClear,
-  onOpenRepresentations,
 }: OperationBarProps) {
   const t = useT();
   const to = t.tree.opBar;
   const isHeap = variant === 'heap';
   const isTrie = variant === 'trie';
+  const available: BarOp[] = isHeap ? ['insert', 'extract'] : ['insert', 'search', 'remove'];
+  const [chosen, setChosen] = useState<BarOp>('insert');
+  /* Al cambiar de variante, una operación que ya no existe cae a insertar. */
+  const op: BarOp = available.includes(chosen) ? chosen : 'insert';
 
-  const submit = (op: TreeOp) => (event?: FormEvent) => {
-    event?.preventDefault();
-    onRun(op, text);
+  const labels: Record<BarOp, string> = { ...t.tree.ops, extract: to.extract };
+  const titles: Record<BarOp, string> = {
+    insert: to.insertTitle,
+    search: to.searchTitle,
+    remove: to.removeTitle,
+    extract: to.extractTitle,
+  };
+  const blocked = (id: BarOp): string | null => (id === 'extract' && isEmpty ? to.extractEmpty : null);
+  const options: Array<OpOption<BarOp>> = available.map((id) => ({
+    id,
+    label: labels[id],
+    icon: ICONS[id],
+    disabled: blocked(id) !== null,
+    title: blocked(id) ?? titles[id],
+  }));
+
+  const usesKey = op !== 'extract';
+  const raw = text.trim();
+  const cost = to.costs[variant];
+  let preview: string | null = null;
+  if (op === 'extract') {
+    preview = isEmpty ? null : `${to.preview.extract} · ${cost}`;
+  } else if (raw) {
+    const parsed = parseKey(variant, raw);
+    if (!parsed.ok) preview = formatMsg(t.lib, parsed.error);
+    else {
+      const k = String(parsed.key);
+      const what =
+        op === 'insert'
+          ? to.preview.insert[variant](k)
+          : op === 'search'
+            ? to.preview.search[isTrie ? 'trie' : 'keys'](k)
+            : variant === 'heap'
+              ? ''
+              : to.preview.remove[variant](k);
+      preview = `${what} · ${cost}`;
+    }
+  }
+  const hint = op === 'extract' ? (blocked('extract') ?? '') : (isTrie ? to.hintWord : to.hintKey) + (op === 'insert' ? '' : to.pickHint);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (blocked(op) !== null) return;
+    if (op === 'extract') onRun('remove', '0');
+    else onRun(op, text);
   };
 
   return (
     <div className="flex flex-col gap-[10px]">
-      <form className="flex flex-wrap items-center gap-2" onSubmit={submit('insert')} role="search" aria-label={to.label}>
-        <input
-          ref={inputRef}
-          className={FIELD}
-          value={text}
-          onChange={(event) => onTextChange(event.target.value)}
-          placeholder={isTrie ? to.wordPlaceholder : to.keyPlaceholder}
-          aria-label={isTrie ? to.word : to.key}
-          autoComplete="off"
-          spellCheck={false}
-        />
-        <button type="submit" className={`${heroPill} ${heroPillNormal}`}>
-          <Icon name="edge" size={15} />
-          {t.tree.ops.insert}
-        </button>
-        {!isHeap && (
-          <button type="button" className={`${heroPill} ${heroPillNormal}`} onClick={submit('search')}>
-            <Icon name="search" size={15} />
-            {t.tree.ops.search}
-          </button>
-        )}
-        {!isHeap && (
-          <button type="button" className={`${heroPill} ${heroPillNormal}`} onClick={submit('remove')}>
-            <Icon name="trash" size={15} />
-            {t.tree.ops.remove}
-          </button>
-        )}
-        {isHeap && (
-          <button
-            type="button"
-            className={`${heroPill} ${heroPillNormal}`}
-            onClick={() => onRun('remove', '0')}
-            title={isEmpty ? to.extractEmpty : to.extractTitle}
-            disabled={isEmpty}
-          >
-            <Icon name="step-forward" size={15} />
-            {to.extract}
-          </button>
-        )}
-      </form>
-
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className={`${heroPill} ${heroPillGhost}`}
-            onClick={onUndo}
-            disabled={!canUndo}
-            title={canUndo ? to.undoTitle : to.undoDisabled}
-          >
-            <Icon name="undo" size={15} />
-            {to.undo}
-          </button>
-          <button type="button" className={`${heroPill} ${heroPillGhost}`} onClick={onOpenRepresentations}>
-            <Icon name="list" size={15} />
-            {to.representations}
-          </button>
-        </div>
-        <button
-          type="button"
-          className={`${heroPill} ${heroPillGhost}`}
-          onClick={onClear}
-          disabled={isEmpty}
-          title={isEmpty ? to.clearDisabled : to.clearTitle}
-        >
-          <Icon name="clear" size={15} />
-          {to.clear}
-        </button>
+        <OpSegment options={options} value={op} onChange={setChosen} label={to.opsLabel} />
+        <SessionActions canUndo={canUndo} onUndo={onUndo} onClear={onClear} clearDisabled={isEmpty} texts={to} />
       </div>
 
-      <p
-        className={`${heroMeta} min-h-[16px] m-0 normal-case tracking-[0.02em] ${notice ? 'text-hero-text' : 'text-hero-faint'}`}
-        role="alert"
-      >
-        {notice ? formatMsg(t.lib, notice) : isTrie ? to.hintWord : to.hintKey}
-      </p>
+      <form className="flex flex-wrap items-center gap-2" onSubmit={submit} role="search" aria-label={to.label}>
+        {usesKey && (
+          <input
+            ref={inputRef}
+            className={`${heroField} flex-1 min-w-[140px]`}
+            value={text}
+            onChange={(event) => onTextChange(event.target.value)}
+            placeholder={isTrie ? to.wordPlaceholder : to.keyPlaceholder}
+            aria-label={isTrie ? to.word : to.key}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        )}
+        <RunButton
+          icon={ICONS[op]}
+          label={labels[op]}
+          arg={usesKey ? raw : undefined}
+          disabled={blocked(op) !== null}
+          title={blocked(op) ?? `${titles[op]} · ${to.runTitle}`}
+        />
+      </form>
+
+      <OpPreview notice={notice ? formatMsg(t.lib, notice) : null} preview={preview} hint={hint} />
     </div>
   );
 }

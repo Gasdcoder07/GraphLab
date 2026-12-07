@@ -149,12 +149,17 @@ export function TreeLab({ session }: TreeLabProps) {
                 onRun={handlers.run}
                 onUndo={handlers.undo}
                 onClear={handlers.clear}
-                onOpenRepresentations={() => setRepresentationsOpen(true)}
               />
             </div>
           </div>
 
-          <TreeStage scene={scene} animate={state.animate} label={stageLabel} onPickNode={handlePickNode} />
+          <TreeStage
+            scene={scene}
+            animate={state.animate}
+            label={stageLabel}
+            onPickNode={handlePickNode}
+            onOpenRepresentations={() => setRepresentationsOpen(true)}
+          />
 
           <div className={heroCard}>
             <div className={heroCardBody}>

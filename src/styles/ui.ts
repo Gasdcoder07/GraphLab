@@ -30,6 +30,11 @@ export const heroMeta =
 export const heroFocus =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hero-text';
 
+/** Campo de texto en píldora de las barras de operaciones. */
+export const heroField =
+  `h-[36px] px-[14px] rounded-full bg-[var(--hero-inset)] text-hero-text font-mono text-[13px] border-0 outline-none placeholder:text-hero-faint ${heroFocus} ` +
+  'focus-visible:outline-offset-0 max-[620px]:h-[44px]';
+
 /** Superficie hundida (fórmulas, matrices, vacíos) dentro de un `heroCard`. */
 export const heroInset = 'rounded-[12px] bg-[var(--hero-inset)]';
 

@@ -5,6 +5,7 @@ import { prefixOf } from '../../lib/trees/pick';
 import type { NodeId, TreeView, TreeVariant } from '../../lib/trees/types';
 import type { Size } from '../../types';
 import { Icon } from '../ui/Icon';
+import { RepresentationsButton } from '../ops/OpRun';
 import { heroCard } from '../../styles/ui';
 import { useCanvasPalette, useT } from '../../prefs/PrefsProvider';
 import type { Messages } from '../../i18n';
@@ -17,6 +18,7 @@ interface TreeStageProps {
   label: string;
   /** Clic sin arrastre sobre un nodo (`keyIndex` = celda en el B-tree). */
   onPickNode: (id: NodeId, keyIndex: number) => void;
+  onOpenRepresentations: () => void;
 }
 
 const CHIP =
@@ -52,7 +54,7 @@ function nodeStatus(view: TreeView, variant: TreeVariant, id: NodeId | null, ts:
 }
 
 /** Lienzo del árbol: layout automático con tween, hover del subárbol, arrastre elástico y pulso de recorrido. */
-export function TreeStage({ scene, animate, label, onPickNode }: TreeStageProps) {
+export function TreeStage({ scene, animate, label, onPickNode, onOpenRepresentations }: TreeStageProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<TreeRenderer | null>(null);
@@ -60,7 +62,8 @@ export function TreeStage({ scene, animate, label, onPickNode }: TreeStageProps)
   const pressRef = useRef<{ id: NodeId; keyIndex: number; x: number; y: number; moved: boolean } | null>(null);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const palette = useCanvasPalette();
-  const ts = useT().tree.stage;
+  const tt = useT().tree;
+  const ts = tt.stage;
   const [motion] = useState(
     () => typeof window === 'undefined' || !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
@@ -280,9 +283,10 @@ export function TreeStage({ scene, animate, label, onPickNode }: TreeStageProps)
             </span>
           )}
         </div>
-        <span className="tabular-nums text-hero-text whitespace-nowrap max-[620px]:w-full">
-          {nodeStatus(scene.view, variant, hoveredId, ts)}
-        </span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-[620px]:w-full max-[620px]:justify-between">
+          <span className="tabular-nums text-hero-text whitespace-nowrap">{nodeStatus(scene.view, variant, hoveredId, ts)}</span>
+          <RepresentationsButton label={tt.opBar.representations} onOpen={onOpenRepresentations} />
+        </div>
       </div>
     </section>
   );

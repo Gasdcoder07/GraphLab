@@ -13,11 +13,13 @@ export const common: Pick<Messages, 'prefs' | 'titles' | 'wordmarks' | 'labHeade
     graph: 'GRAPH/LAB · Graph lab · DSLAB',
     tree: 'TREE/LAB · Tree lab · DSLAB',
     list: 'LIST/LAB · Linked list lab · DSLAB',
+    hash: 'HASH/LAB · Hash table lab · DSLAB',
   },
   wordmarks: {
     graph: ['GRAPH', 'LAB'],
     tree: ['TREE', 'LAB'],
     list: ['LIST', 'LAB'],
+    hash: ['HASH', 'LAB'],
   },
   labHeader: {
     back: 'Back to DS/LAB',
@@ -64,8 +66,9 @@ export const common: Pick<Messages, 'prefs' | 'titles' | 'wordmarks' | 'labHeade
       name: 'Hash maps',
       domain: 'DATA STRUCTURES',
       summary: 'Buckets, collisions and load factor.',
-      detail: 'Hash tables with buckets, collision strategies and load factor analysis.',
-      features: ['Buckets and hash function', 'Collision resolution', 'Load factor'],
+      detail:
+        'Chaining, linear, quadratic and double hashing step by step: every h(k), every probe, tombstones and rehash.',
+      features: ['Chaining and open addressing', 'Probe arcs and tombstones', 'Load factor and rehash'],
     },
   },
 };

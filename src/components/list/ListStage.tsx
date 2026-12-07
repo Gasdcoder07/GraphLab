@@ -6,6 +6,7 @@ import type { ListView, NodeId } from '../../lib/lists/types';
 import { isCircular, isDoubly } from '../../lib/lists/types';
 import type { Size } from '../../types';
 import { Icon } from '../ui/Icon';
+import { RepresentationsButton } from '../ops/OpRun';
 import { heroCard } from '../../styles/ui';
 import { useCanvasPalette, useT } from '../../prefs/PrefsProvider';
 import type { Messages } from '../../i18n';
@@ -18,6 +19,7 @@ interface ListStageProps {
   label: string;
   /** Clic sin arrastre sobre un nodo: carga su valor y su posición en los campos. */
   onPickNode: (id: NodeId) => void;
+  onOpenRepresentations: () => void;
 }
 
 const CHIP =
@@ -42,7 +44,7 @@ function nodeStatus(view: ListView, id: NodeId | null, ts: Messages['list']['sta
 }
 
 /** Lienzo de la lista: filas con tween, hover de punteros, arrastre elástico y pulso de recorrido. */
-export function ListStage({ scene, animate, label, onPickNode }: ListStageProps) {
+export function ListStage({ scene, animate, label, onPickNode, onOpenRepresentations }: ListStageProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<ListRenderer | null>(null);
@@ -50,7 +52,8 @@ export function ListStage({ scene, animate, label, onPickNode }: ListStageProps)
   const pressRef = useRef<{ id: NodeId; x: number; y: number; moved: boolean } | null>(null);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const palette = useCanvasPalette();
-  const ts = useT().list.stage;
+  const tl = useT().list;
+  const ts = tl.stage;
   const [motion] = useState(
     () => typeof window === 'undefined' || !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
@@ -255,6 +258,7 @@ export function ListStage({ scene, animate, label, onPickNode }: ListStageProps)
             </span>
           )}
         </div>
+        <RepresentationsButton label={tl.opBar.representations} onOpen={onOpenRepresentations} />
       </div>
     </section>
   );

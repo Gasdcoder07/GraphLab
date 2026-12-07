@@ -160,12 +160,17 @@ export function ListLab({ session }: ListLabProps) {
                 onRun={run}
                 onUndo={handlers.undo}
                 onClear={handlers.clear}
-                onOpenRepresentations={() => setRepresentationsOpen(true)}
               />
             </div>
           </div>
 
-          <ListStage scene={scene} animate={state.animate} label={stageLabel} onPickNode={handlePickNode} />
+          <ListStage
+            scene={scene}
+            animate={state.animate}
+            label={stageLabel}
+            onPickNode={handlePickNode}
+            onOpenRepresentations={() => setRepresentationsOpen(true)}
+          />
 
           <div className={heroCard}>
             <div className={heroCardBody}>

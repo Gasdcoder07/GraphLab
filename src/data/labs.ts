@@ -24,7 +24,7 @@ export const LAB_ENTRIES: LabEntry[] = [
   { id: 'graphs', index: '01', status: 'active', href: '#/grafos' },
   { id: 'linked-lists', index: '02', status: 'active', href: '#/listas' },
   { id: 'trees', index: '03', status: 'active', href: '#/arboles' },
-  { id: 'hash-maps', index: '04', status: 'design' },
+  { id: 'hash-maps', index: '04', status: 'active', href: '#/hash' },
 ];
 
 /** Módulos con el copy del idioma activo. */

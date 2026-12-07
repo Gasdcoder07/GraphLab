@@ -5,6 +5,7 @@
  */
 import { common } from './es/common';
 import { graph } from './es/graph';
+import { hash } from './es/hash';
 import { home } from './es/home';
 import { lib } from './es/lib';
 import { list } from './es/list';
@@ -17,6 +18,7 @@ export const es = {
   steps,
   tree,
   list,
+  hash,
   lib,
 };
 

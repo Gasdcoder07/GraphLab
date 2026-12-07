@@ -12,11 +12,13 @@ export const common = {
     graph: 'GRAFO/LAB · Laboratorio de grafos · DSLAB',
     tree: 'ÁRBOL/LAB · Laboratorio de árboles · DSLAB',
     list: 'LISTA/LAB · Laboratorio de listas enlazadas · DSLAB',
+    hash: 'HASH/LAB · Laboratorio de tablas hash · DSLAB',
   },
   wordmarks: {
     graph: ['GRAFO', 'LAB'] as [string, string],
     tree: ['ÁRBOL', 'LAB'] as [string, string],
     list: ['LISTA', 'LAB'] as [string, string],
+    hash: ['HASH', 'LAB'] as [string, string],
   },
   labHeader: {
     back: 'Volver a DS/LAB',
@@ -63,8 +65,9 @@ export const common = {
       name: 'Hash maps',
       domain: 'ESTRUCTURAS DE DATOS',
       summary: 'Buckets, colisiones y factor de carga.',
-      detail: 'Tablas hash con cubetas, estrategias de colisión y análisis del factor de carga.',
-      features: ['Cubetas y función hash', 'Resolución de colisiones', 'Factor de carga'],
+      detail:
+        'Encadenamiento, sondeo lineal, cuadrático y doble hash paso a paso: cada cálculo de h(k), cada sondeo, lápidas y rehash.',
+      features: ['Encadenamiento y direccionamiento abierto', 'Sondeo con arcos y lápidas', 'Factor de carga y rehash'],
     },
   },
 };

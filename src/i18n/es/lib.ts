@@ -222,6 +222,73 @@ export const lib = {
   listOneWay: () => 'Un sentido',
   listOnlyNext: () => 'solo next',
   listPrevPresent: () => 'prev presente',
+  /* ---- Tablas hash: trazas ------------------------------------------------ */
+  hashBucket: (key: number, j: number) => `Se calcula h(${key}) = ${j}: la clave pertenece a la cubeta ${j}`,
+  hashSlot: (key: number, h: number) => `Se calcula h(${key}) = ${h}: el sondeo empieza en la casilla ${h}`,
+  chainEmpty: (j: number) => `La cubeta ${j} está vacía: T[${j}] = NULL`,
+  chainCompare: (j: number, p: number, value: number, key: number) =>
+    `Cadena de la cubeta ${j}, nodo ${p}: ${value} ≠ ${key}; se sigue con next`,
+  chainAppend: (key: number, j: number, len: number, n: number, m: number) =>
+    `${key} se enlaza al final de la cadena de la cubeta ${j} (longitud ${len}) · α = ${n}/${m}`,
+  chainFound: (key: number, j: number, p: number, comparisons: number) =>
+    `${key} encontrado en la cubeta ${j}, nodo ${p}, tras ${comparisons} comparaciones`,
+  chainRemoved: (key: number, j: number, n: number, m: number) =>
+    `${key} se desenlaza de la cadena de la cubeta ${j}: su anterior apunta a su siguiente · α = ${n}/${m}`,
+  chainNotFoundEmpty: (key: number, j: number) => `La cubeta ${j} está vacía: ${key} no está en la tabla`,
+  chainNotFound: (key: number, j: number, len: number) =>
+    `Fin de la cadena de la cubeta ${j}: ${key} no está en la tabla (${len} comparaciones)`,
+  hashDuplicate: (key: number, j: number) => `${key} ya está en la posición ${j}: la tabla no cambia`,
+  probeEmpty: (i: number, j: number) => `Sondeo ${i}: la casilla ${j} está vacía`,
+  probeCollision: (i: number, j: number, other: number, key: number) =>
+    `Sondeo ${i}: colisión en la casilla ${j}, ocupada por ${other} ≠ ${key}`,
+  probeTombRemember: (i: number, j: number) =>
+    `Sondeo ${i}: lápida en la casilla ${j}; se recuerda y se sigue sondeando para descartar duplicados`,
+  probeTombAgain: (i: number, j: number) => `Sondeo ${i}: otra lápida en la casilla ${j}; se sigue sondeando`,
+  probeTombSkip: (i: number, j: number) => `Sondeo ${i}: lápida en la casilla ${j}; la búsqueda continúa`,
+  hashPlaced: (key: number, j: number, probes: number, n: number, m: number) =>
+    `${key} se guarda en la casilla ${j} tras ${probes} sondeos · α = ${n}/${m}`,
+  hashPlacedTomb: (key: number, j: number, probes: number, n: number, m: number) =>
+    `${key} reutiliza la lápida de la casilla ${j} (${probes} sondeos) · α = ${n}/${m}`,
+  hashNoSlot: (key: number, probes: number) =>
+    `Tras ${probes} sondeos no hay casilla libre para ${key}: la tabla no cambia. Redimensiona o elimina claves`,
+  hashNoSlotQuadratic: (key: number, probes: number) =>
+    `Tras ${probes} sondeos no hay casilla libre para ${key}: con α > 0,5 el sondeo cuadrático no visita todas las casillas. Redimensiona`,
+  hashFound: (key: number, j: number, probes: number) => `${key} encontrado en la casilla ${j} tras ${probes} sondeos`,
+  hashNotFoundEmpty: (i: number, j: number, key: number) =>
+    `Sondeo ${i}: la casilla ${j} está vacía, así que ${key} no está en la tabla`,
+  hashNotFoundAll: (key: number, probes: number) => `Tras ${probes} sondeos sin encontrarlo: ${key} no está en la tabla`,
+  hashTombstoned: (key: number, j: number, n: number, m: number) =>
+    `${key} se sustituye por una lápida en la casilla ${j}: las búsquedas que pasaban por aquí siguen funcionando · α = ${n}/${m}`,
+  hashResizeStart: (m: number, m2: number, n: number, tombs: number) =>
+    `Rehash: m = ${m} → ${m2}. Se reinsertan ${n} claves con la nueva función${tombs > 0 ? ` y se descartan ${tombs} lápidas` : ''}`,
+  hashMove: (key: number, j: number, probes: number) => `${key} se reinserta en la posición ${j} (${probes} sondeos)`,
+
+  /* ---- Tablas hash: errores ---------------------------------------------- */
+  hashTableFull: (n: number) => `La tabla está llena (${n} claves): redimensiona o elimina alguna antes de insertar.`,
+  hashChainLimit: (max: number) => `La tabla admite como máximo ${max} claves: elimina alguna antes de insertar.`,
+  hashEmptyRemove: () => 'La tabla está vacía: inserta una clave antes de eliminar.',
+  hashResizeMax: (max: number) => `La capacidad no puede superar ${max} casillas: elimina claves en lugar de redimensionar.`,
+
+  /* ---- Tablas hash: complejidad e invariantes ----------------------------- */
+  cxHashSearch: () => 'Buscar (promedio)',
+  cxHashInsert: () => 'Insertar (promedio)',
+  cxHashRemove: () => 'Eliminar (promedio)',
+  cxHashWorst: () => 'Peor caso',
+  cxHashResize: () => 'Redimensionar',
+  hashSizeCheck: () => 'Tamaño',
+  hashKeysCount: (n: number) => `${n} claves`,
+  hashUnique: () => 'Claves únicas',
+  hashNoDuplicates: () => 'sin duplicados',
+  hashDuplicates: () => 'duplicadas',
+  hashReachable: () => 'Alcanzables',
+  hashFromHome: () => 'desde h(k)',
+  hashInHomeBucket: () => 'en su cubeta',
+  hashLost: () => 'clave perdida',
+  hashLoad: () => 'Factor de carga',
+  hashAlphaVs: (alpha: number, max: number) =>
+    `α = ${alpha.toFixed(2).replace('.', ',')} ${alpha <= max ? '≤' : '>'} ${max.toFixed(1).replace('.', ',')}`,
+  hashTombsCheck: () => 'Lápidas',
+  hashTombsCount: (n: number) => `${n} contadas`,
 };
 
 export type LibTexts = typeof lib;
