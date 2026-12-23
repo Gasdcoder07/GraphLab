@@ -1,6 +1,5 @@
-import { heroBody, heroCard, heroHeadline, heroLabel } from '../../styles/ui';
-import { StatusPill } from '../ui/StatusPill';
-import { HOME_SECTION_IDS, ROADMAP_GLYPHS, pad2, type HomeSectionKey } from '../../data/homeContent';
+import { heroBody, heroHeadline, heroLabel } from '../../styles/ui';
+import { HOME_SECTION_IDS, pad2, type HomeSectionKey } from '../../data/homeContent';
 import { useT } from '../../prefs/PrefsProvider';
 
 /**
@@ -38,7 +37,8 @@ export function HomeSectionHeader({ sectionKey, meta }: { sectionKey: HomeSectio
   );
 }
 
-const SECTION = 'scroll-mt-32';
+/** Margen de anclaje: la cabecera queda bajo la franja de `ScrollBlur`. */
+export const HOME_SECTION_ANCHOR = 'scroll-mt-[calc(var(--scroll-blur-h)+16px)]';
 
 export function MethodPanel() {
   const t = useT();
@@ -46,7 +46,7 @@ export function MethodPanel() {
   const steps = t.home.method.items;
 
   return (
-    <section className={SECTION} id={id} aria-labelledby={`${id}-title`}>
+    <section className={HOME_SECTION_ANCHOR} id={id} aria-labelledby={`${id}-title`}>
       <HomeSectionHeader sectionKey="method" meta={t.home.method.steps(pad2(steps.length))} />
 
       <ol data-reveal-group className="m-0 p-0 list-none grid grid-cols-3 gap-6 max-[980px]:grid-cols-1 max-[980px]:gap-8">
@@ -67,45 +67,6 @@ export function MethodPanel() {
           </li>
         ))}
       </ol>
-    </section>
-  );
-}
-
-export function RoadmapPanel() {
-  const t = useT();
-  const id = HOME_SECTION_IDS.roadmap;
-  const items = t.home.roadmap.items;
-  const status = t.status.design;
-
-  return (
-    <section className={SECTION} id={id} aria-labelledby={`${id}-title`}>
-      <HomeSectionHeader sectionKey="roadmap" meta={`${pad2(items.length)} ${status.toLowerCase()}`} />
-
-      <ul data-reveal-group className="m-0 p-0 list-none grid grid-cols-4 gap-4 max-[1199px]:grid-cols-2 max-[620px]:grid-cols-1 max-[620px]:gap-3">
-        {items.map((item, i) => (
-          <li key={i} data-reveal className={`${heroCard} flex flex-col p-[20px_22px] min-h-[200px]`}>
-            <div className="flex items-start justify-between gap-3">
-              <span
-                className="font-mono text-[28px] leading-none text-hero-muted"
-                aria-hidden="true"
-              >
-                {ROADMAP_GLYPHS[i]}
-              </span>
-              <StatusPill active={false}>{status}</StatusPill>
-            </div>
-            <h3 className="m-0 mt-auto pt-[28px] text-[16px] font-medium tracking-[-0.01em] text-hero-text">
-              {item.name}
-            </h3>
-            <p className="m-0 mt-[6px] text-[13px] leading-[1.6] text-hero-tertiary [text-wrap:pretty]">
-              {item.description}
-            </p>
-          </li>
-        ))}
-      </ul>
-
-      <p data-reveal-group="fade" className="m-0 mt-[18px] max-w-[72ch] font-mono text-[11px] leading-[1.6] text-hero-faint">
-        {t.home.roadmap.note}
-      </p>
     </section>
   );
 }

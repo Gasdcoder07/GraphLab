@@ -1,4 +1,5 @@
 import { buildDotGridBackground } from './canvasShared';
+import { memoLayout } from './memoLayout';
 import { DARK_PALETTE, type CanvasPalette } from './canvasPalette';
 import { layoutHash, type HashGeometry, type Pos } from './hash/layout';
 import { clustersOf, probePathOf } from './hash/representations';
@@ -73,6 +74,8 @@ function incomingPos(geo: HashGeometry, focus: number | null): Pos {
   const top = anchor.y - geo.cell / 2 - geo.arcRoom;
   return { x: anchor.x, y: top + 10 * geo.scale };
 }
+
+const hashGeometry = memoLayout(layoutHash);
 
 export class HashRenderer {
   private readonly canvas: HTMLCanvasElement;
@@ -161,14 +164,14 @@ export class HashRenderer {
 
     const view = scene.view;
     const open = isOpen(view.variant);
-    const geo = layoutHash(view, this.width, this.height);
+    const geo = hashGeometry(view, this.width, this.height);
     const s = geo.scale;
 
     /* Interpolación por clave: las claves son únicas, así que identifican su caja entre pasos. */
     const target = keyPositions(view, geo, scene.focus);
     let from: Map<number, Pos> | null = null;
     if (this.previous && t < 1) {
-      const prevGeo = layoutHash(this.previous.view, this.width, this.height);
+      const prevGeo = hashGeometry(this.previous.view, this.width, this.height);
       from = keyPositions(this.previous.view, prevGeo, this.previous.focus);
     }
     const posOf = (key: number): Pos => {

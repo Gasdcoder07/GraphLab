@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useMemo,
   useRef,
@@ -11,6 +12,7 @@ import {
   buildAdjacencyMatrix,
   buildIncidenceMatrix,
 } from '../lib/matrices';
+import { buildAdjacencyList } from '../lib/graphSearch';
 import { MAX_PARALLEL_EDGES } from '../state/graphReducer';
 import type { GraphEdge, GraphState, MatrixTab } from '../types';
 import { Icon } from './ui/Icon';
@@ -21,6 +23,7 @@ import {
   heroCard,
   heroCardBody,
   heroFocus,
+  heroIconPill,
   heroInset,
   heroMeta,
   heroPill,
@@ -130,25 +133,43 @@ export function MatrixModal({
   const activePending = pendingEdge ? pending : null;
 
   const matrix = useMemo(() => {
+    /* Cerrado no se calcula: `nodes` cambia en cada cuadro de un arrastre. */
+    if (!open) return [];
     if (matrixTab === 'adj') {
       return buildAdjacencyMatrix(nodes, edges, directed, analysis.idToIndex);
     }
+    if (matrixTab === 'list') return [];
     return buildIncidenceMatrix(nodes, edges, directed, analysis.idToIndex);
-  }, [nodes, edges, directed, matrixTab, analysis.idToIndex]);
+  }, [open, nodes, edges, directed, matrixTab, analysis.idToIndex]);
+
+  /* Lista de adyacencia: el mismo orden en que BFS y DFS examinan los vecinos. */
+  const adjacencyList = useMemo(
+    () => (open && matrixTab === 'list' ? buildAdjacencyList(nodes, edges, directed) : null),
+    [open, nodes, edges, directed, matrixTab],
+  );
+  const listEntries = adjacencyList
+    ? [...adjacencyList.values()].reduce((sum, entries) => sum + entries.length, 0)
+    : 0;
 
   const caption =
     matrixTab === 'adj'
       ? tm.captionAdj(n)
-      : directed
-        ? tm.captionIncDirected(n, m)
-        : tm.captionInc(n, m);
+      : matrixTab === 'list'
+        ? directed
+          ? tm.captionListDirected(n, listEntries)
+          : tm.captionList(n, listEntries)
+        : directed
+          ? tm.captionIncDirected(n, m)
+          : tm.captionInc(n, m);
 
   const hint =
     matrixTab === 'adj'
       ? `${tm.hintAdj(MAX_PARALLEL_EDGES)}${directed ? '' : tm.hintSymmetric}`
-      : directed
-        ? tm.hintIncDirected
-        : tm.hintInc;
+      : matrixTab === 'list'
+        ? tm.hintList
+        : directed
+          ? tm.hintIncDirected
+          : tm.hintInc;
 
   const label = (id: number) =>
     nodes.find((node) => node.id === id)?.label ?? '?';
@@ -265,11 +286,11 @@ export function MatrixModal({
               meta={
                 <div className="flex items-center gap-[12px]">
                   <span className={heroMeta}>
-                    {matrixTab === 'adj' ? `${n}×${n}` : `${n}×${m}`}
+                    {matrixTab === 'adj' ? `${n}×${n}` : matrixTab === 'list' ? `${n} · ${listEntries}` : `${n}×${m}`}
                   </span>
                   <button
                     type="button"
-                    className={`${heroPill} ${heroPillGhost} w-[36px] px-0`}
+                    className={`${heroIconPill} ${heroPillGhost}`}
                     onClick={onClose}
                     aria-label={tm.close}
                     title={tm.closeTitle}
@@ -283,7 +304,7 @@ export function MatrixModal({
           <div className={`${heroCardBody} flex flex-col min-h-0`}>
             <div className="flex flex-wrap items-center justify-between gap-[12px] mb-[12px]">
               <div
-                className={`${heroSegment} flex-nowrap min-w-[280px] max-[620px]:min-w-0 max-[620px]:w-full`}
+                className={`${heroSegment} flex-nowrap min-w-[380px] max-[620px]:min-w-0 max-[620px]:w-full`}
                 role="tablist"
                 aria-label={tm.tabs}
               >
@@ -304,6 +325,15 @@ export function MatrixModal({
                   onClick={() => onTab('inc')}
                 >
                   {tm.incidence}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={matrixTab === 'list'}
+                  className={`${MATRIX_TAB} ${matrixTab === 'list' ? heroSegmentActive : heroSegmentNormal}`}
+                  onClick={() => onTab('list')}
+                >
+                  {tm.list}
                 </button>
               </div>
 
@@ -326,10 +356,44 @@ export function MatrixModal({
               {caption}
             </p>
             <p className="mx-0 mt-0 mb-[12px] font-mono text-[11px] leading-[1.6] text-hero-faint [text-wrap:pretty]">
-              {locked ? tm.locked + '.' : hint}
+              {locked && matrixTab !== 'list' ? tm.locked + '.' : hint}
             </p>
 
-            {showEmpty ? (
+            {adjacencyList && n > 0 ? (
+              <div className={`${heroInset} min-h-0 max-h-[min(62dvh,600px)] overflow-auto`}>
+                <ul className="m-0 p-0 list-none font-mono text-[12px]" aria-label={caption}>
+                  {nodes.map((node) => {
+                    const entries = adjacencyList.get(node.id) ?? [];
+                    return (
+                      <li
+                        key={node.id}
+                        className="grid grid-cols-[64px_minmax(0,1fr)] items-center min-h-[40px] border-b border-hero-line last:border-b-0"
+                      >
+                        <span className="self-stretch flex items-center px-[12px] bg-[var(--hero-matrix-head)] text-hero-muted font-semibold">
+                          {node.label}
+                        </span>
+                        <span className="flex flex-wrap items-center gap-[6px] px-[12px] py-[8px]">
+                          {entries.length === 0 && <span className="sr-only">{tm.listEmpty}</span>}
+                          {entries.map((entry) => (
+                            <Fragment key={entry.edgeId}>
+                              <span className="text-hero-faint" aria-hidden="true">→</span>
+                              <span
+                                className="inline-flex items-center h-[24px] px-[9px] rounded-full bg-hero-text text-hero-ink font-semibold tabular-nums"
+                                title={`${node.label}${directed ? '→' : '–'}${label(entry.to)} · e${edges.findIndex((edge) => edge.id === entry.edgeId) + 1}`}
+                              >
+                                {label(entry.to)}
+                              </span>
+                            </Fragment>
+                          ))}
+                          <span className="text-hero-faint" aria-hidden="true">→</span>
+                          <span className="text-hero-faint">NULL</span>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : showEmpty ? (
               <div
                 className={`${heroInset} flex flex-col items-center justify-center gap-[12px] min-h-[200px] p-[20px] border border-dashed border-hero-line font-mono text-[11px] leading-[1.6] text-hero-faint text-center [&_svg]:text-hero-muted`}
               >

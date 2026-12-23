@@ -4,7 +4,8 @@
 
 **Un laboratorio interactivo para ver cómo piensan las estructuras de datos.**
 
-Construye un grafo, inserta en un AVL, provoca colisiones en una tabla hash o invierte una lista enlazada,
+Un temario de siete temas, de los fundamentos a los grafos, con lecciones que abren el laboratorio preparado:
+construye un grafo, inserta en un AVL, provoca colisiones en una tabla hash o invierte una lista enlazada,
 y observa cada paso del algoritmo en un canvas monocromo de estética _1-bit_ con tramado Bayer.
 
 ![React](https://img.shields.io/badge/React-19-000?style=flat-square&logo=react)
@@ -14,7 +15,7 @@ y observa cada paso del algoritmo en un canvas monocromo de estética _1-bit_ co
 ![Vitest](https://img.shields.io/badge/tests-Vitest-000?style=flat-square&logo=vitest)
 ![i18n](https://img.shields.io/badge/i18n-ES%20%7C%20EN-000?style=flat-square)
 
-[Laboratorios](#laboratorios) · [Empezar](#empezar) · [Arquitectura](#arquitectura) · [Contribuir](#contribuir)
+[Temario](#temario-y-lecciones) · [Laboratorios](#laboratorios) · [Empezar](#empezar) · [Arquitectura](#arquitectura) · [Contribuir](#contribuir)
 
 </div>
 
@@ -26,20 +27,41 @@ Los libros muestran el resultado de un algoritmo; DS/LAB muestra **el camino**. 
 traza de pasos que puedes reproducir, pausar y recorrer hacia atrás, con el estado de la estructura y sus
 invariantes siempre visibles.
 
-- **Paso a paso**: rotaciones de AVL y rojo-negro, sondeos en una tabla hash, punteros `prev / curr / next` al invertir una lista.
+- **Paso a paso**: rotaciones de AVL y rojo-negro, sondeos en una tabla hash, punteros `prev / curr / next` al invertir una lista, sift-down de un heap, BFS y DFS con su cola o su pila.
+- **Lecciones**: teoría breve junto al laboratorio precargado con la operación sugerida, lista para ejecutar.
 - **Análisis en vivo**: grados, componentes, bipartición, condición de Euler, altura, balance, factor de carga α…
-- **Representaciones alternativas**: matrices de adyacencia e incidencia, vista en arreglo, notación textual.
+- **Representaciones alternativas**: matrices de adyacencia e incidencia, lista de adyacencia, vista en arreglo, notación textual.
 - **Diseño propio**: sistema visual monocromo, sin color semántico; el estado se codifica con contraste, inversión, patrón y forma.
 - **Bilingüe y accesible**: español e inglés, tema oscuro y claro «papel hueso», contraste AA y soporte de `prefers-reduced-motion`.
 
+## Temario y lecciones
+
+El contenido sigue un temario de siete temas (`TEMARIO.md`). Cada tema tiene su página (`#/<tema>`) con objetivos,
+prerrequisitos y lecciones; cada lección (`#/<tema>/<lección>`) muestra la teoría junto al laboratorio precargado
+(variante, semilla y operación sugerida, sin ejecutar) o, si es solo teoría, una página de lectura.
+
+| Tema | Ruta | Lecciones | Laboratorio |
+| :-: | --- | :-: | --- |
+| 01 · Fundamentos | `#/fundamentos` | 5 | — (1.4 abre PILA/LAB) |
+| 02 · Listas enlazadas | `#/listas` | 7 | LISTA/LAB |
+| 03 · Pilas y colas | `#/pilas-colas` | 6 | PILA/LAB |
+| 04 · Tablas hash | `#/hash` | 7 | HASH/LAB |
+| 05 · Árboles | `#/arboles` | 9 | ÁRBOL/LAB |
+| 06 · Heaps | `#/heaps` | 6 | HEAP/LAB |
+| 07 · Grafos | `#/grafos` | 8 | GRAFO/LAB |
+
+Una lección crea su propia sesión: el laboratorio libre (`#/<tema>/lab`) conserva su estado.
+
 ## Laboratorios
 
-| # | Módulo | Ruta | Qué puedes hacer |
-| :-: | --- | --- | --- |
-| 01 | **GRAFO/LAB** · Grafos | `#/grafos` | Presets (simple, multigrafo, digrafo, Kₙ, Kₘ,ₙ, disconexo, Euler), edición directa en el canvas, matrices A y M, complemento Ḡ, recorrido BFS animado |
-| 02 | **LISTA/LAB** · Listas enlazadas | `#/listas` | Listas simple, doble, circular y circular doble; insertar en cabeza, cola o posición; buscar, eliminar e invertir |
-| 03 | **ÁRBOL/LAB** · Árboles | `#/arboles` | BST, AVL, heap binario, rojo-negro, B-tree y trie; inserción, eliminación y búsqueda con traza y rotaciones |
-| 04 | **HASH/LAB** · Tablas hash | `#/hash` | Encadenamiento y direccionamiento abierto (lineal, cuadrático, doble hash), lápidas, factor de carga y rehash |
+| Módulo | Ruta | Qué puedes hacer |
+| --- | --- | --- |
+| **GRAFO/LAB** · Grafos | `#/grafos/lab` | Presets (simple, multigrafo, digrafo, Kₙ, Kₘ,ₙ, disconexo, Euler), edición directa en el canvas, matrices A y M y lista de adyacencia, complemento Ḡ, BFS y DFS paso a paso |
+| **LISTA/LAB** · Listas enlazadas | `#/listas/lab` | Listas simple, doble, circular y circular doble; insertar en cabeza, cola o posición; buscar, eliminar e invertir |
+| **PILA/LAB** · Pilas y colas | `#/pilas-colas/lab` | Pila y cola sobre lista o arreglo (crecimiento ×2, cola circular), deque; push, pop, enqueue, dequeue |
+| **HASH/LAB** · Tablas hash | `#/hash/lab` | Encadenamiento y direccionamiento abierto (lineal, cuadrático, doble hash), lápidas, factor de carga y rehash |
+| **ÁRBOL/LAB** · Árboles | `#/arboles/lab` | BST, AVL, rojo-negro, B-tree y trie; inserción, eliminación y búsqueda con traza y rotaciones |
+| **HEAP/LAB** · Heaps | `#/heaps/lab` | Min-heap y max-heap con el árbol y el arreglo sincronizados; insertar, extraer, construir (Floyd) y heapsort |
 
 <details>
 <summary>Detalle de GRAFO/LAB</summary>
@@ -48,6 +70,7 @@ invariantes siempre visibles.
 - Análisis estructural en tiempo real: orden `|V|`, tamaño `|E|`, suma de grados y lema del apretón de manos; conectividad y componentes; bipartición (V₁, V₂); grafo completo; condición de Euler; grados de entrada y salida en digrafos.
 - Codificación visual: grado par con relleno sólido, grado impar con anillo de semitono, V₂ con relleno oscuro y borde punteado, aristas de Ḡ discontinuas, flechas en digrafos.
 - Hover con resaltado de vecindad y pulso de recorrido en orden BFS.
+- Recorridos BFS y DFS con traza: cola o pila visible, distancias `d(v)` o tiempos `d/f`, árbol de recorrido.
 
 </details>
 
@@ -85,10 +108,10 @@ DS/LAB es una SPA de React 19 sin dependencias de UI ni de routing. La lógica d
            └──────────────┘     modelo     └──────────────┘                      └──────────────┘
 ```
 
-- **Routing** — `src/lib/router.ts` es un router por hash sin dependencias. `App.tsx` decide la página y el `document.title`.
-- **Sesiones por encima del router** — `useGraphSession`, `useTreeSession`, `useListSession` y `useHashSession` viven en `App.tsx`, así el estado sobrevive al navegar entre la home y los labs.
+- **Routing** — `src/lib/router.ts` es un router por hash sin dependencias, guiado por el temario de `src/data/curriculum.ts` (temas, lecciones y el estado que precarga cada una). `App.tsx` decide la página y el `document.title`.
+- **Sesiones por encima del router** — las sesiones de los laboratorios libres (`use<Lab>Session`) viven en `App.tsx`, así el estado sobrevive al navegar entre la home, los temas y los labs. Cada lección monta su propia sesión con `LOAD_LESSON`.
 - **Lógica pura con trazas** — cada operación clona el modelo y devuelve un `OpResult` con pasos; el último paso siempre coincide con `toView(model)`. Es lo que cubren los tests.
-- **Renderers** — `canvasRenderer.ts`, `treeRenderer.ts`, `listRenderer.ts` y `hashRenderer.ts` dibujan el paso actual con interpolación. Los colores salen solo de los tokens `--canvas-*`.
+- **Renderers** — `canvasRenderer.ts`, `treeRenderer.ts` (también el heap), `listRenderer.ts` y `hashRenderer.ts` dibujan el paso actual con interpolación. Los colores salen solo de los tokens `--canvas-*`.
 - **i18n sin literales** — los componentes leen textos con `useT()`. `lib/` no conoce el idioma: emite objetos `Msg` que la UI formatea.
 
 ### Estructura
@@ -96,25 +119,27 @@ DS/LAB es una SPA de React 19 sin dependencias de UI ni de routing. La lógica d
 ```text
 src/
 ├─ App.tsx                 # rutas + sesiones de cada lab
-├─ pages/                  # Home, GraphLab, ListLab, TreeLab, HashLab
+├─ data/curriculum.ts      # temario: temas, lecciones y estado precargado
+├─ pages/                  # Home, TopicPage, LessonView y una página por laboratorio
 ├─ components/
-│  ├─ home/                # hero, selector de laboratorio, bento
-│  ├─ tree/ list/ hash/    # paneles y barras de operación de cada lab
+│  ├─ home/                # hero, mapa de temas, bento
+│  ├─ lesson/              # teoría y navegación de las lecciones
+│  ├─ tree/ list/ hash/ heap/ stack/   # paneles y barras de operación de cada lab
 │  ├─ ops/                 # primitivas compartidas de la barra de operaciones
 │  └─ ui/                  # controles base
 ├─ lib/
-│  ├─ analysis.ts · matrices.ts · traversal.ts   # grafos
-│  ├─ trees/ lists/ hash/  # lógica pura de cada lab (ops, checks, analysis, seeds, layout…)
+│  ├─ analysis.ts · matrices.ts · graphSearch.ts · traversal.ts   # grafos
+│  ├─ trees/ lists/ hash/ heaps/ stacks/   # lógica pura de cada lab (ops, checks, analysis, seeds, layout…)
 │  ├─ *Renderer.ts         # dibujo en canvas
 │  ├─ dither.ts            # matriz Bayer 8×8
 │  └─ router.ts · msg.ts
 ├─ state/                  # reducers y hooks de sesión
 ├─ i18n/
-│  ├─ es/                  # fuente de verdad (Messages = typeof es)
+│  ├─ es/                  # fuente de verdad (Messages = typeof es), teoría en lessons.ts
 │  └─ en/                  # tipado contra Messages: una clave faltante rompe tsc
 ├─ prefs/                  # tema e idioma (persistidos en localStorage)
 ├─ styles/                 # tokens.css (fuente de verdad), tailwind.css, base.css, ui.ts
-└─ test/                   # Vitest: grafos, trees/, lists/, hash/, i18n, router…
+└─ test/                   # Vitest: grafos, trees/, lists/, hash/, heaps/, stacks/, lecciones, i18n, router…
 ```
 
 ### Stack
@@ -145,7 +170,9 @@ La especificación normativa vive en [`DESIGN.md`](DESIGN.md). En resumen:
 3. Añade cada texto nuevo en `src/i18n/es/` **y** en `src/i18n/en/`.
 4. Antes de abrir un PR: `npm run test && npm run build`.
 
-**Añadir un laboratorio nuevo**: crea `lib/<lab>/` siguiendo el patrón de `lib/lists/` (`types`, `trace`, `ops`, `checks`, `analysis`, `seeds`, `layout`), un renderer, un reducer con su hook de sesión, la página en `pages/`, la ruta en `router.ts` y su entrada en `src/data/labs.ts`.
+**Añadir un laboratorio nuevo**: crea `lib/<lab>/` siguiendo el patrón de `lib/lists/` (`types`, `trace`, `ops`, `checks`, `analysis`, `seeds`, `layout`), un renderer, un reducer con `LOAD_LESSON` y su hook de sesión, la página en `pages/` (con el prop `lesson` para el modo lección), el `LabKind` y el tema en `src/data/curriculum.ts` y la ficha en `t.labs`.
+
+**Añadir una lección**: su entrada en `CURRICULUM` (con el estado que precarga), título y resumen en `i18n/{es,en}/curriculum.ts` y la teoría en `i18n/{es,en}/lessons.ts` con la misma estructura en los dos idiomas; `src/test/lessons.test.ts` lo comprueba.
 
 ---
 

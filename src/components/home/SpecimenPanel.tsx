@@ -1,12 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import {
-  PHASE_METRIC,
-  PHASE_ORDER,
-  SpecimenRenderer,
-  type SpecimenPhase,
-  type SpecimenProgress,
-} from '../../lib/specimenRenderer';
-import { useCanvasPalette, useT } from '../../prefs/PrefsProvider';
+import { SpecimenRenderer } from '../../lib/specimenRenderer';
+import { useCanvasPalette } from '../../prefs/PrefsProvider';
 
 function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(
@@ -133,26 +127,17 @@ function StaticSpecimen() {
 interface SpecimenPanelProps {
   /** El hero completo escucha el puntero; el canvas queda detrás del texto. */
   pointerTarget: RefObject<HTMLElement | null>;
-  onPhaseChange?: (phase: SpecimenPhase) => void;
 }
 
 /**
- * Espécimen de fondo del hero + indicador de fase.
- *
- * El canvas es decorativo (`aria-hidden`). La información equivalente vive en
- * el indicador (`role="status"` + `aria-live="polite"`).
+ * Espécimen de fondo del hero: pura atmósfera (DESIGN.md §III.1), decorativo
+ * (`aria-hidden`) y sin indicador de fase ni etiquetas.
  */
-export function SpecimenPanel({
-  pointerTarget,
-  onPhaseChange,
-}: SpecimenPanelProps) {
+export function SpecimenPanel({ pointerTarget }: SpecimenPanelProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const barRef = useRef<HTMLDivElement | null>(null);
-  const [phase, setPhase] = useState<SpecimenPhase>('graph');
   const [failed, setFailed] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
   const palette = useCanvasPalette();
-  const t = useT();
   const paletteRef = useRef(palette);
   const rendererRef = useRef<SpecimenRenderer | null>(null);
 
@@ -166,15 +151,6 @@ export function SpecimenPanel({
         reducedMotion,
         palette: paletteRef.current,
         pointerTarget: pointerTarget.current,
-        onPhaseChange: (next) => {
-          setPhase(next);
-          onPhaseChange?.(next);
-        },
-        onProgress: (state: SpecimenProgress) => {
-          if (barRef.current) {
-            barRef.current.style.transform = `scaleX(${state.holdProgress})`;
-          }
-        },
       });
       const started = renderer.start();
       setFailed(!started);
@@ -187,7 +163,7 @@ export function SpecimenPanel({
       renderer?.destroy();
       rendererRef.current = null;
     };
-  }, [reducedMotion, pointerTarget, onPhaseChange]);
+  }, [reducedMotion, pointerTarget]);
 
   /* Cambio de tema: nueva paleta sin reiniciar el ciclo de fases. */
   useEffect(() => {
@@ -217,50 +193,6 @@ export function SpecimenPanel({
         aria-hidden="true"
       />
 
-      <div
-        data-hero-anim="status"
-        className="absolute inset-x-0 bottom-[clamp(18px,4.2vh,42px)] z-5 flex flex-col items-center gap-3 max-[767px]:bottom-[18px]"
-        role="status"
-        aria-live="polite"
-      >
-        <div className="flex items-center gap-[10px] font-mono text-[12px] font-bold tracking-[0.16em] uppercase">
-          {PHASE_ORDER.map((item, index) => (
-            <span key={item} className="inline-flex items-center gap-[10px]">
-              {index > 0 ? (
-                <span className="text-[var(--hero-text-void)]" aria-hidden="true">
-                  ·
-                </span>
-              ) : null}
-              <span
-                className={
-                  item === phase ? 'text-hero-text' : 'text-[var(--hero-text-ghost)]'
-                }
-              >
-                {t.home.specimen.short[item]}
-              </span>
-            </span>
-          ))}
-        </div>
-
-        <div
-          className="w-[200px] h-[2px] overflow-hidden rounded-full bg-[var(--hero-cta-bg-hover)]"
-          aria-hidden="true"
-        >
-          <div
-            ref={barRef}
-            className="h-full w-full origin-left scale-x-0 bg-hero-accent"
-            style={{ transform: 'scaleX(0)' }}
-          />
-        </div>
-
-        <span className="font-mono text-[11px] tracking-[0.08em] text-hero-faint [font-variant-numeric:tabular-nums]">
-          {PHASE_METRIC[phase]}
-        </span>
-
-        <span className="sr-only">
-          {t.home.specimen.label[phase]}. {t.home.specimen.description[phase]} {PHASE_METRIC[phase]}
-        </span>
-      </div>
     </>
   );
 }

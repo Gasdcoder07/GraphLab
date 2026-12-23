@@ -4,7 +4,7 @@ import { numericKey } from './bst';
 import type { NodeId } from './types';
 import { msg } from '../msg';
 
-/* B-tree de orden mínimo t (CLRS cap. 18): inserción con división preventiva, borrado con préstamo y fusión. */
+/* B-tree de grado mínimo t (CLRS cap. 18): inserción con división preventiva, borrado con préstamo y fusión. */
 
 export interface BNodeB {
   id: NodeId;

@@ -204,6 +204,38 @@
   }
 }
 
+/* Los alias de Tailwind se resuelven en `:root`: se redeclaran para que tomen los tokens
+   de papel que `.guide-paper` fija en tokens.css. */
+.guide-paper {
+  --color-hero-text: var(--hero-text);
+  --color-hero-secondary: var(--hero-text-secondary);
+  --color-hero-tertiary: var(--hero-text-tertiary);
+  --color-hero-muted: var(--hero-text-muted);
+  --color-hero-faint: var(--hero-text-faint);
+  --color-hero-accent: var(--hero-accent);
+  --color-hero-edge: var(--hero-edge);
+  --color-hero-line: var(--hero-line);
+  --color-hero-ink: var(--hero-ink);
+}
+
+/* Foco de la guía del laboratorio (DESIGN.md Parte XV): recuadro fijo sobre la zona
+   activa; su sombra oscurece el resto sin capturar el puntero. */
+.guide-spot {
+  position: fixed;
+  z-index: 44;
+  border-radius: 20px;
+  box-shadow: 0 0 0 200vmax var(--guide-scrim);
+  pointer-events: none;
+}
+
+.guide-spot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--guide-ring);
+  border-radius: inherit;
+}
+
 /* Cursor parpadeante de la fórmula tipo terminal. */
 @keyframes cursor-blink {
   50% {
@@ -266,7 +298,7 @@
 
 /* --------------------------------------------------------------------------
    Desenfoque progresivo superior (home, `ScrollBlur.tsx`).
-   Seis capas `backdrop-filter`, radio doble en cada una (0.5 → 16px); cada
+   Tres capas `backdrop-filter` de radio creciente (2, 6 y 16px); cada
    máscara abre una ventana que sube por la franja, así el desenfoque crece
    sin escalones hacia el borde superior. `to top`: 0% = abajo, 100% = arriba.
    -------------------------------------------------------------------------- */
@@ -282,33 +314,25 @@
 }
 
 .scroll-blur > span:nth-child(1) {
-  --blur: 0.5px;
-  --mask: linear-gradient(to top, transparent 0%, #000 14.3%, #000 28.6%, transparent 42.9%);
+  --blur: 2px;
+  --mask: linear-gradient(to top, transparent 0%, #000 28%, #000 45%, transparent 62%);
 }
 
 .scroll-blur > span:nth-child(2) {
-  --blur: 1px;
-  --mask: linear-gradient(to top, transparent 14.3%, #000 28.6%, #000 42.9%, transparent 57.1%);
+  --blur: 6px;
+  --mask: linear-gradient(to top, transparent 38%, #000 55%, #000 72%, transparent 90%);
 }
 
 .scroll-blur > span:nth-child(3) {
-  --blur: 2px;
-  --mask: linear-gradient(to top, transparent 28.6%, #000 42.9%, #000 57.1%, transparent 71.4%);
-}
-
-.scroll-blur > span:nth-child(4) {
-  --blur: 4px;
-  --mask: linear-gradient(to top, transparent 42.9%, #000 57.1%, #000 71.4%, transparent 85.7%);
-}
-
-.scroll-blur > span:nth-child(5) {
-  --blur: 8px;
-  --mask: linear-gradient(to top, transparent 57.1%, #000 71.4%, #000 85.7%, transparent 100%);
-}
-
-.scroll-blur > span:nth-child(6) {
   --blur: 16px;
-  --mask: linear-gradient(to top, transparent 71.4%, #000 85.7%);
+  --mask: linear-gradient(to top, transparent 66%, #000 86%);
+}
+
+/* En táctil, sin desenfoque: queda el fundido, algo más denso. */
+@media (pointer: coarse) {
+  .scroll-blur > span {
+    display: none;
+  }
 }
 
 /* Tinte sutil del fondo: el texto claro no "brilla" a través del desenfoque. */
@@ -318,6 +342,12 @@
   inset: 0;
   pointer-events: none;
   background: linear-gradient(to bottom, rgba(var(--fade-ink), 0.55), rgba(var(--fade-ink), 0));
+}
+
+@media (pointer: coarse) {
+  .scroll-blur::after {
+    background: linear-gradient(to bottom, rgba(var(--fade-ink), 0.9), rgba(var(--fade-ink), 0));
+  }
 }
 
 /* Sin backdrop-filter: queda solo el fundido a negro. */
@@ -356,26 +386,6 @@
   width: 1px;
   height: 10px;
   transform: translateX(-50%);
-}
-
-/* --------------------------------------------------------------------------
-   Toggle (registro hero) — estado `:checked`/`:focus-visible` sobre hermanos
-   (irreducibles como utilidades Tailwind; el input real sigue accesible).
-   On = inversión: pista clara, botón oscuro.
-   -------------------------------------------------------------------------- */
-
-.toggle input:checked + .toggle__track {
-  background: var(--hero-text);
-}
-
-.toggle input:checked + .toggle__track .toggle__thumb {
-  left: 16px;
-  background: var(--hero-ink);
-}
-
-.toggle input:focus-visible + .toggle__track {
-  outline: 2px solid var(--hero-text);
-  outline-offset: 2px;
 }
 
 /* --------------------------------------------------------------------------
@@ -471,5 +481,236 @@
 @media (prefers-reduced-motion: reduce) {
   .lab-lava > span {
     animation: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Vista zen de lección (DESIGN.md XI.6): el fondo se oscurece y difumina
+   progresivamente, la tarjeta asciende con una escala corta y el contenido
+   entra escalonado. `data-closing` invierte fondo y tarjeta antes de cerrar.
+   -------------------------------------------------------------------------- */
+.lesson-zen::backdrop {
+  background: var(--zen-backdrop);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  animation: zen-backdrop-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lesson-zen-card {
+  transform-origin: 50% 40%;
+  animation: zen-card-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.lesson-zen-body > * {
+  animation: zen-item-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.lesson-zen-body > :nth-child(1) { animation-delay: 120ms; }
+.lesson-zen-body > :nth-child(2) { animation-delay: 180ms; }
+.lesson-zen-body > :nth-child(3) { animation-delay: 240ms; }
+.lesson-zen-body > :nth-child(n + 4) { animation-delay: 300ms; }
+
+.lesson-zen[data-closing]::backdrop {
+  animation: zen-backdrop-out 200ms ease-in both;
+}
+.lesson-zen[data-closing] .lesson-zen-card {
+  animation: zen-card-out 200ms ease-in both;
+}
+
+@keyframes zen-backdrop-in {
+  from {
+    background: transparent;
+    -webkit-backdrop-filter: blur(0);
+    backdrop-filter: blur(0);
+  }
+}
+
+@keyframes zen-backdrop-out {
+  to {
+    background: transparent;
+    -webkit-backdrop-filter: blur(0);
+    backdrop-filter: blur(0);
+  }
+}
+
+@keyframes zen-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+}
+
+@keyframes zen-card-out {
+  to {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+@keyframes zen-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* La regla global de movimiento reducido no alcanza a `::backdrop`. */
+@media (prefers-reduced-motion: reduce) {
+  .lesson-zen::backdrop,
+  .lesson-zen[data-closing]::backdrop {
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Bola «Ir al final» del temario (DESIGN.md XI.4, `JumpToPager`).
+   Sombra dura; mantenida, una vibración leve (propiedades `translate`/`rotate`,
+   que se componen con el `transform` en línea del arrastre sin pisarlo).
+   -------------------------------------------------------------------------- */
+.jump-ball {
+  box-shadow: 3px 3px 0 var(--hero-ink);
+  /* Entrada aquí y no con `animate-lab-swap`: así, al añadir y quitar la vibración, la
+     lista de animaciones conserva `lab-swap` en primera posición y no se repite. */
+  animation: lab-swap 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.jump-ball[data-held] {
+  animation:
+    lab-swap 260ms cubic-bezier(0.22, 1, 0.36, 1) both,
+    jump-held-shake 360ms ease-in-out;
+}
+
+@keyframes jump-held-shake {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  20% {
+    translate: -1px 0;
+    rotate: -3deg;
+  }
+  40% {
+    translate: 1px 0;
+    rotate: 3deg;
+  }
+  60% {
+    translate: -0.5px 0;
+    rotate: -1.5deg;
+  }
+  80% {
+    translate: 0.5px 0;
+    rotate: 1deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jump-ball,
+  .jump-ball[data-held] {
+    animation: none;
+  }
+
+  /* Sin movimiento, el feedback de pulsación es un filo tenue. */
+  .jump-ball[data-pressed] {
+    box-shadow:
+      3px 3px 0 var(--hero-ink),
+      0 0 0 2px color-mix(in srgb, var(--hero-text) 18%, transparent);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Bloque «siguiente» de los paginadores (DESIGN.md XI.4): llamada pasiva.
+   Superficie un escalón sobre «anterior», halo tenue del lado de la flecha y
+   un brillo de 1 px que recorre el filo despacio. Tokens en tokens.css.
+   -------------------------------------------------------------------------- */
+.pager-flow {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(120% 140% at 100% 50%, var(--hero-flow-sheen) 0%, transparent 60%),
+    var(--hero-block-bg-hover);
+  box-shadow: inset 0 0 0 1px var(--hero-line);
+  transition: background-color 150ms ease-in-out;
+}
+
+.pager-flow:hover {
+  background:
+    radial-gradient(120% 140% at 100% 50%, var(--hero-flow-sheen) 0%, transparent 60%),
+    var(--hero-block-bg-active);
+}
+
+.pager-flow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+      115deg,
+      transparent 0%,
+      transparent 40%,
+      var(--hero-flow-edge) 50%,
+      transparent 60%,
+      transparent 100%
+    )
+    0% 50% / 300% 100%;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0.35;
+  pointer-events: none;
+  animation: pager-flow 9s linear infinite;
+  transition: opacity 200ms ease-in-out;
+}
+
+.pager-flow:hover::before {
+  opacity: 0.6;
+}
+
+@keyframes pager-flow {
+  from { background-position: 100% 50%; }
+  to { background-position: 0% 50%; }
+}
+
+/* Movimiento reducido: el brillo queda quieto, centrado en el filo. */
+@media (prefers-reduced-motion: reduce) {
+  .pager-flow::before {
+    animation: none;
+    background-position: 50% 50%;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Evaluación teórica (DESIGN.md XIV.2): entrada escalonada (`--i` = posición,
+   limitada a 8 en el componente), salida de la confirmación, resultado con
+   escala corta y explicación que aparece al corregir. La regla global de
+   movimiento reducido las acorta a 0.01ms (`animationend` sigue llegando).
+   -------------------------------------------------------------------------- */
+.eval-stagger > * {
+  animation: zen-item-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.eval-leave {
+  animation: eval-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.eval-pop {
+  transform-origin: 50% 30%;
+  animation: zen-card-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.eval-reveal {
+  animation: zen-item-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes eval-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
   }
 }

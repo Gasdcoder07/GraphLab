@@ -11,6 +11,7 @@ import {
   stepJelly,
   type JellyState,
 } from './canvasShared';
+import { memoLayout } from './memoLayout';
 import { DARK_PALETTE, type CanvasPalette } from './canvasPalette';
 import { layoutList, type ListGeometry, type Pos } from './lists/layout';
 import { addressOf } from './lists/representations';
@@ -34,6 +35,11 @@ export interface ListScene {
   showIndices: boolean;
   showAddresses: boolean;
   showNulls: boolean;
+  /**
+   * Nombre con que se muestran `head` y `tail` (PILA/LAB: `top`, `front`, `rear`);
+   * `null` oculta la etiqueta. Los punteros siguen llamándose así en la traza.
+   */
+  aliases?: Partial<Record<'head' | 'tail', string | null>>;
   /** Si es false, el paso se dibuja de inmediato (prefers-reduced-motion o toggle). */
   animate: boolean;
   hoveredId: NodeId | null;
@@ -72,6 +78,8 @@ function ease(t: number): number {
   return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 }
 
+const listGeometry = memoLayout(layoutList);
+
 export class ListRenderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
@@ -89,6 +97,8 @@ export class ListRenderer {
   private lastFrameAt = 0;
   private pulseKey = '';
   private pulseStartedAt = 0;
+  /** Hay pulso en marcha: el bucle debe seguir. */
+  private pulsing = false;
 
   private palette: CanvasPalette = DARK_PALETTE;
   private texts = { empty: '', emptyHint: '', newPointer: 'nuevo' };
@@ -146,11 +156,11 @@ export class ListRenderer {
     }
     const dt = Math.min(1 / 30, Math.max(0, (now - this.lastFrameAt) / 1000));
     this.lastFrameAt = now;
-    const geo = layoutList(this.current.view, this.width, this.height);
-    const prevGeo = this.previous ? layoutList(this.previous.view, this.width, this.height) : null;
+    const geo = listGeometry(this.current.view, this.width, this.height);
+    const prevGeo = this.previous ? listGeometry(this.previous.view, this.width, this.height) : null;
     this.updateSprings(this.scene, geo, prevGeo, ease(t), dt);
     this.draw(this.scene, geo, prevGeo, ease(t), now);
-    return this.tweening || this.offsets.size > 0 || this.jelly.size > 0;
+    return this.tweening || this.pulsing || this.offsets.size > 0 || this.jelly.size > 0;
   }
 
   /** Nodo bajo (x, y) según el último cuadro dibujado; los de encima ganan. */
@@ -234,6 +244,7 @@ export class ListRenderer {
     ctx.clearRect(0, 0, this.width, this.height);
     if (this.background) ctx.drawImage(this.background, 0, 0, this.width, this.height);
     this.drawn.clear();
+    this.pulsing = false;
 
     const view = scene.view;
     const ids = Object.keys(view.nodes).map(Number).filter((id) => geo.positions[id]);
@@ -312,6 +323,7 @@ export class ListRenderer {
         const to = nextTo(pos(b));
         return { ax: from.x, ay: from.y, bx: to.x, by: to.y };
       });
+      this.pulsing = segments.length > 0;
       const at = pointAlongSegments(segments, (now - this.pulseStartedAt) * PULSE_SPEED_PX_PER_MS);
       if (at) pulse = { from: pairs[at.index][0], to: pairs[at.index][1], x: at.x, y: at.y };
     }
@@ -566,7 +578,11 @@ export class ListRenderer {
     const auxiliary = (Object.entries(scene.pointers) as [string, NodeId | null][])
       .filter(([, target]) => target === id)
       .map(([name]) => (name === 'nuevo' ? this.texts.newPointer : name));
-    const tags = [...structural, ...auxiliary];
+    const shown = structural.flatMap((tag) => {
+      const alias = scene.aliases?.[tag as 'head' | 'tail'];
+      return alias === null ? [] : [alias ?? tag];
+    });
+    const tags = [...shown, ...auxiliary];
     if (tags.length > 0) {
       const changedTag = structural.some((tag) => scene.changed.includes(tag as 'head' | 'tail'));
       this.drawTag(tags.join(' · '), { x: p.x, y: p.y - geo.boxH / 2 - 15 * Math.max(0.75, s) }, p.y - geo.boxH / 2, s, {

@@ -1,5 +1,5 @@
 import { Icon } from '../ui/Icon';
-import { heroFocus, heroMeta, heroPill, heroPillGhost } from '../../styles/ui';
+import { heroIconPill, heroMeta, heroPillGhost } from '../../styles/ui';
 import { formatMsg, type Msg } from '../../lib/msg';
 import { useT } from '../../prefs/PrefsProvider';
 
@@ -15,7 +15,7 @@ interface StepControlsProps {
   onLast: () => void;
 }
 
-const BUTTON = `${heroPill} ${heroPillGhost} h-[36px] w-[36px] px-0`;
+const BUTTON = `${heroIconPill} ${heroPillGhost}`;
 
 /** Controles de la traza: |◀ ◀ ▶/❚❚ ▶ ▶|, contador y mensaje del paso (DESIGN.md Parte VII). */
 export function StepControls({ steps, index, playing, onFirst, onPrev, onToggle, onNext, onLast }: StepControlsProps) {
@@ -31,19 +31,19 @@ export function StepControls({ steps, index, playing, onFirst, onPrev, onToggle,
     <div className="flex flex-col gap-[10px]">
       <div className="flex flex-wrap items-center gap-[10px]">
         <div className="flex items-center gap-[4px]" role="group" aria-label={ts.group}>
-          <button type="button" className={`${BUTTON} ${heroFocus}`} onClick={onFirst} disabled={!steps || atStart} aria-label={ts.first} title={ts.first}>
+          <button type="button" className={BUTTON} onClick={onFirst} disabled={!steps || atStart} aria-label={ts.first} title={ts.first}>
             <Icon name="step-back" size={15} />
           </button>
-          <button type="button" className={`${BUTTON} ${heroFocus}`} onClick={onPrev} disabled={!steps || atStart} aria-label={ts.prev} title={ts.prevTitle}>
+          <button type="button" className={BUTTON} onClick={onPrev} disabled={!steps || atStart} aria-label={ts.prev} title={ts.prevTitle}>
             <Icon name="arrow" size={15} style={{ transform: 'rotate(180deg)' }} />
           </button>
-          <button type="button" className={`${BUTTON} ${heroFocus}`} onClick={onToggle} disabled={!steps || atEnd && !playing} aria-label={playing ? ts.pause : ts.play} aria-pressed={playing} title={playing ? ts.pauseTitle : ts.playTitle}>
+          <button type="button" className={BUTTON} onClick={onToggle} disabled={!steps || atEnd && !playing} aria-label={playing ? ts.pause : ts.play} aria-pressed={playing} title={playing ? ts.pauseTitle : ts.playTitle}>
             <Icon name={playing ? 'pause' : 'play'} size={15} />
           </button>
-          <button type="button" className={`${BUTTON} ${heroFocus}`} onClick={onNext} disabled={!steps || atEnd} aria-label={ts.next} title={ts.nextTitle}>
+          <button type="button" className={BUTTON} onClick={onNext} disabled={!steps || atEnd} aria-label={ts.next} title={ts.nextTitle}>
             <Icon name="arrow" size={15} />
           </button>
-          <button type="button" className={`${BUTTON} ${heroFocus}`} onClick={onLast} disabled={!steps || atEnd} aria-label={ts.last} title={ts.last}>
+          <button type="button" className={BUTTON} onClick={onLast} disabled={!steps || atEnd} aria-label={ts.last} title={ts.last}>
             <Icon name="step-forward" size={15} />
           </button>
         </div>

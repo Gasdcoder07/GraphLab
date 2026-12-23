@@ -8,7 +8,9 @@ import { isOpen } from '../../lib/hash/types';
 import type { Size } from '../../types';
 import { Icon } from '../ui/Icon';
 import { RepresentationsButton } from '../ops/OpRun';
-import { heroCard } from '../../styles/ui';
+import { heroCard, labCanvasBox } from '../../styles/ui';
+import { canvasDpr } from '../../lib/frameLoop';
+import { useFrameLoop } from '../useFrameLoop';
 import { useCanvasPalette, useT } from '../../prefs/PrefsProvider';
 import type { Messages } from '../../i18n';
 
@@ -56,7 +58,6 @@ export function HashStage({ scene, animate, label, formula, onPickKey, onOpenRep
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<HashRenderer | null>(null);
-  const sceneRef = useRef<HashScene | null>(null);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const palette = useCanvasPalette();
   const th = useT().hash;
@@ -67,10 +68,6 @@ export function HashStage({ scene, animate, label, formula, onPickKey, onOpenRep
   const [hovered, setHovered] = useState<HashHit | null>(null);
 
   const fullScene: HashScene = { ...scene, animate: animate && motion, hovered, motion };
-
-  useEffect(() => {
-    sceneRef.current = fullScene;
-  });
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -102,37 +99,16 @@ export function HashStage({ scene, animate, label, formula, onPickKey, onOpenRep
   useEffect(() => {
     const renderer = rendererRef.current;
     if (!renderer || size.width <= 0 || size.height <= 0) return;
-    renderer.resize(size.width, size.height, window.devicePixelRatio || 1);
+    renderer.resize(size.width, size.height, canvasDpr());
   }, [size]);
 
-  /* Con movimiento: bucle continuo (interpolación entre pasos). */
-  useEffect(() => {
-    if (!motion) return;
+  /* Un cuadro por render y los que pida el movimiento en curso (DESIGN.md VI.13). */
+  useFrameLoop(wrapRef, (now) => {
     const renderer = rendererRef.current;
-    if (!renderer) return;
-    let frame = 0;
-    const loop = (now: number) => {
-      const current = sceneRef.current;
-      if (current) {
-        renderer.setScene(current, now);
-        renderer.tick(now);
-      }
-      frame = requestAnimationFrame(loop);
-    };
-    frame = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(frame);
-  }, [motion]);
-
-  /* Sin movimiento: se dibuja solo cuando cambia la escena. */
-  useEffect(() => {
-    if (motion) return;
-    const renderer = rendererRef.current;
-    if (!renderer || size.width <= 0 || size.height <= 0) return;
-    const now = performance.now();
+    if (!renderer) return false;
     renderer.setScene(fullScene, now);
-    renderer.tick(now);
-    // fullScene se reconstruye en cada render; sus partes son las dependencias reales.
-  }, [motion, size, scene, animate, hovered, palette, ts]);
+    return renderer.tick(now);
+  });
 
   /* La casilla bajo el cursor puede cambiar de contenido tras una operación o un paso. */
   useEffect(() => {
@@ -166,21 +142,21 @@ export function HashStage({ scene, animate, label, formula, onPickKey, onOpenRep
 
   return (
     <section
-      className={`${heroCard} flex flex-col min-h-[420px] h-[min(60vh,560px)] min-[1281px]:min-h-[260px] min-[1281px]:h-auto min-[1281px]:flex-1 overflow-hidden`}
+      className={`${heroCard} flex flex-col min-h-[420px] h-[min(60vh,560px)] max-[980px]:min-h-0 max-[980px]:h-auto min-[1281px]:min-h-[260px] min-[1281px]:h-auto min-[1281px]:flex-1 overflow-hidden`}
     >
-      <div className="relative flex-1 min-h-0 overflow-hidden m-[8px] mb-0 rounded-[12px] bg-hero-ink" ref={wrapRef}>
+      <div className={`relative flex-1 min-h-0 overflow-hidden m-[8px] mb-0 rounded-[12px] bg-hero-ink ${labCanvasBox}`} ref={wrapRef}>
         <canvas
           ref={canvasRef}
           role="img"
           aria-label={label}
-          className={`absolute inset-0 block touch-none ${cursorClass}`}
+          className={`absolute inset-0 block touch-pan-y ${cursorClass}`}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerLeave={() => setHovered(null)}
         />
         <div className="absolute inset-x-[12px] top-[12px] z-2 flex flex-wrap justify-between gap-[6px] pointer-events-none">
           <span className={CHIP}>
-            <span className="flex-none text-hero-accent">
+            <span className="flex-none text-hero-muted">
               <Icon name="info" size={13} />
             </span>
             {ts.hint}

@@ -1,5 +1,5 @@
 import { Icon, type IconName } from '../ui/Icon';
-import { heroMeta, heroPill, heroPillActive, heroPillGhost } from '../../styles/ui';
+import { heroIconPillSm, heroMeta, heroPill, heroPillActive, heroPillGhost } from '../../styles/ui';
 
 interface RunButtonProps {
   icon: IconName;
@@ -34,7 +34,7 @@ export function OpPreview({ notice, preview, hint }: OpPreviewProps) {
   const text = notice ?? preview ?? hint;
   return (
     <p
-      className={`${heroMeta} min-h-[16px] m-0 normal-case tracking-[0.02em] whitespace-normal ${notice || preview ? 'text-hero-text' : 'text-hero-faint'}`}
+      className={`${heroMeta} min-h-[16px] m-0 normal-case! tracking-[0.02em]! whitespace-normal! ${notice || preview ? 'text-hero-text' : 'text-hero-faint'}`}
       role={notice ? 'alert' : undefined}
       aria-live="polite"
     >
@@ -48,12 +48,18 @@ interface RepresentationsButtonProps {
   onOpen: () => void;
 }
 
-/** Acceso a las representaciones (vista), en el pie del lienzo. */
+/** Acceso a las representaciones (vista), en el pie del lienzo. Solo icono; nombre en `aria-label`. */
 export function RepresentationsButton({ label, onOpen }: RepresentationsButtonProps) {
   return (
-    <button type="button" className={`${heroPill} ${heroPillGhost} h-[30px] px-[12px] font-display`} onClick={onOpen} aria-haspopup="dialog">
-      <Icon name="list" size={15} />
-      {label}
+    <button
+      type="button"
+      className={`${heroIconPillSm} ${heroPillGhost}`}
+      onClick={onOpen}
+      aria-haspopup="dialog"
+      aria-label={label}
+      title={label}
+    >
+      <Icon name="list" size={16} />
     </button>
   );
 }

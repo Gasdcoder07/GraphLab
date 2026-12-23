@@ -20,7 +20,6 @@ export const tree = {
   subtitle: 'Estructuras de datos · trazas paso a paso',
   toggles: {
     keys: 'Claves',
-    indices: 'Índices',
     keysTitle: 'Mostrar el contenido de cada nodo',
     height: 'Altura',
     heightTitle: 'Mostrar la altura h de cada nodo',
@@ -47,10 +46,7 @@ export const tree = {
     seeds: { sorted: 'Ordenada', random: 'Aleatoria', canonical: 'Ejemplo' },
     keysN: 'Claves (n)',
     wordsN: 'Palabras (n)',
-    heapKind: 'Tipo de heap',
-    minHeap: 'Min-heap',
-    maxHeap: 'Max-heap',
-    minOrder: 'Orden mínimo t',
+    minOrder: 'Grado mínimo t',
     items: {
       bst: {
         name: 'Árbol binario de búsqueda',
@@ -66,13 +62,6 @@ export const tree = {
           'Para cada nodo, la diferencia de alturas entre subárboles no supera 1. Las rotaciones LL, RR, LR y RL restauran el equilibrio.',
         formula: 'bf(x) = h(izq) − h(der) ∈ {−1, 0, 1}',
       },
-      heap: {
-        name: 'Heap binario',
-        title: 'Montículo sobre arreglo',
-        description:
-          'Árbol binario completo en arreglo: el padre siempre domina a sus hijos según min o max. Hijos de i en 2i+1 y 2i+2.',
-        formula: 'A[padre(i)] ≤ A[i]  (min)  ·  A[padre(i)] ≥ A[i]  (max)',
-      },
       rb: {
         name: 'Rojo-negro',
         title: 'BST con colores y cinco propiedades',
@@ -84,7 +73,7 @@ export const tree = {
         name: 'B-tree',
         title: 'Árbol de búsqueda multivía',
         description:
-          'Nodos con varias claves y varios hijos, siempre con hojas al mismo nivel. El orden mínimo t fija la ocupación de cada nodo.',
+          'Nodos con varias claves y varios hijos, siempre con hojas al mismo nivel. El grado mínimo t fija la ocupación de cada nodo.',
         formula: 'nodo no raíz: t − 1 ≤ #claves ≤ 2t − 1',
       },
       trie: {
@@ -102,9 +91,6 @@ export const tree = {
     keyPlaceholder: 'clave (−999…999)',
     word: 'Palabra',
     key: 'Clave',
-    extract: 'Extraer raíz',
-    extractEmpty: 'El heap está vacío: inserta una clave antes de extraer',
-    extractTitle: 'Extraer la raíz (mínimo o máximo)',
     undo: 'Deshacer',
     undoTitle: 'Volver a la estructura anterior',
     undoDisabled: 'Aún no hay cambios que deshacer',
@@ -120,14 +106,13 @@ export const tree = {
     searchTitle: 'Descender desde la raíz comparando',
     removeTitle: 'Eliminar y restaurar el invariante de la variante',
     pickHint: ' También puedes hacer clic en un nodo.',
-    costs: { bst: 'O(h)', avl: 'O(log n)', rb: 'O(log n)', btree: 'O(t · log_t n)', heap: 'O(log n)', trie: 'O(|w|)' },
+    costs: { bst: 'O(h)', avl: 'O(log n)', rb: 'O(log n)', btree: 'O(t · log_t n)', trie: 'O(|w|)' },
     preview: {
       insert: {
         bst: (k: string) => `descender comparando con ${k} y enlazarla como hoja`,
         avl: (k: string) => `descender comparando con ${k}, enlazarla como hoja y rebalancear con rotaciones`,
         rb: (k: string) => `descender comparando con ${k}, enlazarla como hoja roja y recolorear o rotar`,
         btree: (k: string) => `descender hasta una hoja dividiendo los nodos llenos e insertar ${k}`,
-        heap: (k: string) => `añadir ${k} al final del arreglo y flotarla hasta su sitio`,
         trie: (k: string) => `recorrer «${k}» letra a letra, crear los nodos que falten y marcar el final`,
       },
       search: {
@@ -141,7 +126,6 @@ export const tree = {
         btree: (k: string) => `buscar ${k} y fusionar o redistribuir los nodos con pocas claves`,
         trie: (k: string) => `desmarcar el final de «${k}» y podar los nodos sin uso`,
       },
-      extract: 'quitar la raíz, subir el último nodo y hundirlo hasta su sitio',
     },
   },
   analysis: {
@@ -193,7 +177,7 @@ export const tree = {
     preorder: 'Preorden',
     postorder: 'Postorden',
     levels: 'Por niveles',
-    arrayNA: 'El arreglo implícito solo aplica a árboles binarios y al heap.',
+    arrayNA: 'El arreglo implícito solo aplica a árboles binarios.',
     arrayHint: 'Posición i → hijos 2i+1 y 2i+2 · · = hueco',
     parensHint: 'Forma del árbol · · = hueco',
   },

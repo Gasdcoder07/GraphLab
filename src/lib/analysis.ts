@@ -25,6 +25,14 @@ export interface GraphAnalysis {
 }
 
 /**
+ * Identidad del conjunto de vértices, sin coordenadas: mientras no cambie (y las
+ * aristas tampoco), mover un vértice no altera el análisis ni los recorridos.
+ */
+export function vertexKey(nodes: GraphNode[]): string {
+  return nodes.map((node) => node.id).join(',');
+}
+
+/**
  * Analiza la estructura del grafo en una sola pasada de grados y una BFS
  * posterior para componentes y 2-coloreado.
  */

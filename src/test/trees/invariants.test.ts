@@ -5,7 +5,7 @@ import { inorderKeys } from '../../lib/trees/binary';
 import { trieWords } from '../../lib/trees/trie';
 import type { TreeKey, TreeParams } from '../../lib/trees/types';
 
-const PARAMS: TreeParams = { n: 0, heapKind: 'min', t: 2 };
+const PARAMS: TreeParams = { n: 0, t: 2 };
 
 /** Secuencia pseudoaleatoria determinista de operaciones numéricas (insertar / eliminar). */
 function numericOps(seed: number, count: number, range: number) {
@@ -55,29 +55,6 @@ describe.each(['bst', 'avl', 'rb'] as const)('%s: invariantes tras cada operaci�
   });
 });
 
-describe('heap: propiedad de montículo', () => {
-  it.each(['min', 'max'] as const)('%s-heap tras insertar y extraer', (kind) => {
-    const alg = TREE_ALGORITHMS.heap;
-    let model = alg.empty({ ...PARAMS, heapKind: kind });
-    const rand = mulberry32(5);
-    const reference: number[] = [];
-    for (let i = 0; i < 120; i += 1) {
-      if (rand() < 0.7 || reference.length === 0) {
-        const key = 1 + Math.floor(rand() * 500);
-        model = alg.insert(model, key).model;
-        reference.push(key);
-      } else {
-        const expected = kind === 'min' ? Math.min(...reference) : Math.max(...reference);
-        const r = alg.remove(model, 0);
-        expect(model.items[0]).toBe(expected);
-        model = r.model;
-        reference.splice(reference.indexOf(expected), 1);
-      }
-      expect(alg.check(model).ok).toBe(true);
-      expect(model.items.length).toBe(reference.length);
-    }
-  });
-});
 
 describe('btree: ocupación, niveles y orden', () => {
   it.each([2, 3, 4])('orden t = %i sobre 200 operaciones', (t) => {

@@ -7,7 +7,9 @@ import { isCircular, isDoubly } from '../../lib/lists/types';
 import type { Size } from '../../types';
 import { Icon } from '../ui/Icon';
 import { RepresentationsButton } from '../ops/OpRun';
-import { heroCard } from '../../styles/ui';
+import { heroCard, labCanvasBox } from '../../styles/ui';
+import { canvasDpr } from '../../lib/frameLoop';
+import { useFrameLoop } from '../useFrameLoop';
 import { useCanvasPalette, useT } from '../../prefs/PrefsProvider';
 import type { Messages } from '../../i18n';
 
@@ -19,7 +21,10 @@ interface ListStageProps {
   label: string;
   /** Clic sin arrastre sobre un nodo: carga su valor y su posición en los campos. */
   onPickNode: (id: NodeId) => void;
-  onOpenRepresentations: () => void;
+  /** Sin él no se muestra el botón `Representaciones` (PILA/LAB). */
+  onOpenRepresentations?: () => void;
+  /** Pista del chip superior; por defecto la de LISTA/LAB. */
+  hint?: string;
 }
 
 const CHIP =
@@ -44,11 +49,10 @@ function nodeStatus(view: ListView, id: NodeId | null, ts: Messages['list']['sta
 }
 
 /** Lienzo de la lista: filas con tween, hover de punteros, arrastre elástico y pulso de recorrido. */
-export function ListStage({ scene, animate, label, onPickNode, onOpenRepresentations }: ListStageProps) {
+export function ListStage({ scene, animate, label, onPickNode, onOpenRepresentations, hint }: ListStageProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<ListRenderer | null>(null);
-  const sceneRef = useRef<ListScene | null>(null);
   const pressRef = useRef<{ id: NodeId; x: number; y: number; moved: boolean } | null>(null);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const palette = useCanvasPalette();
@@ -62,10 +66,6 @@ export function ListStage({ scene, animate, label, onPickNode, onOpenRepresentat
   const [pointer, setPointer] = useState<Pos | null>(null);
 
   const fullScene: ListScene = { ...scene, animate: animate && motion, hoveredId, draggingId, pointer, motion };
-
-  useEffect(() => {
-    sceneRef.current = fullScene;
-  });
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -97,37 +97,16 @@ export function ListStage({ scene, animate, label, onPickNode, onOpenRepresentat
   useEffect(() => {
     const renderer = rendererRef.current;
     if (!renderer || size.width <= 0 || size.height <= 0) return;
-    renderer.resize(size.width, size.height, window.devicePixelRatio || 1);
+    renderer.resize(size.width, size.height, canvasDpr());
   }, [size]);
 
-  /* Con movimiento: bucle continuo (pulso, gelatina y muelle de retorno). */
-  useEffect(() => {
-    if (!motion) return;
+  /* Un cuadro por render y los que pida el movimiento en curso (DESIGN.md VI.13). */
+  useFrameLoop(wrapRef, (now) => {
     const renderer = rendererRef.current;
-    if (!renderer) return;
-    let frame = 0;
-    const loop = (now: number) => {
-      const current = sceneRef.current;
-      if (current) {
-        renderer.setScene(current, now);
-        renderer.tick(now);
-      }
-      frame = requestAnimationFrame(loop);
-    };
-    frame = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(frame);
-  }, [motion]);
-
-  /* Sin movimiento: se dibuja solo cuando cambia la escena. */
-  useEffect(() => {
-    if (motion) return;
-    const renderer = rendererRef.current;
-    if (!renderer || size.width <= 0 || size.height <= 0) return;
-    const now = performance.now();
+    if (!renderer) return false;
     renderer.setScene(fullScene, now);
-    renderer.tick(now);
-    // fullScene se reconstruye en cada render; sus partes son las dependencias reales.
-  }, [motion, size, scene, animate, hoveredId, draggingId, pointer, palette, ts]);
+    return renderer.tick(now);
+  });
 
   /* El nodo bajo el cursor puede desaparecer tras una operación o un paso. */
   useEffect(() => {
@@ -199,14 +178,14 @@ export function ListStage({ scene, animate, label, onPickNode, onOpenRepresentat
 
   return (
     <section
-      className={`${heroCard} flex flex-col min-h-[420px] h-[min(60vh,560px)] min-[1281px]:min-h-[260px] min-[1281px]:h-auto min-[1281px]:flex-1 overflow-hidden`}
+      className={`${heroCard} flex flex-col min-h-[420px] h-[min(60vh,560px)] max-[980px]:min-h-0 max-[980px]:h-auto min-[1281px]:min-h-[260px] min-[1281px]:h-auto min-[1281px]:flex-1 overflow-hidden`}
     >
-      <div className="relative flex-1 min-h-0 overflow-hidden m-[8px] mb-0 rounded-[12px] bg-hero-ink" ref={wrapRef}>
+      <div className={`relative flex-1 min-h-0 overflow-hidden m-[8px] mb-0 rounded-[12px] bg-hero-ink ${labCanvasBox}`} ref={wrapRef}>
         <canvas
           ref={canvasRef}
           role="img"
           aria-label={label}
-          className={`absolute inset-0 block touch-none ${cursorClass}`}
+          className={`absolute inset-0 block touch-pan-y ${cursorClass}`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -215,10 +194,10 @@ export function ListStage({ scene, animate, label, onPickNode, onOpenRepresentat
         />
         <div className="absolute inset-x-[12px] top-[12px] z-2 flex flex-wrap justify-between gap-[6px] pointer-events-none">
           <span className={CHIP}>
-            <span className="flex-none text-hero-accent">
+            <span className="flex-none text-hero-muted">
               <Icon name="info" size={13} />
             </span>
-            {ts.hint}
+            {hint ?? ts.hint}
           </span>
         </div>
         {/* Chip de estado superpuesto: no ocupa espacio fuera del lienzo, así el hover no redimensiona nada. */}
@@ -258,7 +237,9 @@ export function ListStage({ scene, animate, label, onPickNode, onOpenRepresentat
             </span>
           )}
         </div>
-        <RepresentationsButton label={tl.opBar.representations} onOpen={onOpenRepresentations} />
+        {onOpenRepresentations && (
+          <RepresentationsButton label={tl.opBar.representations} onOpen={onOpenRepresentations} />
+        )}
       </div>
     </section>
   );

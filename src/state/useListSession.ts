@@ -6,8 +6,10 @@ import { LIST_VARIANT_BADGES, type ListVariantDefinition, type SeedKind } from '
 import { useT } from '../prefs/PrefsProvider';
 import { toView } from '../lib/lists/trace';
 import type { InvariantReport, ListParams, ListStep, ListVariant, ListView } from '../lib/lists/types';
+import type { ListLessonLab } from '../data/curriculum';
 import {
   createInitialListState,
+  createLessonListState,
   listReducer,
   OP_NEEDS,
   type ListAction,
@@ -46,9 +48,15 @@ export interface ListSession {
   };
 }
 
-/** Sesión del laboratorio de listas: vive en App, igual que `useTreeSession`. */
-export function useListSession(): ListSession {
-  const [state, dispatch] = useReducer(listReducer, undefined, createInitialListState);
+const initListState = (lesson?: ListLessonLab) => (lesson ? createLessonListState(lesson) : createInitialListState());
+
+/**
+ * Sesión del laboratorio de listas. La del lab libre vive en App, igual que
+ * `useTreeSession`; una lección crea la suya con el estado de `lesson`
+ * (DESIGN.md XI.6), así que el lab libre no se toca al estudiar.
+ */
+export function useListSession(lesson?: ListLessonLab): ListSession {
+  const [state, dispatch] = useReducer(listReducer, lesson, initListState);
   const dispatchAction = useCallback((action: ListAction) => dispatch(action), []);
 
   useEffect(() => {

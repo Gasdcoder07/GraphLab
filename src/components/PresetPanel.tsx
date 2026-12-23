@@ -1,9 +1,12 @@
+import { memo } from 'react';
 import { PRESET_IDS, type PresetDefinition } from '../data/presets';
 import { useT } from '../prefs/PrefsProvider';
 import type { PresetId, PresetParams } from '../types';
 import { LabCardHead } from './ui/LabCardHead';
 import { Slider } from './ui/Slider';
 import {
+  heroAccentIndex,
+  heroAccentIndexOn,
   heroBody,
   heroCard,
   heroCardBody,
@@ -31,7 +34,7 @@ const PRESET_NORMAL = 'bg-transparent hover:bg-[var(--hero-block-bg-hover)]';
 
 const PRESET_ACTIVE = 'bg-[var(--hero-block-bg-active)]';
 
-export function PresetPanel({
+export const PresetPanel = memo(function PresetPanel({
   preset: activeDefinition,
   activePreset,
   params,
@@ -66,7 +69,7 @@ export function PresetPanel({
                 title={preset.title}
               >
                 <span
-                  className={`font-mono text-[11px] tabular-nums ${active ? 'text-hero-accent' : 'text-hero-faint'}`}
+                  className={`font-mono text-[11px] tabular-nums ${heroAccentIndex} ${active ? heroAccentIndexOn : 'text-hero-faint'}`}
                 >
                   {String(index + 1).padStart(2, '0')}
                 </span>
@@ -174,4 +177,4 @@ export function PresetPanel({
       </section>
     </section>
   );
-}
+});

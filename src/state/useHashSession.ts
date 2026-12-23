@@ -6,8 +6,10 @@ import { HASH_VARIANT_BADGES, type HashSeedKind, type HashVariantDefinition } fr
 import { toView } from '../lib/hash/trace';
 import type { HashParams, HashStep, HashVariant, HashView, InvariantReport } from '../lib/hash/types';
 import { useT } from '../prefs/PrefsProvider';
+import type { HashLessonLab } from '../data/curriculum';
 import {
   createInitialHashState,
+  createLessonHashState,
   hashReducer,
   OP_NEEDS_KEY,
   type HashAction,
@@ -46,9 +48,11 @@ export interface HashSession {
   };
 }
 
-/** Sesión del laboratorio de tablas hash: vive en App, igual que `useListSession`. */
-export function useHashSession(): HashSession {
-  const [state, dispatch] = useReducer(hashReducer, undefined, createInitialHashState);
+const initHashState = (lesson?: HashLessonLab) => (lesson ? createLessonHashState(lesson) : createInitialHashState());
+
+/** Sesión del laboratorio de tablas hash: vive en App (lab libre) o en una lección, con su estado inicial. */
+export function useHashSession(lesson?: HashLessonLab): HashSession {
+  const [state, dispatch] = useReducer(hashReducer, lesson, initHashState);
   const dispatchAction = useCallback((action: HashAction) => dispatch(action), []);
 
   useEffect(() => {

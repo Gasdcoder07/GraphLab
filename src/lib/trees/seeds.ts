@@ -16,7 +16,6 @@ export interface VariantDefinition {
 export const VARIANT_BADGES: Record<TreeVariant, string> = {
   bst: 'BST',
   avl: 'AVL',
-  heap: 'HEAP',
   rb: 'RB',
   btree: 'B',
   trie: 'TRIE',
@@ -37,7 +36,6 @@ export function mulberry32(seed: number): () => number {
 const CANONICAL: Record<Exclude<TreeVariant, 'trie'>, number[]> = {
   bst: [50, 30, 70, 20, 40, 60, 80],
   avl: [10, 20, 30, 40, 50, 25],
-  heap: [9, 4, 7, 1, 8, 2],
   rb: [10, 20, 30, 15, 25, 5, 1],
   btree: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
 };

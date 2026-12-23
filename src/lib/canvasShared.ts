@@ -4,6 +4,7 @@
  */
 
 import type { CanvasPalette } from './canvasPalette';
+import { canvasDpr } from './frameLoop';
 
 export const PULSE_RADIUS = 2;
 export const PULSE_SPEED_PX_PER_MS = 0.09;
@@ -128,6 +129,56 @@ export function roundRect(
   ctx.closePath();
 }
 
+/** Sprites de esfera por paleta: el degradado se pinta una vez y luego se copia. */
+const sphereSprites = new WeakMap<CanvasPalette, Map<string, HTMLCanvasElement>>();
+const MAX_SPHERE_SPRITES = 48;
+/** Aire alrededor del disco para el trazo del borde. */
+const SPHERE_PAD = 2;
+/** Sobremuestreo: mantiene el borde nítido en posiciones fraccionarias. */
+const SPHERE_OVERSAMPLE = 2;
+
+function sphereSprite(radius: number, palette: CanvasPalette, dark: boolean): HTMLCanvasElement | null {
+  let sprites = sphereSprites.get(palette);
+  if (!sprites) {
+    sprites = new Map();
+    sphereSprites.set(palette, sprites);
+  }
+  const scale = canvasDpr() * SPHERE_OVERSAMPLE;
+  const key = `${radius}|${dark}|${scale}`;
+  const cached = sprites.get(key);
+  if (cached) return cached;
+
+  const center = radius + SPHERE_PAD;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = Math.ceil(center * 2 * scale);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.setTransform(canvas.width / (center * 2), 0, 0, canvas.height / (center * 2), 0, 0);
+
+  const gradient = ctx.createRadialGradient(
+    center - radius * 0.35,
+    center - radius * 0.4,
+    radius * 0.1,
+    center,
+    center,
+    radius,
+  );
+  gradient.addColorStop(0, dark ? palette.sphereDark0 : palette.sphere0);
+  gradient.addColorStop(0.55, dark ? palette.sphereDark1 : palette.sphere1);
+  gradient.addColorStop(1, dark ? palette.sphereDark2 : palette.sphere2);
+  ctx.beginPath();
+  ctx.arc(center, center, radius, 0, Math.PI * 2);
+  ctx.fillStyle = gradient;
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = dark ? palette.rimOnDark : palette.rim;
+  ctx.stroke();
+
+  if (sprites.size >= MAX_SPHERE_SPRITES) sprites.clear();
+  sprites.set(key, canvas);
+  return canvas;
+}
+
 /**
  * Esfera con sombreado continuo (degradado radial) en la paleta del tema.
  *
@@ -143,33 +194,12 @@ export function drawShadedSphere(
   palette: CanvasPalette,
   dark = false,
 ): void {
-  const gradient = ctx.createRadialGradient(
-    x - radius * 0.35,
-    y - radius * 0.4,
-    radius * 0.1,
-    x,
-    y,
-    radius,
-  );
-  if (dark) {
-    gradient.addColorStop(0, palette.sphereDark0);
-    gradient.addColorStop(0.55, palette.sphereDark1);
-    gradient.addColorStop(1, palette.sphereDark2);
-  } else {
-    gradient.addColorStop(0, palette.sphere0);
-    gradient.addColorStop(0.55, palette.sphere1);
-    gradient.addColorStop(1, palette.sphere2);
-  }
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fillStyle = gradient;
-  ctx.fill();
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = dark ? palette.rimOnDark : palette.rim;
-  ctx.stroke();
-  ctx.restore();
+  /* Radio en pasos de 0,25 px: acota la caché sin diferencia visible. */
+  const quantized = Math.max(0.25, Math.round(radius * 4) / 4);
+  const sprite = sphereSprite(quantized, palette, dark);
+  if (!sprite) return;
+  const half = (quantized + SPHERE_PAD) * (radius / quantized);
+  ctx.drawImage(sprite, x - half, y - half, half * 2, half * 2);
 }
 
 /** Fondo liso: viñeta radial suave y retícula de puntos, sin tramado. */

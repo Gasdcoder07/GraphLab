@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { DICTIONARIES, type Messages } from '../i18n';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { Messages } from '../i18n';
+import { loadMessages } from '../i18n/load';
 import { readCanvasPalette, type CanvasPalette } from '../lib/canvasPalette';
 import {
   LANG_STORAGE_KEY,
@@ -36,14 +37,22 @@ function initialTheme(): Theme {
   return resolveTheme(readStored(THEME_STORAGE_KEY), Boolean(prefersLight));
 }
 
-function initialLang(): Lang {
+export function initialLang(): Lang {
   return resolveLang(readStored(LANG_STORAGE_KEY), typeof navigator === 'undefined' ? null : navigator.language);
 }
 
+interface PrefsProviderProps {
+  /** Idioma inicial con su diccionario ya cargado (`main.tsx`). */
+  initial: { lang: Lang; t: Messages };
+  children: ReactNode;
+}
+
 /** Tema e idioma de toda la app. Vive por encima del router, como las sesiones. */
-export function PrefsProvider({ children }: { children: ReactNode }) {
+export function PrefsProvider({ initial, children }: PrefsProviderProps) {
   const [theme, setThemeState] = useState<Theme>(initialTheme);
-  const [lang, setLangState] = useState<Lang>(initialLang);
+  const [{ lang, t }, setDictionary] = useState(initial);
+  /** Último idioma pedido: una carga lenta no pisa a la siguiente. */
+  const wantedLang = useRef(initial.lang);
 
   useEffect(() => {
     applyTheme(theme);
@@ -63,13 +72,21 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setLang = useCallback((next: Lang) => {
-    writeStored(LANG_STORAGE_KEY, next);
-    setLangState(next);
+    wantedLang.current = next;
+    loadMessages(next).then(
+      (messages) => {
+        if (wantedLang.current !== next) return;
+        writeStored(LANG_STORAGE_KEY, next);
+        setDictionary({ lang: next, t: messages });
+      },
+      /* Sin red: se queda el idioma actual. */
+      () => undefined,
+    );
   }, []);
 
   const value = useMemo(
-    () => ({ theme, lang, t: DICTIONARIES[lang], setTheme, setLang }),
-    [theme, lang, setTheme, setLang],
+    () => ({ theme, lang, t, setTheme, setLang }),
+    [theme, lang, t, setTheme, setLang],
   );
 
   return <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>;

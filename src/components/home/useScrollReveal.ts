@@ -85,7 +85,7 @@ export function useScrollReveal(scope: RefObject<HTMLElement | null>) {
           const items = marked.length > 0 ? marked : [group];
 
           const tl = gsap.timeline({
-            // clamp(): los grupos al final de la página (footer, nota del roadmap)
+            // clamp(): los grupos al final de la página (p. ej. el footer)
             // nunca alcanzan el 86% del viewport; así se disparan al llegar al fondo.
             scrollTrigger: { trigger: group, start: 'clamp(top 86%)', once: true },
           });

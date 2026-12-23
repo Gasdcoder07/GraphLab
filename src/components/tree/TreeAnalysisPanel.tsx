@@ -28,7 +28,6 @@ export function TreeAnalysisPanel({ analysis, invariants, lastStats, lastOp, var
   if (lastStats) {
     costs.push(ta.comparisons(lastStats.comparisons));
     if (variant === 'avl' || variant === 'rb') costs.push(ta.rotations(lastStats.rotations));
-    if (variant === 'heap') costs.push(ta.swaps(lastStats.swaps));
     if (variant === 'btree') costs.push(ta.splits(lastStats.splits));
   }
   return (

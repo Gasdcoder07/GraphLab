@@ -385,6 +385,22 @@ export function removeAt(model: ListModel, index: number): ListResult {
   return unlink(d, index, prev, curr, path);
 }
 
+/**
+ * Elimina el último nodo. En las dobles llega por `tail.prev` sin recorrer
+ * (`O(1)`, el `popBack` de la deque); en las simples recorre hasta el penúltimo.
+ */
+export function removeTail(model: ListModel): ListResult {
+  guardNotEmpty(model);
+  const index = model.size - 1;
+  if (!isDoubly(model.variant) || model.size === 1) return removeAt(model, index);
+  const d = new Draft(model);
+  const curr = model.tail as NodeId;
+  const prev = model.nodes[curr].prev as NodeId;
+  const path = [curr];
+  d.push('traverse', msg('listCurrTail', d.val(curr), d.val(prev)), { path, pointers: { prev, curr }, focus: [curr] });
+  return unlink(d, index, prev, curr, path);
+}
+
 export function reverse(model: ListModel): ListResult {
   const d = new Draft(model);
   if (model.size <= 1) {

@@ -1,6 +1,8 @@
 import type { GraphAnalysis } from './analysis';
 import type { GraphEdge, GraphMode, GraphNode } from '../types';
 import { buildTraversal, computeDepths } from './traversal';
+import { vertexKey } from './analysis';
+import type { SearchKind, SearchStep } from './graphSearch';
 import {
   PULSE_RADIUS,
   PULSE_SPEED_PX_PER_MS,
@@ -41,7 +43,16 @@ export interface Scene {
   draggingId: number | null;
   /** false con prefers-reduced-motion: sin deformaciones animadas. */
   motion: boolean;
+  /**
+   * Paso del recorrido BFS/DFS mostrado (DESIGN.md VI.11). Mientras hay uno,
+   * sustituye al pulso, a la atenuación por profundidad, a los anillos de
+   * grado impar / V₂ y a los badges de grado.
+   */
+  search: { kind: SearchKind; step: SearchStep } | null;
 }
+
+const SEARCH_UNSEEN_ALPHA = 0.32;
+const SEARCH_EDGE_ALPHA = 0.28;
 
 interface EdgeGeometry {
   edge: GraphEdge;
@@ -239,7 +250,15 @@ export class GraphRenderer {
   private height = 0;
   private background: HTMLCanvasElement | null = null;
   private geometries: EdgeGeometry[] = [];
+  private geometryById = new Map<number, EdgeGeometry>();
   private nodes: GraphNode[] = [];
+  private edges: GraphEdge[] = [];
+  private vertexKey = '';
+  private depths: Map<number, number> | null = null;
+  private traversal: { directed: boolean; rootId: number | null; order: GraphEdge[]; key: string } | null = null;
+  private pulsePath: { segments: Array<{ geometry: EdgeGeometry; length: number }>; total: number } | null = null;
+  /** Hay pulso en marcha: el bucle debe seguir. */
+  private pulsing = false;
   private pulseKey = '';
   private pulseStartedAt = 0;
   private jelly = new Map<number, JellyState>();
@@ -281,8 +300,9 @@ export class GraphRenderer {
     }
   }
 
-  draw(scene: Scene): void {
-    if (this.width <= 0 || this.height <= 0) return;
+  /** Dibuja la escena. Devuelve true mientras quede movimiento (pulso o gelatina). */
+  draw(scene: Scene): boolean {
+    if (this.width <= 0 || this.height <= 0) return false;
     const { ctx } = this;
 
     ctx.clearRect(0, 0, this.width, this.height);
@@ -290,9 +310,9 @@ export class GraphRenderer {
       ctx.drawImage(this.background, 0, 0, this.width, this.height);
     }
 
-    this.nodes = scene.nodes;
+    this.updateCaches(scene);
+    this.pulsing = false;
     this.updateJelly(scene);
-    this.geometries = buildEdgeGeometries(scene.nodes, scene.edges);
     this.drawEdges(scene);
     this.drawEdgeGuide(scene);
     this.drawNodes(scene);
@@ -300,6 +320,38 @@ export class GraphRenderer {
     if (scene.nodes.length === 0) {
       this.drawEmptyState();
     }
+    return scene.motion && (this.pulsing || this.jelly.size > 0);
+  }
+
+  /**
+   * Rehace solo lo que invalida cada cambio: mover un vértice cambia la
+   * geometría; las profundidades y el recorrido dependen de la topología.
+   */
+  private updateCaches(scene: Scene): void {
+    const sameNodes = this.nodes === scene.nodes;
+    const sameEdges = this.edges === scene.edges;
+    if (sameNodes && sameEdges) return;
+    const key = sameNodes ? this.vertexKey : vertexKey(scene.nodes);
+    if (!sameEdges || key !== this.vertexKey || !this.depths) {
+      this.depths = computeDepths(scene.nodes, scene.edges);
+      this.traversal = null;
+    }
+    this.vertexKey = key;
+    this.nodes = scene.nodes;
+    this.edges = scene.edges;
+    this.geometries = buildEdgeGeometries(scene.nodes, scene.edges);
+    this.geometryById = new Map(this.geometries.map((geometry) => [geometry.edge.id, geometry]));
+    this.pulsePath = null;
+  }
+
+  /** Recorrido del pulso desde `rootId`, recordado mientras no cambien topología, dirección ni raíz. */
+  private resolveTraversal(scene: Scene, rootId: number | null): GraphEdge[] {
+    if (!this.traversal || this.traversal.directed !== scene.directed || this.traversal.rootId !== rootId) {
+      const order = buildTraversal(scene.nodes, scene.edges, scene.directed, rootId);
+      this.traversal = { directed: scene.directed, rootId, order, key: order.map((edge) => edge.id).join('|') };
+      this.pulsePath = null;
+    }
+    return this.traversal.order;
   }
 
   hitTestNode(x: number, y: number): GraphNode | null {
@@ -343,14 +395,13 @@ export class GraphRenderer {
   private drawEdges(scene: Scene): void {
     const { ctx } = this;
     const hoveredNodeId = scene.hoveredNodeId;
-    const depths = computeDepths(scene.nodes, scene.edges);
+    if (scene.search) {
+      this.drawSearchEdges(scene, scene.search.step);
+      return;
+    }
+    const depths = this.depths ?? new Map<number, number>();
     const traversalRootId = this.resolveTraversalRoot(scene);
-    const traversal = buildTraversal(
-      scene.nodes,
-      scene.edges,
-      scene.directed,
-      traversalRootId,
-    );
+    const traversal = this.resolveTraversal(scene, traversalRootId);
     const pulse = this.resolvePulse(traversal);
 
     this.geometries.forEach((geometry) => {
@@ -454,6 +505,72 @@ export class GraphRenderer {
     this.drawPulseDot(pulse);
   }
 
+  /**
+   * Aristas durante un recorrido: las del árbol, plenas y gruesas; la que se
+   * examina, gruesa con un punto en su centro; el resto, tenues.
+   */
+  private drawSearchEdges(scene: Scene, step: SearchStep): void {
+    const { ctx } = this;
+    const tree = new Set(step.treeEdges);
+    this.geometries.forEach((geometry) => {
+      const id = geometry.edge.id;
+      const strong = tree.has(id) || step.edge === id;
+      const color = strong ? this.palette.fgStrong : this.palette.edge;
+      ctx.save();
+      ctx.globalAlpha = strong ? 1 : SEARCH_EDGE_ALPHA;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = strong ? HIGHLIGHT_WIDTH : EDGE_WIDTH;
+      this.strokeGeometry(geometry, scene.directed, color);
+      ctx.restore();
+    });
+
+    const examined = step.edge !== null ? this.geometries.find((g) => g.edge.id === step.edge) : undefined;
+    if (examined && !examined.loop) {
+      const t = 0.5;
+      const mt = 1 - t;
+      const point = examined.control
+        ? {
+            x: mt * mt * examined.start.x + 2 * mt * t * examined.control.x + t * t * examined.end.x,
+            y: mt * mt * examined.start.y + 2 * mt * t * examined.control.y + t * t * examined.end.y,
+          }
+        : { x: (examined.start.x + examined.end.x) / 2, y: (examined.start.y + examined.end.y) / 2 };
+      this.drawPulseDot({ edgeId: examined.edge.id, ...point });
+    }
+  }
+
+  /** Traza una arista (bucle, recta o curva) y su punta de flecha si el grafo es dirigido. */
+  private strokeGeometry(geometry: EdgeGeometry, directed: boolean, color: string): void {
+    const { ctx } = this;
+    if (geometry.loop) {
+      const centerX = geometry.uNode.x;
+      const centerY = geometry.uNode.y + geometry.loopOffsetY;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, geometry.loopRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      if (directed) drawArrowHead(ctx, centerX + geometry.loopRadius - 2, centerY, Math.PI / 2, color);
+      return;
+    }
+    ctx.beginPath();
+    ctx.moveTo(geometry.start.x, geometry.start.y);
+    if (geometry.control) {
+      ctx.quadraticCurveTo(geometry.control.x, geometry.control.y, geometry.end.x, geometry.end.y);
+    } else {
+      ctx.lineTo(geometry.end.x, geometry.end.y);
+    }
+    ctx.stroke();
+    if (directed) {
+      const from = geometry.control ?? geometry.uNode;
+      const angle = Math.atan2(geometry.vNode.y - from.y, geometry.vNode.x - from.x);
+      drawArrowHead(
+        ctx,
+        geometry.vNode.x - NODE_RADIUS * Math.cos(angle),
+        geometry.vNode.y - NODE_RADIUS * Math.sin(angle),
+        angle,
+        color,
+      );
+    }
+  }
+
   private drawPulseDot(pulse: {
     edgeId: number;
     x: number;
@@ -479,30 +596,32 @@ export class GraphRenderer {
     return rootId;
   }
 
+  private buildPulsePath(traversal: GraphEdge[]): NonNullable<GraphRenderer['pulsePath']> {
+    const segments: Array<{ geometry: EdgeGeometry; length: number }> = [];
+    let total = 0;
+    for (const edge of traversal) {
+      const geometry = this.geometryById.get(edge.id);
+      if (!geometry) continue;
+      const length = pathLength(geometry);
+      if (length <= 0) continue;
+      segments.push({ geometry, length });
+      total += length;
+    }
+    return { segments, total };
+  }
+
   private resolvePulse(
     traversal: GraphEdge[],
   ): { edgeId: number; x: number; y: number } | null {
     if (this.geometries.length === 0 || traversal.length === 0) return null;
 
-    const geometryById = new Map<number, EdgeGeometry>();
-    this.geometries.forEach((geometry) =>
-      geometryById.set(geometry.edge.id, geometry),
-    );
-
-    const segments: Array<{ geometry: EdgeGeometry; length: number }> = [];
-    let totalLength = 0;
-    for (const edge of traversal) {
-      const geometry = geometryById.get(edge.id);
-      if (!geometry) continue;
-      const length = pathLength(geometry);
-      if (length <= 0) continue;
-      segments.push({ geometry, length });
-      totalLength += length;
-    }
+    this.pulsePath ??= this.buildPulsePath(traversal);
+    const { segments, total: totalLength } = this.pulsePath;
     if (segments.length === 0 || totalLength <= 0) return null;
+    this.pulsing = true;
 
     const elapsed = performance.now() - this.pulseStartedAt;
-    const key = traversal.map((edge) => edge.id).join('|');
+    const key = this.traversal?.key ?? '';
     if (key !== this.pulseKey) {
       this.pulseKey = key;
       this.pulseStartedAt = performance.now();
@@ -625,28 +744,39 @@ export class GraphRenderer {
       });
     }
 
+    const search = scene.search?.step ?? null;
+    const searchKind = scene.search?.kind ?? 'bfs';
+    const discovered = new Set(search?.discovered ?? []);
+    const frontier = new Set(search?.frontier ?? []);
+    const finished = new Set(search?.finished ?? []);
+
     scene.nodes.forEach((node, index) => {
       const degree = scene.analysis.deg[index] ?? 0;
       const isHovered = hoveredNodeId === node.id;
       const isNeighbor = neighborIds.has(node.id);
       const isSource = scene.edgeSource === node.id;
+      const isCurrent = search !== null && search.current === node.id;
+      /* Durante un recorrido, sus anillos sustituyen a los de V₂ e impar (un solo significado por anillo). */
       const isV2 =
-        node.partition === 2 ||
-        (scene.showBipartition &&
-          scene.analysis.isBipartite &&
-          scene.analysis.bipartiteColors[index] === 2);
+        !search &&
+        (node.partition === 2 ||
+          (scene.showBipartition &&
+            scene.analysis.isBipartite &&
+            scene.analysis.bipartiteColors[index] === 2));
       const isOdd =
-        !scene.directed && degree > 0 && degree % 2 !== 0;
+        !search && !scene.directed && degree > 0 && degree % 2 !== 0;
       const radius =
-        isHovered || isSource ? NODE_HOVER_RADIUS : NODE_RADIUS;
-      const isActive = isHovered || isSource;
+        isHovered || isSource || isCurrent ? NODE_HOVER_RADIUS : NODE_RADIUS;
+      const isActive = isHovered || isSource || isCurrent;
+      const unseen = search !== null && !discovered.has(node.id);
 
       ctx.save();
+      if (unseen) ctx.globalAlpha = SEARCH_UNSEEN_ALPHA;
       applyJelly(ctx, node.x, node.y, this.jelly.get(node.id));
 
-      if (isHovered || isNeighbor || isSource) {
+      if (isHovered || isNeighbor || isSource || isCurrent) {
         ctx.save();
-        ctx.globalAlpha = isActive ? 0.32 : 0.16;
+        ctx.globalAlpha = (isActive ? 0.32 : 0.16) * (unseen ? SEARCH_UNSEEN_ALPHA : 1);
         ctx.fillStyle = this.palette.halo;
         ctx.beginPath();
         ctx.arc(node.x, node.y, radius + 10, 0, Math.PI * 2);
@@ -691,6 +821,18 @@ export class GraphRenderer {
         ctx.restore();
       }
 
+      if (search && (frontier.has(node.id) || finished.has(node.id))) {
+        // Recorrido: en la frontera (cola o pila), anillo discontinuo; terminado, anillo sólido.
+        ctx.save();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = ringColor;
+        ctx.setLineDash(frontier.has(node.id) ? [3, 3] : []);
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, radius + 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       if (isSource) {
         ctx.save();
         ctx.lineWidth = 1;
@@ -706,6 +848,7 @@ export class GraphRenderer {
 
       // Etiqueta: mono pequeño, tamaño constante (billboard), fuera del disco.
       ctx.save();
+      if (unseen) ctx.globalAlpha = 0.55;
       ctx.fillStyle = this.palette.fgStrong;
       ctx.font = '700 10px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
@@ -721,12 +864,14 @@ export class GraphRenderer {
       );
       ctx.restore();
 
-      if (scene.showDegrees) {
+      const searchBadge = search ? this.searchBadge(searchKind, search, node.id) : null;
+      if (searchBadge !== null || (!search && scene.showDegrees)) {
         const inDegree = scene.analysis.inDeg[index] ?? 0;
         const outDegree = scene.analysis.outDeg[index] ?? 0;
-        const text = scene.directed
-          ? `−${inDegree} +${outDegree}`
-          : `deg ${degree}`;
+        const text =
+          searchBadge ??
+          (scene.directed ? `−${inDegree} +${outDegree}` : `deg ${degree}`);
+        const strongBadge = searchBadge !== null ? isCurrent : isOdd;
         ctx.font = '600 9px "JetBrains Mono", monospace';
         const textWidth = ctx.measureText(text).width;
         const badgeWidth = textWidth + 10;
@@ -739,7 +884,7 @@ export class GraphRenderer {
 
         ctx.save();
         ctx.fillStyle = this.palette.badge;
-        ctx.strokeStyle = isOdd
+        ctx.strokeStyle = strongBadge
           ? this.palette.fgStrong
           : this.palette.rule;
         ctx.lineWidth = 1;
@@ -754,7 +899,7 @@ export class GraphRenderer {
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = isOdd ? this.palette.fgStrong : this.palette.fgMuted;
+        ctx.fillStyle = strongBadge ? this.palette.fgStrong : this.palette.fgMuted;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(
@@ -765,6 +910,18 @@ export class GraphRenderer {
         ctx.restore();
       }
     });
+  }
+
+  /** Badge del recorrido: `d=2` en BFS; `d/f` en DFS (`3/·` mientras no termina). Nada si no se descubrió. */
+  private searchBadge(kind: SearchKind, step: SearchStep, id: number): string | null {
+    if (kind === 'bfs') {
+      const depth = step.depth[id];
+      return depth === undefined ? null : `d=${depth}`;
+    }
+    const d = step.discoveredAt[id];
+    if (d === undefined) return null;
+    const f = step.finishedAt[id];
+    return `${d}/${f === undefined ? '·' : f}`;
   }
 
   private drawEmptyState(): void {

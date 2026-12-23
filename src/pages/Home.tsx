@@ -4,16 +4,12 @@ import { BentoGrid } from '../components/home/BentoGrid';
 import { HomeFooter } from '../components/home/HomeFooter';
 import { useScrollReveal } from '../components/home/useScrollReveal';
 import { ScrollBlur } from '../components/home/ScrollBlur';
-import type { LabId } from '../data/labs';
+import type { TopicId } from '../data/curriculum';
 import { heroGutter } from '../styles/ui';
 import { useT } from '../prefs/PrefsProvider';
 
-interface HomeProps {
-  onOpenGraph: () => void;
-}
-
-export function Home({ onOpenGraph }: HomeProps) {
-  const [selectedLabId, setSelectedLabId] = useState<LabId>('graphs');
+export function Home() {
+  const [selectedLabId, setSelectedLabId] = useState<TopicId>('graphs');
   const rootRef = useRef<HTMLDivElement | null>(null);
   const t = useT();
   useScrollReveal(rootRef);
@@ -21,7 +17,7 @@ export function Home({ onOpenGraph }: HomeProps) {
   return (
     <div ref={rootRef} className="home relative isolation-isolate flex flex-col min-h-screen">
       <ScrollBlur />
-      <Hero onOpenGraph={onOpenGraph} />
+      <Hero />
 
       {/* Bajo el hero continúa el registro del hero (§IV). */}
       <main

@@ -1,7 +1,6 @@
 import type { TreeAlgorithm, TreeVariant } from './types';
 import { bstAlgorithm } from './bst';
 import { avlAlgorithm } from './avl';
-import { heapAlgorithm } from './heap';
 import { redBlackAlgorithm } from './redBlack';
 import { bTreeAlgorithm } from './bTree';
 import { trieAlgorithm } from './trie';
@@ -11,10 +10,9 @@ import { trieAlgorithm } from './trie';
 export const TREE_ALGORITHMS: Record<TreeVariant, TreeAlgorithm<any>> = {
   bst: bstAlgorithm,
   avl: avlAlgorithm,
-  heap: heapAlgorithm,
   rb: redBlackAlgorithm,
   btree: bTreeAlgorithm,
   trie: trieAlgorithm,
 };
 
-export const TREE_VARIANTS: TreeVariant[] = ['bst', 'avl', 'heap', 'rb', 'btree', 'trie'];
+export const TREE_VARIANTS: TreeVariant[] = ['bst', 'avl', 'rb', 'btree', 'trie'];

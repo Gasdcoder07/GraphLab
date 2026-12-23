@@ -1,5 +1,4 @@
 import type { NodeId, TreeVariant, TreeView } from './types';
-import { layoutTree } from './layout';
 
 export interface Visit {
   id: NodeId;
@@ -16,7 +15,7 @@ export interface TreeAnalysis {
   leaves: number;
   internal: number;
   levels: number;
-  /** Cota ⌊log₂ n⌋ ≤ h ≤ n − 1 para árboles binarios y heap; null si no aplica. */
+  /** Cota ⌊log₂ n⌋ ≤ h ≤ n − 1 para árboles binarios; null si no aplica. */
   bound: { low: number; high: number } | null;
   inorder: Visit[];
   preorder: Visit[];
@@ -26,7 +25,7 @@ export interface TreeAnalysis {
   words: string[];
 }
 
-const BINARY: TreeVariant[] = ['bst', 'avl', 'rb', 'heap'];
+const BINARY: TreeVariant[] = ['bst', 'avl', 'rb'];
 
 function visitsOf(view: TreeView, order: 'in' | 'pre' | 'post'): Visit[] {
   const out: Visit[] = [];
@@ -81,16 +80,21 @@ function wordsOf(view: TreeView): string[] {
   return out.sort();
 }
 
+/** Altura en aristas, solo con nodos reales: `layout.depth` cuenta además los huecos `null`. */
+function heightOf(view: TreeView, id: NodeId | null): number {
+  if (id === null) return -1;
+  return 1 + Math.max(-1, ...view.nodes[id].children.map((child) => heightOf(view, child)));
+}
+
 export function analyzeTree(view: TreeView, variant: TreeVariant): TreeAnalysis {
   const ids = Object.keys(view.nodes).map(Number);
   const nodeCount = ids.length;
-  const layout = layoutTree(view);
   const isTrie = variant === 'trie';
   const n = isTrie
     ? ids.filter((id) => view.nodes[id].mark === 'terminal').length
     : ids.reduce((sum, id) => sum + view.nodes[id].keys.length, 0);
   const leaves = ids.filter((id) => view.nodes[id].children.every((c) => c === null)).length;
-  const height = nodeCount === 0 ? 0 : layout.depth;
+  const height = nodeCount === 0 ? 0 : heightOf(view, view.rootId);
   const bound =
     BINARY.includes(variant) && n > 0
       ? { low: Math.floor(Math.log2(n)), high: n - 1 }

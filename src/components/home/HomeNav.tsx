@@ -1,19 +1,15 @@
 import { scrollToSection } from '../../lib/router';
-import { HERO_CTA_HREF, HERO_NAV_LINKS } from '../../data/heroContent';
+import { HERO_NAV_LINKS } from '../../data/heroContent';
+import { REPO } from '../../data/homeContent';
 import { useT } from '../../prefs/PrefsProvider';
 import { NavMenuTrigger } from '../NavMenu';
-import { PrefsControls } from '../ui/PrefsControls';
-
-interface HomeNavProps {
-  onOpenGraph: () => void;
-}
 
 /**
  * Nav del hero: overlay limpio, sin fondo ni borde.
- * Rutas reales: Laboratorios / Método (secciones de la home) + CTA al
- * laboratorio de grafos. El repositorio sigue en el pie de la home.
+ * Enlaces a secciones de la home (Temario / Método) y GitHub; a la derecha
+ * solo el menú (idioma y tema viven dentro). El CTA está bajo el título.
  */
-export function HomeNav({ onOpenGraph }: HomeNavProps) {
+export function HomeNav() {
   const t = useT();
   return (
     <header
@@ -45,7 +41,7 @@ export function HomeNav({ onOpenGraph }: HomeNavProps) {
           ))}
           <a
             className="text-[14px] text-hero-secondary no-underline transition-colors duration-150 ease-in-out hover:text-hero-text"
-            href="https://github.com/gasdcoder07"
+            href={REPO.href}
             target="_blank"
             rel="noreferrer"
           >
@@ -53,36 +49,7 @@ export function HomeNav({ onOpenGraph }: HomeNavProps) {
           </a>
         </nav>
 
-        <div className="flex items-center gap-[10px]">
-        <a
-          className="group inline-flex items-center justify-center gap-2 h-[40px] px-[18px] rounded-full bg-[var(--hero-cta-bg)] text-[13px] font-medium text-hero-text no-underline whitespace-nowrap transition-colors duration-150 ease-in-out hover:bg-[var(--hero-cta-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hero-text max-[620px]:px-[14px] max-[620px]:text-[12px]"
-          href={HERO_CTA_HREF}
-          onClick={(event) => {
-            event.preventDefault();
-            onOpenGraph();
-          }}
-        >
-          {t.home.nav.cta}
-          <svg
-            className="shrink-0 text-hero-accent transition-transform duration-150 ease-in-out group-hover:translate-x-[2px]"
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </a>
-        <PrefsControls className="max-[900px]:hidden" />
         <NavMenuTrigger />
-        </div>
       </div>
     </header>
   );

@@ -1,6 +1,10 @@
 :root {
   color-scheme: dark;
 
+  /* Altura de la franja de desenfoque superior de la home (ScrollBlur); las
+     secciones la usan como margen de anclaje para no quedar difuminadas. */
+  --scroll-blur-h: clamp(72px, 12vh, 140px);
+
   --black: #000000;
   --bg: #050505;
   --bg-elevated: #0b0b0b;
@@ -10,7 +14,7 @@
   --line-strong: #3d3d3d;
   --text: #ececec;
   --text-dim: #949494;
-  --text-faint: #7a7a7a;
+  --text-faint: #808080;
   --white: #ffffff;
   --paper: #f2f2f2;
 
@@ -22,6 +26,8 @@
      También rigen las secciones de la home bajo el hero (DESIGN.md §IV).
      --------------------------------------------------------------------- */
   --font-display-hero: 'Anton', Impact, 'Arial Narrow', sans-serif;
+  /* Subtítulo del hero: voz neutra y ligera frente a Anton. */
+  --font-hero-lead: 'Inter', system-ui, sans-serif;
 
   --hero-bg: radial-gradient(
     ellipse at 60% 40%,
@@ -33,28 +39,33 @@
   --hero-text-secondary: #bdbdb5;
   --hero-text-tertiary: #a9a9a2;
   --hero-text-muted: #9a9a93;
-  --hero-text-faint: #8a8a84;
-  --hero-accent: #e6e34f;
+  --hero-text-faint: #909089;
+  --hero-accent: #f3eee4; /* = --bg del tema claro (acento invertido) */
 
   --hero-title-gradient: linear-gradient(
     180deg,
-    #e6e34f 0%,
-    #6fae34 55%,
-    #2f7d2a 100%
+    #fbf7ef 0%,
+    #f3eee4 55%,
+    #bfb4a2 100%
   );
   --hero-title-dither-gradient: linear-gradient(
     180deg,
-    #a9d142 0%,
-    #2f7d2a 100%
+    #f3eee4 0%,
+    #bfb4a2 100%
   );
 
-  --hero-edge: #cfd8b0;
+  --hero-edge: #d8cfb8;
   --hero-cta-bg: rgba(255, 255, 255, 0.07);
   --hero-cta-bg-hover: rgba(255, 255, 255, 0.12);
   --hero-block-bg: rgba(255, 255, 255, 0.035);
   --hero-block-bg-hover: rgba(255, 255, 255, 0.06);
   --hero-block-bg-active: rgba(255, 255, 255, 0.09);
   --hero-line: rgba(255, 255, 255, 0.08);
+
+  /* Bloque «siguiente» de los paginadores (DESIGN.md XI.4): llamada pasiva.
+     Un brillo de 1 px recorre el filo y un halo tenue sale del lado de la flecha. */
+  --hero-flow-edge: color-mix(in srgb, var(--hero-accent) 55%, transparent);
+  --hero-flow-sheen: color-mix(in srgb, var(--hero-accent) 6%, transparent);
 
   /* Laboratorio en registro hero (DESIGN.md Parte VI). */
   --hero-ink: #050505;
@@ -82,37 +93,41 @@
   --text-hero-tracking: -0.045em;
 
   /* Colores antes escritos a mano en CSS/TSX: polaridad por tema. */
-  --hero-text-ghost: #6b6b66;
-  --hero-text-void: #4a4a45;
   --hero-title-shade: rgba(5, 5, 5, 0.82);
   --hero-specimen-bloom: #f2f2ee;
   --fade-ink: 5, 5, 5;
   --body-glow: rgba(255, 255, 255, 0.055);
   --modal-backdrop: rgba(5, 5, 5, 0.78);
+  --zen-backdrop: rgba(0, 0, 0, 0.55);
+  /* Oscurecido alrededor de la zona que señala la guía del laboratorio. */
+  --guide-scrim: rgba(0, 0, 0, 0.72);
+  --guide-ring: #faf6ee; /* = --hero-ink del tema claro */
+  /* Vista zen: halo gris sutil que separa la tarjeta del fondo oscurecido. */
+  --zen-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 0 48px rgba(170, 170, 170, 0.12), 0 0 140px rgba(170, 170, 170, 0.07);
   --modal-shadow: 0 0 0 1px var(--hero-line), 0 24px 80px rgba(0, 0, 0, 0.6);
   --scrollbar-track: #080808;
   --scrollbar-thumb: #333333;
   --scrollbar-thumb-hover: #555555;
   /* Esfera de las leyendas (eco de canvasShared): clara y oscura. */
-  --sphere-light: radial-gradient(circle at 35% 30%, #e6e6e6, #8a8a8a 55%, #2a2a2a);
-  --sphere-dark: radial-gradient(circle at 35% 30%, #5a5a5a, #262626 55%, #0b0b0b);
-  --box-light: linear-gradient(#e6e6e6, #9a9a9a 60%, #4a4a4a);
+  --sphere-light: radial-gradient(circle at 35% 30%, #e6e6e0, #8a8a84 55%, #2a2a27);
+  --sphere-dark: radial-gradient(circle at 35% 30%, #5a5a56, #262624 55%, #0b0b0a);
+  --box-light: linear-gradient(#e6e6e0, #9a9a93 60%, #4a4a45);
 
   /* Lienzos (lib/canvasPalette.ts): una variable por clave de CanvasPalette. */
-  --canvas-surface: #080808;
+  --canvas-surface: #090908;
   --canvas-glow: rgba(255, 255, 255, 0.07);
   --canvas-grid: rgba(255, 255, 255, 0.075);
-  --canvas-fg: #f2f2f2;
+  --canvas-fg: #f2f2ee;
   --canvas-fg-strong: #ffffff;
-  --canvas-fg-soft: #e8e8e8;
-  --canvas-fg-muted: #d8d8d8;
-  --canvas-fg-dim: #8a8a8a;
+  --canvas-fg-soft: #e8e8e3;
+  --canvas-fg-muted: #d8d8d2;
+  --canvas-fg-dim: #8a8a84;
   --canvas-cutout: #050505;
-  --canvas-on-sphere: #0b0b0b;
-  --canvas-label: rgba(242, 242, 242, 0.62);
+  --canvas-on-sphere: #0b0b0a;
+  --canvas-label: rgba(242, 242, 238, 0.62);
   --canvas-edge: rgba(255, 255, 255, 0.74);
   --canvas-edge-faint: rgba(255, 255, 255, 0.4);
-  --canvas-rule: rgba(125, 125, 125, 0.7);
+  --canvas-rule: rgba(125, 125, 125, 0.8);
   --canvas-halo: rgba(255, 255, 255, 0.22);
   --canvas-wash: rgba(255, 255, 255, 0.12);
   --canvas-rim: rgba(255, 255, 255, 0.35);
@@ -121,16 +136,16 @@
   --canvas-badge: rgba(5, 5, 5, 0.94);
   --canvas-divider: rgba(5, 5, 5, 0.55);
   --canvas-divider-strong: rgba(5, 5, 5, 0.75);
-  --canvas-sphere-0: #e6e6e6;
-  --canvas-sphere-1: #8a8a8a;
-  --canvas-sphere-2: #2a2a2a;
-  --canvas-sphere-dark-0: #5a5a5a;
-  --canvas-sphere-dark-1: #262626;
-  --canvas-sphere-dark-2: #0b0b0b;
-  --canvas-box-0: #e6e6e6;
-  --canvas-box-1: #9a9a9a;
-  --canvas-box-2: #4a4a4a;
-  --canvas-specimen-edge: #cfd8b0;
+  --canvas-sphere-0: #e6e6e0;
+  --canvas-sphere-1: #8a8a84;
+  --canvas-sphere-2: #2a2a27;
+  --canvas-sphere-dark-0: #5a5a56;
+  --canvas-sphere-dark-1: #262624;
+  --canvas-sphere-dark-2: #0b0b0a;
+  --canvas-box-0: #e6e6e0;
+  --canvas-box-1: #9a9a93;
+  --canvas-box-2: #4a4a45;
+  --canvas-specimen-edge: #d8cfb8;
   --canvas-specimen-fog: #050505;
   --canvas-specimen-bloom: 242, 242, 238;
 
@@ -158,6 +173,8 @@
    (nunca #000). `--white`/`--black`/`--paper` conservan su papel semántico
    (máximo contraste / fondo / relleno de nodo), no su valor literal.
    ========================================================================== */
+/* `.guide-paper`: la guía del laboratorio va en papel también en el tema oscuro (DESIGN.md XV.3). */
+.guide-paper,
 :root[data-theme='light'] {
   color-scheme: light;
 
@@ -183,20 +200,20 @@
   --hero-text: #1c1914;
   --hero-text-secondary: #4a4237;
   --hero-text-tertiary: #574e42;
-  --hero-text-muted: #645b4e;
-  --hero-text-faint: #6b6255;
-  --hero-accent: #7a6000;
+  --hero-text-muted: #5a5246;
+  --hero-text-faint: #625a4d;
+  --hero-accent: #050505; /* = --bg del tema oscuro (acento invertido) */
 
   --hero-title-gradient: linear-gradient(
     180deg,
-    #9a7b00 0%,
-    #4e8a22 55%,
-    #2a6320 100%
+    #2a251e 0%,
+    #141210 55%,
+    #050505 100%
   );
   --hero-title-dither-gradient: linear-gradient(
     180deg,
-    #7e9e22 0%,
-    #2a6320 100%
+    #1c1914 0%,
+    #050505 100%
   );
 
   --hero-edge: #6f6553;
@@ -207,6 +224,9 @@
   --hero-block-bg-active: rgba(28, 25, 20, 0.09);
   --hero-line: rgba(28, 25, 20, 0.12);
 
+  --hero-flow-edge: color-mix(in srgb, var(--hero-accent) 45%, transparent);
+  --hero-flow-sheen: color-mix(in srgb, var(--hero-accent) 5%, transparent);
+
   --hero-ink: #faf6ee;
   --hero-inset: rgba(120, 100, 70, 0.09);
   --hero-header-bg: rgba(243, 238, 228, 0.84);
@@ -214,13 +234,15 @@
   --hero-matrix-head: #efe8db;
   --lab-lava: color-mix(in srgb, var(--hero-accent) 7%, transparent);
 
-  --hero-text-ghost: #8e8574;
-  --hero-text-void: #b4aa98;
   --hero-title-shade: rgba(28, 25, 20, 0.14);
   --hero-specimen-bloom: #c8ac6c;
   --fade-ink: 243, 238, 228;
   --body-glow: rgba(255, 252, 244, 0.7);
   --modal-backdrop: rgba(60, 50, 35, 0.32);
+  --zen-backdrop: rgba(0, 0, 0, 0.38);
+  --guide-scrim: rgba(0, 0, 0, 0.6);
+  /* Vista zen: sombra cálida en capas (contacto + difusa). */
+  --zen-shadow: 0 0 0 1px var(--hero-line), 0 2px 6px rgba(40, 30, 15, 0.1), 0 18px 40px rgba(40, 30, 15, 0.2), 0 40px 100px rgba(40, 30, 15, 0.28);
   --modal-shadow: 0 0 0 1px var(--hero-line), 0 24px 80px rgba(60, 45, 25, 0.18);
   --scrollbar-track: #ece5d8;
   --scrollbar-thumb: #c9bfae;
@@ -242,8 +264,8 @@
   --canvas-on-sphere: #faf6ee;
   --canvas-label: rgba(28, 25, 20, 0.66);
   --canvas-edge: rgba(28, 25, 20, 0.72);
-  --canvas-edge-faint: rgba(28, 25, 20, 0.38);
-  --canvas-rule: rgba(110, 98, 80, 0.6);
+  --canvas-edge-faint: rgba(28, 25, 20, 0.5);
+  --canvas-rule: rgba(110, 98, 80, 0.8);
   --canvas-halo: rgba(28, 25, 20, 0.16);
   --canvas-wash: rgba(28, 25, 20, 0.07);
   --canvas-rim: rgba(28, 25, 20, 0.35);

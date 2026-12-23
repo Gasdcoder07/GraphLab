@@ -2,6 +2,7 @@ import { emptyTable, insert, remove, resize, search } from '../lib/hash/ops';
 import { buildHashSeed, HASH_VARIANT_IDS, type HashSeedKind } from '../lib/hash/seeds';
 import type { HashModel, HashParams, HashResult, HashStats, HashStep, HashVariant } from '../lib/hash/types';
 import { msg, MsgError, type Msg } from '../lib/msg';
+import type { HashLessonLab } from '../data/curriculum';
 
 export type HashOp = 'insert' | 'search' | 'remove' | 'resize';
 export type HashReprTab = 'table' | 'distribution' | 'probes';
@@ -44,6 +45,7 @@ export interface HashState {
 export type HashAction =
   | { type: 'SET_VARIANT'; variant: HashVariant }
   | { type: 'LOAD_SEED'; kind: HashSeedKind }
+  | { type: 'LOAD_LESSON'; lesson: HashLessonLab }
   | { type: 'SET_PARAM'; key: keyof HashParams; value: number }
   | { type: 'RUN_OP'; op: HashOp; key?: number }
   | { type: 'REPORT'; message: Msg }
@@ -84,6 +86,11 @@ export function createInitialHashState(): HashState {
   };
 }
 
+/** Estado con el que abre una lección de tablas hash (ver `createLessonListState`). */
+export function createLessonHashState(lesson: HashLessonLab): HashState {
+  return hashReducer(createInitialHashState(), { type: 'LOAD_LESSON', lesson });
+}
+
 const clampIndex = (index: number, steps: number) => Math.min(Math.max(0, index), Math.max(0, steps - 1));
 
 function commit(state: HashState, next: HashModel): HashState {
@@ -119,6 +126,22 @@ export function hashReducer(state: HashState, action: HashAction): HashState {
     case 'LOAD_SEED': {
       const model = buildHashSeed(state.variant, action.kind, state.params);
       return { ...commit(state, model), seedKind: action.kind, notice: null };
+    }
+
+    case 'LOAD_LESSON': {
+      const { variant, seed = 'canonical' } = action.lesson;
+      return {
+        ...state,
+        variant,
+        params: DEFAULT_HASH_PARAMS,
+        seedKind: seed,
+        models: { ...state.models, [variant]: buildHashSeed(variant, seed, DEFAULT_HASH_PARAMS) },
+        history: { ...state.history, [variant]: [] },
+        trace: null,
+        stepIndex: 0,
+        playing: false,
+        notice: null,
+      };
     }
 
     case 'SET_PARAM':

@@ -2,7 +2,8 @@
 
 import type { Msg } from '../msg';
 
-export type TreeVariant = 'bst' | 'avl' | 'heap' | 'rb' | 'btree' | 'trie';
+/** El heap binario vive en su propio laboratorio (`lib/heaps/`, HEAP/LAB). */
+export type TreeVariant = 'bst' | 'avl' | 'rb' | 'btree' | 'trie';
 
 /** Clave numérica (variantes numéricas) o palabra (trie). */
 export type TreeKey = number | string;
@@ -83,8 +84,7 @@ export interface InvariantReport {
 export interface TreeParams {
   /** Número de claves de la semilla. */
   n: number;
-  heapKind: 'min' | 'max';
-  /** Orden mínimo del B-tree: t ∈ {2, 3, 4}. */
+  /** Grado mínimo del B-tree: t ∈ {2, 3, 4}. */
   t: number;
 }
 

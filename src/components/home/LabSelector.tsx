@@ -1,15 +1,39 @@
 import { useMemo, useRef } from 'react';
-import type { LabId, LabModule } from '../../data/labs';
-import { localizeLabs } from '../../data/labs';
+import { CURRICULUM, type Topic, type TopicId } from '../../data/curriculum';
+import { labHref, topicHref } from '../../lib/router';
+import type { Messages } from '../../i18n';
 import { HOME_SECTION_IDS, pad2 } from '../../data/homeContent';
 import { useT } from '../../prefs/PrefsProvider';
-import { heroBody, heroCard, heroFocus, heroHeadline, heroLabel, heroPill, heroPillActive } from '../../styles/ui';
+import { HOME_SECTION_ANCHOR } from './HomePanels';
+import {
+  heroAccentIndex,
+  heroAccentIndexOn,
+  heroBody,
+  heroCard,
+  heroFocus,
+  heroHeadline,
+  heroLabel,
+  heroPill,
+  heroPillActive,
+  heroPillNormal,
+} from '../../styles/ui';
 import { HomeSectionHeader } from './HomePanels';
 import { StatusPill } from '../ui/StatusPill';
 
 interface LabSelectorProps {
-  selectedLabId: LabId;
-  onSelect: (id: LabId) => void;
+  selectedLabId: TopicId;
+  onSelect: (id: TopicId) => void;
+}
+
+/** Tema del currículo con el copy del idioma activo. */
+interface LabModule extends Topic {
+  name: string;
+  summary: string;
+  goals: string[];
+}
+
+function localizeTopics(t: Messages): LabModule[] {
+  return CURRICULUM.map((topic) => ({ ...topic, ...t.curriculum.topics[topic.id] }));
 }
 
 const DETAIL_ID = 'lab-detail';
@@ -42,7 +66,7 @@ function LabTab({
 }: {
   lab: LabModule;
   selected: boolean;
-  onSelect: (id: LabId) => void;
+  onSelect: (id: TopicId) => void;
   onStep: (delta: number) => void;
   buttonRef: (el: HTMLButtonElement | null) => void;
 }) {
@@ -63,8 +87,8 @@ function LabTab({
       }}
     >
       <span
-        className={`font-mono text-[11px] font-medium tracking-[0.08em] tabular-nums ${
-          selected ? 'text-hero-accent' : 'text-hero-faint'
+        className={`font-mono text-[11px] font-medium tracking-[0.08em] tabular-nums ${heroAccentIndex} ${
+          selected ? heroAccentIndexOn : 'text-hero-faint'
         }`}
       >
         {lab.index}
@@ -101,7 +125,6 @@ function LabTab({
 
 function LabDetail({ lab }: { lab: LabModule }) {
   const t = useT();
-  const design = lab.status === 'design';
 
   return (
     <div
@@ -110,18 +133,18 @@ function LabDetail({ lab }: { lab: LabModule }) {
       aria-live="polite"
       className={`${heroCard} flex flex-col p-[clamp(22px,2.2vw,32px)]`}
     >
-      {/* Re-montado por módulo: el contenido entra con un fundido corto al cambiar la selección. */}
+      {/* Re-montado por tema: el contenido entra con un fundido corto al cambiar la selección. */}
       <div key={lab.id} className="flex flex-1 flex-col gap-[20px] animate-lab-swap">
       <div className="flex items-start justify-between gap-[12px]">
         <span className={heroLabel}>
-          {t.home.selector.kicker} · {lab.index} · {lab.domain}
+          {t.home.selector.kicker} · {lab.index} · {t.home.selector.lessons(lab.lessons.length)}
         </span>
         <LabStatus lab={lab} />
       </div>
 
       <div>
         <h3 className={`${heroHeadline} text-[clamp(34px,3.6vw,52px)]`}>{lab.name}</h3>
-        <p className={`${heroBody} mt-[12px] max-w-[48ch]`}>{lab.detail}</p>
+        <p className={`${heroBody} mt-[12px] max-w-[48ch]`}>{lab.summary}</p>
       </div>
 
       <div className="pt-[18px] border-t border-hero-line">
@@ -129,35 +152,38 @@ function LabDetail({ lab }: { lab: LabModule }) {
           {t.home.selector.features}
         </span>
         <ul className="m-0 p-0 list-none flex flex-col gap-[8px]">
-          {lab.features.map((feature, i) => (
+          {lab.goals.map((goal, i) => (
             <li
-              key={feature}
+              key={goal}
               className="grid grid-cols-[28px_minmax(0,1fr)] text-[14px] leading-[1.5] text-hero-secondary"
             >
               <span className="font-mono text-[11px] leading-[1.9] text-hero-faint tabular-nums">
                 {String(i + 1).padStart(2, '0')}
               </span>
-              {feature}
+              {goal}
             </li>
           ))}
         </ul>
       </div>
 
-      {lab.href ? (
-        <a
-          href={lab.href}
-          className={`${heroPill} ${heroPillActive} mt-auto self-start no-underline`}
-        >
-          {t.home.selector.open}
-          <span aria-hidden="true">→</span>
-        </a>
-      ) : (
-        design && (
-          <p className="mt-auto mb-0 font-mono text-[11px] leading-[1.6] text-hero-muted">
-            {t.home.selector.designNote}
+      <div className="mt-auto flex flex-col gap-[12px]">
+        {!lab.lab && (
+          <p className="m-0 font-mono text-[11px] leading-[1.6] text-hero-muted">
+            {lab.status === 'design' ? t.home.selector.designNote : t.home.selector.theoryNote}
           </p>
-        )
-      )}
+        )}
+        <div className="flex flex-wrap items-center gap-[10px]">
+          <a href={topicHref(lab.id)} className={`${heroPill} ${heroPillActive} no-underline`}>
+            {t.home.selector.view}
+            <span aria-hidden="true">→</span>
+          </a>
+          {lab.lab && (
+            <a href={labHref(lab.id)} className={`${heroPill} ${heroPillNormal} no-underline`}>
+              {t.home.selector.open}
+            </a>
+          )}
+        </div>
+      </div>
       </div>
     </div>
   );
@@ -166,7 +192,7 @@ function LabDetail({ lab }: { lab: LabModule }) {
 export function LabSelector({ selectedLabId, onSelect }: LabSelectorProps) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const t = useT();
-  const LABS = useMemo(() => localizeLabs(t), [t]);
+  const LABS = useMemo(() => localizeTopics(t), [t]);
   const id = HOME_SECTION_IDS.labs;
   const selectedIndex = LABS.findIndex((lab) => lab.id === selectedLabId);
 
@@ -178,7 +204,7 @@ export function LabSelector({ selectedLabId, onSelect }: LabSelectorProps) {
   };
 
   return (
-    <section className="scroll-mt-32" id={id} aria-labelledby={`${id}-title`}>
+    <section className={HOME_SECTION_ANCHOR} id={id} aria-labelledby={`${id}-title`}>
       <HomeSectionHeader sectionKey="labs" meta={t.home.selector.modules(pad2(LABS.length))} />
 
       <div data-reveal-group className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-4 max-[980px]:grid-cols-1 max-[620px]:gap-3">

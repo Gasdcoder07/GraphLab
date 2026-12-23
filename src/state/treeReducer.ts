@@ -3,6 +3,7 @@ import { buildSeed, type SeedKind } from '../lib/trees/seeds';
 import type { OpStats, TraceStep, TreeKey, TreeParams, TreeVariant } from '../lib/trees/types';
 import { TREE_VARIANTS } from '../lib/trees/registry';
 import { msg, MsgError, type Msg } from '../lib/msg';
+import type { TreeLessonLab } from '../data/curriculum';
 
 export type TreeOp = 'insert' | 'search' | 'remove';
 export type RepresentationTab = 'traversal' | 'array' | 'parens';
@@ -38,7 +39,8 @@ export interface TreeState {
 export type TreeAction =
   | { type: 'SET_VARIANT'; variant: TreeVariant }
   | { type: 'LOAD_SEED'; kind: SeedKind }
-  | { type: 'SET_PARAM'; key: keyof TreeParams; value: number | 'min' | 'max' }
+  | { type: 'LOAD_LESSON'; lesson: TreeLessonLab }
+  | { type: 'SET_PARAM'; key: keyof TreeParams; value: number }
   | { type: 'RUN_OP'; op: TreeOp; key: TreeKey }
   | { type: 'REPORT'; message: Msg }
   | { type: 'STEP_TO'; index: number }
@@ -50,7 +52,7 @@ export type TreeAction =
   | { type: 'TOGGLE'; key: TreeToggle }
   | { type: 'SET_REPR_TAB'; tab: RepresentationTab };
 
-export const DEFAULT_PARAMS: TreeParams = { n: 7, heapKind: 'min', t: 2 };
+export const DEFAULT_PARAMS: TreeParams = { n: 7, t: 2 };
 
 function emptyModels(params: TreeParams): Record<TreeVariant, unknown> {
   const out = {} as Record<TreeVariant, unknown>;
@@ -85,6 +87,11 @@ export function createInitialTreeState(): TreeState {
   };
 }
 
+/** Estado con el que abre una lección de árboles (ver `createLessonListState`). */
+export function createLessonTreeState(lesson: TreeLessonLab): TreeState {
+  return treeReducer(createInitialTreeState(), { type: 'LOAD_LESSON', lesson });
+}
+
 const clampIndex = (index: number, steps: number) => Math.min(Math.max(0, index), Math.max(0, steps - 1));
 
 /** Guarda el modelo actual en la historia y lo sustituye. */
@@ -109,11 +116,27 @@ export function treeReducer(state: TreeState, action: TreeAction): TreeState {
       return { ...commit(state, state.variant, model), seedKind: action.kind, notice: null };
     }
 
+    case 'LOAD_LESSON': {
+      const { variant, seed = 'canonical', panel } = action.lesson;
+      return {
+        ...state,
+        variant,
+        params: DEFAULT_PARAMS,
+        seedKind: seed,
+        models: { ...state.models, [variant]: buildSeed(variant, seed, DEFAULT_PARAMS) },
+        history: { ...state.history, [variant]: [] },
+        representationTab: panel === 'traversals' ? 'traversal' : state.representationTab,
+        trace: null,
+        stepIndex: 0,
+        playing: false,
+        notice: null,
+      };
+    }
+
     case 'SET_PARAM': {
       const params = { ...state.params, [action.key]: action.value } as TreeParams;
-      // Cambiar el tipo de heap o el orden t reconstruye la semilla actual con la nueva configuración.
-      const rebuild =
-        (action.key === 'heapKind' && state.variant === 'heap') || (action.key === 't' && state.variant === 'btree');
+      // Cambiar el orden t reconstruye la semilla actual del B-tree con la nueva configuración.
+      const rebuild = action.key === 't' && state.variant === 'btree';
       if (rebuild) {
         const model = buildSeed(state.variant, state.seedKind, params);
         return { ...commit({ ...state, params }, state.variant, model), params };

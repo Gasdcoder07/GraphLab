@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { GraphAnalysis } from '../lib/analysis';
 import { Badge } from './ui/Badge';
 import { Icon } from './ui/Icon';
@@ -16,7 +17,7 @@ const STAT_LABEL = 'font-mono text-[10px] tracking-[0.1em] uppercase text-hero-f
 
 const STAT_VALUE = 'font-mono text-[28px] font-normal leading-none tabular-nums text-hero-text';
 
-export function AnalysisPanel({
+export const AnalysisPanel = memo(function AnalysisPanel({
   analysis,
   directed,
 }: AnalysisPanelProps) {
@@ -127,4 +128,4 @@ export function AnalysisPanel({
       </div>
     </section>
   );
-}
+});

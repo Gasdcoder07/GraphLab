@@ -52,7 +52,9 @@ export function expectedProbes(variant: HashVariant, alpha: number): { hit: numb
 }
 
 export function complexityOf(variant: HashVariant): ComplexityRow[] {
-  const average = isOpen(variant) ? 'O(1/(1−α))' : 'O(1 + α)';
+  /* En el sondeo lineal manda la búsqueda sin éxito (agrupamiento primario): ½(1 + 1/(1−α)²). */
+  const average =
+    variant === 'linear' ? 'O(1/(1−α)²)' : isOpen(variant) ? 'O(1/(1−α))' : 'O(1 + α)';
   return [
     { label: msg('cxHashSearch'), cost: average },
     { label: msg('cxHashInsert'), cost: average },

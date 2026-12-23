@@ -5,7 +5,7 @@ export interface LayoutResult {
   positions: Record<NodeId, { x: number; y: number }>;
   /** Ancho total en unidades de hueco (para escalar nodos en el lienzo). */
   span: number;
-  /** Número de niveles menos uno (altura en aristas). */
+  /** Niveles dibujados menos uno, contando los huecos `null` (no es la altura del árbol). */
   depth: number;
   /** Huecos `null` de los binarios, en su posición normalizada (toggle «Nulos»). */
   holes: { parent: NodeId; x: number; y: number }[];

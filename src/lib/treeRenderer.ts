@@ -26,9 +26,12 @@ import type { NodeId, TreeVariant, TreeView, ViewNode } from './trees/types';
 
 export type Pos = { x: number; y: number };
 
+/** Variantes que sabe dibujar el renderer: las de ÁRBOL/LAB y el heap de HEAP/LAB. */
+export type TreeRenderVariant = TreeVariant | 'heap';
+
 export interface TreeScene {
   view: TreeView;
-  variant: TreeVariant;
+  variant: TreeRenderVariant;
   focus: NodeId[];
   path: NodeId[];
   pivot?: NodeId;
@@ -103,6 +106,8 @@ export class TreeRenderer {
   private lastFrameAt = 0;
   private pulseKey = '';
   private pulseStartedAt = 0;
+  /** Hay pulso en marcha: el bucle debe seguir. */
+  private pulsing = false;
 
   private palette: CanvasPalette = DARK_PALETTE;
   private emptyText = { title: '', hint: '' };
@@ -169,7 +174,7 @@ export class TreeRenderer {
     this.lastFrameAt = now;
     this.updateSprings(this.scene, this.current, this.previous, ease(t), dt);
     this.draw(this.scene, this.current, this.previous, ease(t), now);
-    return this.tweening || this.offsets.size > 0 || this.jelly.size > 0;
+    return this.tweening || this.pulsing || this.offsets.size > 0 || this.jelly.size > 0;
   }
 
   /** Nodo bajo (x, y) según el último cuadro dibujado; los de encima ganan. */
@@ -295,6 +300,7 @@ export class TreeRenderer {
     ctx.clearRect(0, 0, this.width, this.height);
     if (this.background) ctx.drawImage(this.background, 0, 0, this.width, this.height);
     this.drawn.clear();
+    this.pulsing = false;
 
     const view = frame.view;
     if (view.rootId === null) {
@@ -359,6 +365,7 @@ export class TreeRenderer {
         const tb = Math.min(length / 2, this.trim(this.drawn.get(b)));
         return { ax: pa.x + ux * ta, ay: pa.y + uy * ta, bx: pb.x - ux * tb, by: pb.y - uy * tb };
       });
+      this.pulsing = segments.length > 0;
       const at = pointAlongSegments(segments, (now - this.pulseStartedAt) * PULSE_SPEED_PX_PER_MS);
       if (at) pulse = { parent: sequence[at.index][0], child: sequence[at.index][1], x: at.x, y: at.y };
     }

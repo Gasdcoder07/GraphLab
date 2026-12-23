@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { LabHeader } from '../components/LabHeader';
+import { LabDock, useLabView } from '../components/LabDock';
 import { LabLava } from '../components/LabLava';
 import { ListAnalysisPanel } from '../components/list/ListAnalysisPanel';
 import { ListOperationBar } from '../components/list/ListOperationBar';
@@ -10,11 +11,15 @@ import { StepControls } from '../components/tree/StepControls';
 import { Toggle } from '../components/ui/Toggle';
 import type { NodeId } from '../lib/lists/types';
 import { OP_NEEDS, type ListOp, type ListTrace } from '../state/listReducer';
+import { focusField } from '../lib/focusField';
 import { formatMsg } from '../lib/msg';
 import { useT } from '../prefs/PrefsProvider';
 import type { Messages } from '../i18n';
 import type { ListSession } from '../state/useListSession';
-import { heroCard, heroCardBody, heroGutter, labFooterItem, labMain, labSide } from '../styles/ui';
+import type { Lesson, ListLessonLab, Topic } from '../data/curriculum';
+import type { LessonTheory } from '../i18n/es/lessons';
+import { LessonPanel, lessonTitle } from '../components/lesson/LessonContent';
+import { heroCard, heroGutter, labFooterItem, labCardBody, labMain, labSide, labSideOff, labStageOff, labTraceDock } from '../styles/ui';
 
 /** Etiqueta de la operación para el análisis: `Insertar en posición 2 · 7`. */
 function opLabel(ops: Messages['list']['ops'], trace: ListTrace): string {
@@ -24,18 +29,29 @@ function opLabel(ops: Messages['list']['ops'], trace: ListTrace): string {
   return needs.value && trace.value !== undefined ? `${head} · ${trace.value}` : head;
 }
 
+/** Lección que se muestra sobre el laboratorio (DESIGN.md XI.6). */
+export interface ListLessonContext {
+  topic: Topic;
+  lesson: Lesson & { lab: ListLessonLab };
+  theory: LessonTheory;
+}
+
 interface ListLabProps {
   session: ListSession;
+  /** Modo lección: la teoría sustituye al panel de variantes y la barra llega preseleccionada. */
+  lesson?: ListLessonContext;
 }
 
 /** Laboratorio de listas enlazadas (LISTA/LAB): variantes, operaciones con traza y análisis en vivo. */
-export function ListLab({ session }: ListLabProps) {
+export function ListLab({ session, lesson }: ListLabProps) {
   const { state, definition, view, currentStep, analysis, invariants, canUndo, handlers } = session;
   const t = useT();
+  const { view: labView, selectView, onGuideStop } = useLabView(!!lesson);
   const tl = t.list;
   const [representationsOpen, setRepresentationsOpen] = useState(false);
-  const [valueText, setValueText] = useState('');
-  const [indexText, setIndexText] = useState('');
+  const preset = lesson?.lesson.lab;
+  const [valueText, setValueText] = useState(() => (preset?.value !== undefined ? String(preset.value) : ''));
+  const [indexText, setIndexText] = useState(() => (preset?.index !== undefined ? String(preset.index) : ''));
   const valueRef = useRef<HTMLInputElement | null>(null);
   const trace = state.trace;
   const size = state.models[state.variant].size;
@@ -62,7 +78,7 @@ export function ListLab({ session }: ListLabProps) {
       setValueText(String(node.value));
       const index = view.order.indexOf(id);
       if (index >= 0) setIndexText(String(index));
-      valueRef.current?.focus();
+      focusField(valueRef.current);
     },
     [view],
   );
@@ -103,51 +119,77 @@ export function ListLab({ session }: ListLabProps) {
 
       <LabLava />
 
-      <LabHeader wordmark={t.wordmarks.list} subtitle={tl.subtitle}>
+      <LabHeader
+        topic="linked-lists"
+        wordmark={lesson ? [t.wordmarks.lesson, lesson.lesson.index] : t.wordmarks.list}
+        subtitle={lesson ? lessonTitle(t, lesson.topic, lesson.lesson) : tl.subtitle}
+        guide={{ lesson: !!lesson }}
+        onGuideStop={onGuideStop}
+      >
         <Toggle
           checked={state.showIndices}
           onChange={() => handlers.toggle('showIndices')}
           label={tl.toggles.indices}
+          glyph="indices"
           title={tl.toggles.indicesTitle}
         />
         <Toggle
           checked={state.showAddresses}
           onChange={() => handlers.toggle('showAddresses')}
           label={tl.toggles.addresses}
+          glyph="addresses"
           title={tl.toggles.addressesTitle}
         />
         <Toggle
           checked={state.showNulls}
           onChange={() => handlers.toggle('showNulls')}
           label={tl.toggles.nulls}
+          glyph="nulls"
           title={tl.toggles.nullsTitle}
         />
         <Toggle
           checked={state.animate}
           onChange={() => handlers.toggle('animate')}
           label={tl.toggles.animate}
+          glyph="animate"
           title={tl.toggles.animateTitle}
         />
       </LabHeader>
 
       <main
-        className={`relative ${labMain} animate-lab-swap min-[1281px]:min-h-0 min-[1281px]:flex-1 min-[1281px]:items-stretch min-[1281px]:grid-rows-[minmax(0,1fr)] min-[1281px]:pt-[16px] min-[1281px]:pb-[12px]`}
+        className={`relative ${labMain} animate-lab-swap min-[1281px]:min-h-0 min-[1281px]:flex-1 min-[1281px]:items-stretch min-[1281px]:grid-rows-[minmax(0,1fr)] min-[1281px]:pt-[16px] min-[1281px]:pb-[12px] ${
+          lesson ? 'min-[1281px]:grid-cols-[340px_minmax(0,1fr)_360px]' : ''
+        }`}
       >
-        <aside className={labSide}>
-          <ListVariantPanel
-            variant={state.variant}
-            definition={definition}
-            params={state.params}
-            seedKind={state.seedKind}
-            onSelectVariant={handlers.setVariant}
-            onLoadSeed={handlers.loadSeed}
-            onParam={handlers.setParam}
-          />
-        </aside>
+        {lesson ? (
+          <aside data-guide="context"
+            className={`${labSide} ${labView === 'context' ? '' : labSideOff} min-[1281px]:min-h-0 min-[1281px]:overflow-y-auto min-[1281px]:overscroll-contain min-[1281px]:pb-[8px]`}
+            aria-label={t.topic.lesson.main(lesson.lesson.index, lessonTitle(t, lesson.topic, lesson.lesson))}
+          >
+            <LessonPanel
+              topic={lesson.topic}
+              lesson={lesson.lesson}
+              theory={lesson.theory}
+              labMark={t.wordmarks.list.join('/')}
+            />
+          </aside>
+        ) : (
+          <aside data-guide="context" className={`${labSide} ${labView === 'context' ? '' : labSideOff}`}>
+            <ListVariantPanel
+              variant={state.variant}
+              definition={definition}
+              params={state.params}
+              seedKind={state.seedKind}
+              onSelectVariant={handlers.setVariant}
+              onLoadSeed={handlers.loadSeed}
+              onParam={handlers.setParam}
+            />
+          </aside>
+        )}
 
-        <section className="flex flex-col gap-[12px] min-w-0 min-[1281px]:min-h-0">
-          <div className={heroCard}>
-            <div className={heroCardBody}>
+        <section className={`flex flex-col gap-[12px] min-w-0 min-[1281px]:min-h-0 ${labView === 'lab' ? '' : labStageOff}`}>
+          <div className={heroCard} data-guide="operate">
+            <div className={labCardBody}>
               <ListOperationBar
                 valueText={valueText}
                 indexText={indexText}
@@ -160,6 +202,7 @@ export function ListLab({ session }: ListLabProps) {
                 onRun={run}
                 onUndo={handlers.undo}
                 onClear={handlers.clear}
+                initialOp={preset?.op}
               />
             </div>
           </div>
@@ -172,8 +215,8 @@ export function ListLab({ session }: ListLabProps) {
             onOpenRepresentations={() => setRepresentationsOpen(true)}
           />
 
-          <div className={heroCard}>
-            <div className={heroCardBody}>
+          <div className={`${heroCard} ${labTraceDock}`} data-guide="trace">
+            <div className={labCardBody}>
               <StepControls
                 steps={trace ? trace.steps : null}
                 index={state.stepIndex}
@@ -188,7 +231,7 @@ export function ListLab({ session }: ListLabProps) {
           </div>
         </section>
 
-        <aside className={`${labSide} max-[1280px]:col-[1/-1]`}>
+        <aside data-guide="analysis" className={`${labSide} ${labView === 'analysis' ? '' : labSideOff} max-[1280px]:col-[1/-1]`}>
           <ListAnalysisPanel
             analysis={analysis}
             invariants={invariants}
@@ -220,6 +263,8 @@ export function ListLab({ session }: ListLabProps) {
           )}
         </footer>
       </div>
+
+      <LabDock view={labView} onView={selectView} lesson={!!lesson} />
     </div>
   );
 }

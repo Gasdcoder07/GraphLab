@@ -6,7 +6,8 @@ import { VARIANT_BADGES, type VariantDefinition } from '../lib/trees/seeds';
 import { useT } from '../prefs/PrefsProvider';
 import type { SeedKind } from '../lib/trees/seeds';
 import type { InvariantReport, TraceStep, TreeParams, TreeVariant, TreeView } from '../lib/trees/types';
-import { createInitialTreeState, treeReducer, type TreeAction, type TreeOp, type TreeState } from './treeReducer';
+import type { TreeLessonLab } from '../data/curriculum';
+import { createInitialTreeState, createLessonTreeState, treeReducer, type TreeAction, type TreeOp, type TreeState } from './treeReducer';
 
 /** Intervalo de reproducción automática entre pasos (ms). */
 const PLAY_INTERVAL_MS = 650;
@@ -23,7 +24,7 @@ export interface TreeSession {
   handlers: {
     setVariant: (variant: TreeVariant) => void;
     loadSeed: (kind: SeedKind) => void;
-    setParam: (key: keyof TreeParams, value: number | 'min' | 'max') => void;
+    setParam: (key: keyof TreeParams, value: number) => void;
     /** Valida el texto y ejecuta la operación; los errores van a `notice`. */
     run: (op: TreeOp, text: string) => void;
     stepTo: (index: number) => void;
@@ -37,9 +38,11 @@ export interface TreeSession {
   };
 }
 
-/** Sesión del laboratorio de árboles: vive en App, igual que `useGraphSession`. */
-export function useTreeSession(): TreeSession {
-  const [state, dispatch] = useReducer(treeReducer, undefined, createInitialTreeState);
+const initTreeState = (lesson?: TreeLessonLab) => (lesson ? createLessonTreeState(lesson) : createInitialTreeState());
+
+/** Sesión del laboratorio de árboles: vive en App (lab libre) o en una lección, con su estado inicial. */
+export function useTreeSession(lesson?: TreeLessonLab): TreeSession {
+  const [state, dispatch] = useReducer(treeReducer, lesson, initTreeState);
   const dispatchAction = useCallback((action: TreeAction) => dispatch(action), []);
 
   useEffect(() => {
@@ -80,7 +83,7 @@ export function useTreeSession(): TreeSession {
     () => ({
       setVariant: (variant: TreeVariant) => dispatchAction({ type: 'SET_VARIANT', variant }),
       loadSeed: (kind: SeedKind) => dispatchAction({ type: 'LOAD_SEED', kind }),
-      setParam: (key: keyof TreeParams, value: number | 'min' | 'max') =>
+      setParam: (key: keyof TreeParams, value: number) =>
         dispatchAction({ type: 'SET_PARAM', key, value }),
       run,
       stepTo: (index: number) => dispatchAction({ type: 'STEP_TO', index }),

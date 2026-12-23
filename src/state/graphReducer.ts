@@ -1,4 +1,6 @@
 import { buildPreset } from '../data/presets';
+import type { GraphLessonLab } from '../data/curriculum';
+import { searchTrace, type SearchKind } from '../lib/graphSearch';
 import type {
   GraphEdge,
   GraphMode,
@@ -11,6 +13,7 @@ import type {
 
 export type GraphAction =
   | { type: 'LOAD_PRESET'; presetId: PresetId; size: Size }
+  | { type: 'LOAD_LESSON'; lesson: GraphLessonLab; size: Size }
   | { type: 'CLEAR' }
   | { type: 'SET_MODE'; mode: GraphMode }
   | { type: 'ADD_NODE'; x: number; y: number }
@@ -26,7 +29,14 @@ export type GraphAction =
   | { type: 'SET_MATRIX_TAB'; tab: MatrixTab }
   | { type: 'RESIZE_GRAPH'; from: Size; to: Size }
   | { type: 'SET_ADJACENCY'; u: number; v: number; count: number }
-  | { type: 'SET_EDGE_ENDPOINTS'; id: number; u: number; v: number };
+  | { type: 'SET_EDGE_ENDPOINTS'; id: number; u: number; v: number }
+  | { type: 'SET_SEARCH_KIND'; kind: SearchKind }
+  | { type: 'RUN_SEARCH'; kind: SearchKind; start: number; animate: boolean }
+  | { type: 'SEARCH_STEP_TO'; index: number }
+  | { type: 'SEARCH_STEP_NEXT' }
+  | { type: 'SEARCH_STEP_PREV' }
+  | { type: 'SEARCH_PLAYING'; playing: boolean }
+  | { type: 'CLEAR_SEARCH' };
 
 /** Tope de aristas paralelas editables desde una celda de A. */
 export const MAX_PARALLEL_EDGES = 9;
@@ -51,6 +61,8 @@ export const initialGraphState: GraphState = {
   edgeSource: null,
   nextNodeId: 1,
   nextEdgeId: 1,
+  searchKind: 'bfs',
+  search: null,
 };
 
 const clamp = (value: number, min: number, max: number) =>
@@ -86,16 +98,54 @@ function graphFromPreset(
   };
 }
 
+/**
+ * Reducer de GRAFO/LAB. Cualquier cambio de estructura (vértices, aristas o
+ * dirección) descarta la traza del recorrido, que dejaría de corresponder al
+ * grafo; mover vértices o redimensionar el lienzo la conserva.
+ */
 export function graphReducer(
   state: GraphState,
   action: GraphAction,
 ): GraphState {
+  const next = reduceGraph(state, action);
+  if (
+    next.search &&
+    next !== state &&
+    (next.edges !== state.edges ||
+      next.directed !== state.directed ||
+      next.nodes.length !== state.nodes.length)
+  ) {
+    return { ...next, search: null };
+  }
+  return next;
+}
+
+const clampStep = (index: number, total: number) =>
+  Math.min(Math.max(0, index), Math.max(0, total - 1));
+
+function reduceGraph(state: GraphState, action: GraphAction): GraphState {
   switch (action.type) {
     case 'LOAD_PRESET':
       return {
         ...state,
         ...graphFromPreset(action.presetId, state.params, action.size),
       };
+
+    /* Las coordenadas son píxeles del lienzo: la lección se carga cuando este informa su tamaño.
+       `op` (bfs/dfs) preselecciona el recorrido de la barra, sin ejecutarlo. */
+    case 'LOAD_LESSON': {
+      const { preset, panel, op } = action.lesson;
+      return {
+        ...state,
+        ...graphFromPreset(preset, initialGraphState.params, action.size),
+        params: initialGraphState.params,
+        mode: 'move',
+        matrixTab: panel === 'matrices' ? 'adj' : state.matrixTab,
+        showDegrees: panel === 'degrees' ? true : state.showDegrees,
+        searchKind: op ?? state.searchKind,
+        search: null,
+      };
+    }
 
     case 'CLEAR':
       return {
@@ -364,6 +414,51 @@ export function graphReducer(
         edgeSource: null,
       };
     }
+
+    case 'SET_SEARCH_KIND':
+      return state.searchKind === action.kind ? state : { ...state, searchKind: action.kind };
+
+    /* En la vista Ḡ no se recorre: sus aristas son discontinuas y el árbol se dibuja sólido. */
+    case 'RUN_SEARCH': {
+      if (state.complement.active) return state;
+      const trace = searchTrace(action.kind, state.nodes, state.edges, state.directed, action.start);
+      if (!trace) return state;
+      return {
+        ...state,
+        searchKind: action.kind,
+        search: { trace, index: 0, playing: action.animate && trace.steps.length > 1 },
+      };
+    }
+
+    case 'SEARCH_STEP_TO': {
+      if (!state.search) return state;
+      const index = clampStep(action.index, state.search.trace.steps.length);
+      return { ...state, search: { ...state.search, index, playing: false } };
+    }
+
+    case 'SEARCH_STEP_NEXT': {
+      if (!state.search) return state;
+      const total = state.search.trace.steps.length;
+      const index = clampStep(state.search.index + 1, total);
+      return { ...state, search: { ...state.search, index, playing: state.search.playing && index < total - 1 } };
+    }
+
+    case 'SEARCH_STEP_PREV': {
+      if (!state.search) return state;
+      const index = clampStep(state.search.index - 1, state.search.trace.steps.length);
+      return { ...state, search: { ...state.search, index, playing: false } };
+    }
+
+    case 'SEARCH_PLAYING': {
+      if (!state.search) return state;
+      const total = state.search.trace.steps.length;
+      /* Reproducir desde el final vuelve a empezar. */
+      const index = action.playing && state.search.index >= total - 1 ? 0 : state.search.index;
+      return { ...state, search: { ...state.search, index, playing: action.playing && total > 1 } };
+    }
+
+    case 'CLEAR_SEARCH':
+      return state.search ? { ...state, search: null } : state;
 
     default:
       return state;

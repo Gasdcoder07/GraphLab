@@ -69,7 +69,7 @@ export function ListVariantPanel({
                     {v.name}
                   </span>
                   <span className={heroMeta}>{v.badge}</span>
-                  <span className="font-mono text-[12px] text-hero-accent" aria-hidden="true">
+                  <span className={`font-mono text-[12px] ${active ? 'text-hero-accent' : 'text-hero-faint'}`} aria-hidden="true">
                     {active ? '●' : '›'}
                   </span>
                 </button>

@@ -1,5 +1,5 @@
 import { Icon } from '../ui/Icon';
-import { heroPill, heroPillGhost } from '../../styles/ui';
+import { heroIconPill, heroPillGhost } from '../../styles/ui';
 
 interface SessionActionsProps {
   canUndo: boolean;
@@ -16,19 +16,17 @@ interface SessionActionsProps {
   };
 }
 
-const GHOST = `${heroPill} ${heroPillGhost} px-[12px]`;
+const GHOST = `${heroIconPill} ${heroPillGhost}`;
 
-/** Acciones de sesión (no de la estructura): deshacer y vaciar la variante. */
+/** Acciones de sesión (no de la estructura): deshacer y vaciar la variante. Solo icono; nombre en `aria-label`. */
 export function SessionActions({ canUndo, onUndo, onClear, clearDisabled, texts }: SessionActionsProps) {
   return (
-    <div className="flex flex-wrap items-center gap-1">
-      <button type="button" className={GHOST} onClick={onUndo} disabled={!canUndo} title={canUndo ? texts.undoTitle : texts.undoDisabled}>
-        <Icon name="undo" size={15} />
-        {texts.undo}
+    <div className="flex flex-wrap items-center gap-1 max-[620px]:order-last max-[620px]:flex-nowrap">
+      <button type="button" className={GHOST} onClick={onUndo} disabled={!canUndo} aria-label={texts.undo} title={canUndo ? texts.undoTitle : texts.undoDisabled}>
+        <Icon name="undo" size={16} />
       </button>
-      <button type="button" className={GHOST} onClick={onClear} disabled={clearDisabled} title={clearDisabled ? texts.clearDisabled : texts.clearTitle}>
-        <Icon name="clear" size={15} />
-        {texts.clear}
+      <button type="button" className={GHOST} onClick={onClear} disabled={clearDisabled} aria-label={texts.clear} title={clearDisabled ? texts.clearDisabled : texts.clearTitle}>
+        <Icon name="clear" size={16} />
       </button>
     </div>
   );

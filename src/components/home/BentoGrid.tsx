@@ -1,10 +1,10 @@
 import { LabSelector } from './LabSelector';
-import { MethodPanel, RoadmapPanel } from './HomePanels';
-import type { LabId } from '../../data/labs';
+import { MethodPanel } from './HomePanels';
+import type { TopicId } from '../../data/curriculum';
 
 interface BentoGridProps {
-  selectedLabId: LabId;
-  onSelect: (id: LabId) => void;
+  selectedLabId: TopicId;
+  onSelect: (id: TopicId) => void;
 }
 
 /** Secciones bajo el hero, apiladas con el ritmo editorial del hero (§IV.2). */
@@ -13,7 +13,6 @@ export function BentoGrid({ selectedLabId, onSelect }: BentoGridProps) {
     <div className="flex flex-col gap-[clamp(96px,14vh,160px)]">
       <LabSelector selectedLabId={selectedLabId} onSelect={onSelect} />
       <MethodPanel />
-      <RoadmapPanel />
     </div>
   );
 }

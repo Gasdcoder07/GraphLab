@@ -121,7 +121,8 @@ export function binaryView(
       id: node.id,
       keys: [String(node.key)],
       children: [node.left, node.right],
-      height: subtreeHeight(m, node.id),
+      /* En la vista, altura en aristas (una hoja es 0); el modelo cuenta nodos. */
+      height: subtreeHeight(m, node.id) - 1,
       ...(decorate ? decorate(node) : {}),
     };
   }

@@ -6,7 +6,7 @@ import type { TreeKey, TreeParams } from '../../lib/trees/types';
 import { formatMsg } from '../../lib/msg';
 import { DICTIONARIES } from '../../i18n';
 
-const PARAMS: TreeParams = { n: 0, heapKind: 'min', t: 3 };
+const PARAMS: TreeParams = { n: 0, t: 3 };
 
 const keyFor = (variant: string, rand: () => number): TreeKey =>
   variant === 'trie'
@@ -44,8 +44,8 @@ describe.each(TREE_VARIANTS)('%s: trazas', (variant) => {
     expect(JSON.stringify(model)).toBe(snapshot);
   });
 
-  it('insertar una clave repetida no cambia el modelo (salvo el heap)', () => {
-    if (variant === 'heap' || variant === 'trie') return;
+  it('insertar una clave repetida no cambia el modelo', () => {
+    if (variant === 'trie') return;
     let model = alg.empty(PARAMS);
     model = alg.insert(model, 7).model;
     model = alg.insert(model, 3).model;

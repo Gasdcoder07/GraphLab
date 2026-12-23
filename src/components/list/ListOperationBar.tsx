@@ -7,7 +7,7 @@ import type { IconName } from '../ui/Icon';
 import { OpSegment, type OpOption } from '../ops/OpSegment';
 import { OpPreview, RunButton } from '../ops/OpRun';
 import { SessionActions } from '../ops/SessionActions';
-import { heroField } from '../../styles/ui';
+import { heroField, opBar, opBarHead } from '../../styles/ui';
 import { formatMsg, msg, type Msg } from '../../lib/msg';
 import { useT } from '../../prefs/PrefsProvider';
 
@@ -24,12 +24,20 @@ interface ListOperationBarProps {
   onRun: (op: ListOp) => void;
   onUndo: () => void;
   onClear: () => void;
+  /** Operación preseleccionada al montar (lecciones, DESIGN.md XI.6); por defecto `Insertar · Al final`. */
+  initialOp?: ListOp;
 }
 
 /** Familia de operación: lo que elige el selector principal. */
 type Family = 'insert' | 'search' | 'remove' | 'reverse';
 type Where = 'insertHead' | 'insertTail' | 'insertAt';
 type By = 'removeValue' | 'removeAt';
+
+function familyOf(op: ListOp): Family {
+  if (op === 'insertHead' || op === 'insertTail' || op === 'insertAt') return 'insert';
+  if (op === 'removeValue' || op === 'removeAt') return 'remove';
+  return op;
+}
 
 const ICONS: Record<Family, IconName> = { insert: 'node', search: 'search', remove: 'trash', reverse: 'complement' };
 
@@ -49,12 +57,15 @@ export function ListOperationBar({
   onRun,
   onUndo,
   onClear,
+  initialOp = 'insertTail',
 }: ListOperationBarProps) {
   const t = useT();
   const to = t.list.opBar;
-  const [family, setFamily] = useState<Family>('insert');
-  const [where, setWhere] = useState<Where>('insertTail');
-  const [by, setBy] = useState<By>('removeValue');
+  const [family, setFamily] = useState<Family>(() => familyOf(initialOp));
+  const [where, setWhere] = useState<Where>(() =>
+    initialOp === 'insertHead' || initialOp === 'insertAt' ? initialOp : 'insertTail',
+  );
+  const [by, setBy] = useState<By>(() => (initialOp === 'removeAt' ? 'removeAt' : 'removeValue'));
   const op: ListOp = family === 'insert' ? where : family === 'remove' ? by : family;
 
   const empty = size === 0;
@@ -119,8 +130,8 @@ export function ListOperationBar({
   };
 
   return (
-    <div className="flex flex-col gap-[10px]">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className={opBar}>
+      <div className={opBarHead}>
         <OpSegment options={options} value={family} onChange={setFamily} label={to.opsLabel} />
         <SessionActions canUndo={canUndo} onUndo={onUndo} onClear={onClear} clearDisabled={empty} texts={to} />
       </div>

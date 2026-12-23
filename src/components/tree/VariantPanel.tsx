@@ -13,7 +13,7 @@ interface VariantPanelProps {
   seedKind: SeedKind;
   onSelectVariant: (variant: TreeVariant) => void;
   onLoadSeed: (kind: SeedKind) => void;
-  onParam: (key: keyof TreeParams, value: number | 'min' | 'max') => void;
+  onParam: (key: keyof TreeParams, value: number) => void;
 }
 
 const ROW =
@@ -59,7 +59,7 @@ export function VariantPanel({
                     </span>
                     <span className={`${heroMeta} min-[1281px]:hidden`}>{v.badge}</span>
                   </span>
-                  <span className="font-mono text-[12px] text-hero-accent" aria-hidden="true">
+                  <span className={`font-mono text-[12px] ${active ? 'text-hero-accent' : 'text-hero-faint'}`} aria-hidden="true">
                     {active ? '●' : '›'}
                   </span>
                 </button>
@@ -96,29 +96,11 @@ export function VariantPanel({
             ))}
           </div>
 
-          {numeric && variant !== 'heap' && variant !== 'btree' && (
+          {numeric && variant !== 'btree' && (
             <Slider label={tv.keysN} value={params.n} min={1} max={15} onChange={(v) => onParam('n', v)} />
           )}
           {variant === 'trie' && (
             <Slider label={tv.wordsN} value={params.n} min={1} max={12} onChange={(v) => onParam('n', v)} />
-          )}
-          {variant === 'heap' && (
-            <>
-              <Slider label={tv.keysN} value={params.n} min={1} max={15} onChange={(v) => onParam('n', v)} />
-              <div className={heroSegment} role="group" aria-label={tv.heapKind}>
-                {(['min', 'max'] as const).map((kind) => (
-                  <button
-                    key={kind}
-                    type="button"
-                    className={`${heroSegmentItem} flex-1 ${params.heapKind === kind ? heroSegmentActive : heroSegmentNormal}`}
-                    aria-pressed={params.heapKind === kind}
-                    onClick={() => onParam('heapKind', kind)}
-                  >
-                    {kind === 'min' ? tv.minHeap : tv.maxHeap}
-                  </button>
-                ))}
-              </div>
-            </>
           )}
           {variant === 'btree' && (
             <>

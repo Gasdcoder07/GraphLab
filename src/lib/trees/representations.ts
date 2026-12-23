@@ -2,7 +2,7 @@ import type { NodeId, TreeView } from './types';
 
 /**
  * Arreglo implícito de un árbol binario: el hijo i de la posición p ocupa 2p+1 y 2p+2.
- * Los huecos se marcan con `null`. Para un heap coincide con su arreglo real.
+ * Los huecos se marcan con `null`.
  */
 export function implicitArray(view: TreeView): (string | null)[] {
   const out: (string | null)[] = [];

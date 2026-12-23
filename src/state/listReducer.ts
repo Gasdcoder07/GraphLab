@@ -2,6 +2,7 @@ import { emptyList, insertAt, insertHead, insertTail, removeAt, removeValue, rev
 import { buildListSeed, LIST_VARIANT_IDS, type SeedKind } from '../lib/lists/seeds';
 import type { ListModel, ListParams, ListResult, ListStats, ListStep, ListVariant } from '../lib/lists/types';
 import { msg, MsgError, type Msg } from '../lib/msg';
+import type { ListLessonLab } from '../data/curriculum';
 
 export type ListOp = 'insertHead' | 'insertTail' | 'insertAt' | 'search' | 'removeValue' | 'removeAt' | 'reverse';
 export type ListReprTab = 'traversal' | 'memory' | 'notation';
@@ -48,6 +49,7 @@ export interface ListState {
 export type ListAction =
   | { type: 'SET_VARIANT'; variant: ListVariant }
   | { type: 'LOAD_SEED'; kind: SeedKind }
+  | { type: 'LOAD_LESSON'; lesson: ListLessonLab }
   | { type: 'SET_PARAM'; key: keyof ListParams; value: number }
   | { type: 'RUN_OP'; op: ListOp; value?: number; index?: number }
   | { type: 'REPORT'; message: Msg }
@@ -86,6 +88,15 @@ export function createInitialListState(): ListState {
     representationTab: 'traversal',
     notice: null,
   };
+}
+
+/**
+ * Estado con el que abre una lección: la variante de la lección con su semilla
+ * (por defecto `canonical`) y parámetros por defecto, sin traza ni historial.
+ * La operación sugerida no se ejecuta: la preselecciona la barra (ListLab).
+ */
+export function createLessonListState(lesson: ListLessonLab): ListState {
+  return listReducer(createInitialListState(), { type: 'LOAD_LESSON', lesson });
 }
 
 const clampIndex = (index: number, steps: number) => Math.min(Math.max(0, index), Math.max(0, steps - 1));
@@ -129,6 +140,22 @@ export function listReducer(state: ListState, action: ListAction): ListState {
     case 'LOAD_SEED': {
       const model = buildListSeed(state.variant, action.kind, state.params);
       return { ...commit(state, model), seedKind: action.kind, notice: null };
+    }
+
+    case 'LOAD_LESSON': {
+      const { variant, seed = 'canonical' } = action.lesson;
+      return {
+        ...state,
+        variant,
+        params: DEFAULT_LIST_PARAMS,
+        seedKind: seed,
+        models: { ...state.models, [variant]: buildListSeed(variant, seed, DEFAULT_LIST_PARAMS) },
+        history: { ...state.history, [variant]: [] },
+        trace: null,
+        stepIndex: 0,
+        playing: false,
+        notice: null,
+      };
     }
 
     case 'SET_PARAM':

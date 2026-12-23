@@ -28,13 +28,6 @@ export interface Vec3 {
 
 export const PHASE_ORDER: SpecimenPhase[] = ['graph', 'list', 'tree'];
 
-/** Dato medible por estructura, en mono bajo la escena. */
-export const PHASE_METRIC: Record<SpecimenPhase, string> = {
-  graph: 'n=6 · e=7',
-  list: 'n=6 · e=5',
-  tree: 'n=6 · h=3',
-};
-
 export const NODE_IDS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 
 /**
@@ -101,6 +94,11 @@ export const TRANSITION_MS = 1500;
 const HOLD_MS = 3800;
 /** Cámara: diferencias de escala por perspectiva marcadas. */
 const CAMERA_DISTANCE = 3.9;
+/** En transición o con el puntero en marcha, 60 fps; en reposo la deriva es < 1 px/s y bastan 30. */
+const ACTIVE_FRAME_MS = 1000 / 60;
+const IDLE_FRAME_MS = 1000 / 30;
+const FRAME_TOLERANCE_MS = 2;
+const POINTER_REST = 0.002;
 const MAX_PIXELS = 1_600_000;
 const MAX_PIXELS_COARSE = 700_000;
 
@@ -364,6 +362,9 @@ export class SpecimenRenderer {
 
   private raf: number | null = null;
 
+  /** Instante (teórico) del último cuadro dibujado. */
+  private lastFrame = 0;
+
   private running = false;
 
   private visible = true;
@@ -561,11 +562,24 @@ export class SpecimenRenderer {
     if (!this.running || this.options.reducedMotion) return;
     if (!this.visible || document.hidden) return;
 
-    this.step(now);
-    this.draw(now, false);
-    this.emitProgress(now, this.progress);
+    const interval = this.atRest() ? IDLE_FRAME_MS : ACTIVE_FRAME_MS;
+    /* `lastFrame` guarda el último cuadro: si algo despierta, el siguiente ya va a 60 fps. */
+    if (now >= this.lastFrame + interval - FRAME_TOLERANCE_MS) {
+      this.lastFrame = now - this.lastFrame > 2 * interval ? now : this.lastFrame + interval;
+      this.step(now);
+      this.draw(now, false);
+      this.emitProgress(now, this.progress);
+    }
     this.raf = window.requestAnimationFrame(this.loop);
   };
+
+  private atRest(): boolean {
+    return (
+      this.prevPhase === null &&
+      Math.abs(this.pointerTarget.x - this.pointer.x) < POINTER_REST &&
+      Math.abs(this.pointerTarget.y - this.pointer.y) < POINTER_REST
+    );
+  }
 
   private step(now: number): void {
     if (this.prevPhase !== null) {

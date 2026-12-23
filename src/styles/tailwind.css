@@ -26,6 +26,7 @@
   /* Tipografía (alias de tokens.css). */
   --font-display: var(--font-display);
   --font-display-hero: var(--font-display-hero);
+  --font-hero-lead: var(--font-hero-lead);
   --font-mono: var(--font-mono);
 
   /* Hero DS/LAB (rediseño). */

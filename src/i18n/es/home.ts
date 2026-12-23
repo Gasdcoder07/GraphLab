@@ -3,76 +3,59 @@ export const home = {
   nav: {
     brand: 'DS/LAB — inicio',
     sections: 'Secciones de la home',
-    links: { laboratorios: 'Laboratorios', metodo: 'Método' } as Record<string, string>,
-    cta: 'Entrar al laboratorio',
+    links: { laboratorios: 'Temario', metodo: 'Método' } as Record<string, string>,
   },
-  main: 'Laboratorios y método',
-  leetcode: {
-    label: 'Ayuda para LeetCode',
+  main: 'Temario y método',
+  /** Propuesta y CTA principal bajo el título (DESIGN.md §III.1). */
+  hero: {
     title: 'Ve la estructura antes de escribir el código.',
-    body: 'Listas enlazadas, árboles y grafos se mueven y se transforman en 3D para que entiendas qué hace cada puntero, cada arista y cada recorrido.',
-  },
-  why: {
-    label: 'Por qué importa',
-    body: 'Casi todo problema de entrevista es una estructura de datos disfrazada. Si la reconoces, la solución se vuelve un patrón.',
-    link: 'Explorar estructuras',
+    body: 'Listas, pilas, árboles y grafos que se mueven paso a paso, con la teoría al lado de cada operación.',
+    cta: 'Empezar el temario',
   },
   sections: {
     labs: {
-      kicker: '01 / Laboratorios',
-      title: 'Selector de laboratorio',
-      lede: 'Cada laboratorio aísla una estructura. Grafos, Listas enlazadas y Árboles ya están operativos; el resto se diseña sobre la misma base.',
+      kicker: '01 / Temario',
+      title: 'Mapa de temas',
+      lede: 'Siete temas en orden de estudio, de los fundamentos a los grafos. Cada tema reúne sus lecciones y, si está activo, un laboratorio libre.',
     },
     method: {
       kicker: '02 / Método',
-      title: 'Método en tres pasos',
-      lede: 'El mismo ciclo en todos los laboratorios: construir la estructura, medirla y contrastar el resultado.',
-    },
-    roadmap: {
-      kicker: '03 / Hoja de ruta',
-      title: 'Estructuras matemáticas',
-      lede: 'Módulos de matemáticas discretas previstos tras los laboratorios de estructuras de datos.',
+      title: 'Cómo se estudia un tema',
+      lede: 'El mismo ciclo en cada lección: leer la idea, ejecutarla paso a paso y probarla por tu cuenta.',
     },
   },
   selector: {
-    group: 'Laboratorios del proyecto',
-    modules: (n: string) => `${n} módulos`,
-    kicker: 'FICHA',
-    features: 'INCLUYE',
-    designNote: 'Módulo en diseño. Su laboratorio todavía no está implementado.',
+    group: 'Temas del currículo',
+    modules: (n: string) => `${n} temas`,
+    kicker: 'TEMA',
+    lessons: (n: number) => `${n} lecciones`,
+    features: 'OBJETIVOS',
+    designNote: 'Tema en diseño: su laboratorio todavía no está implementado.',
+    theoryNote: 'Tema de teoría: sus lecciones con laboratorio usan el de otro tema.',
+    view: 'Ver tema',
     open: 'Abrir laboratorio',
   },
   method: {
     steps: (n: string) => `${n} pasos`,
     step: (i: string) => `Paso ${i}`,
     items: [
-      { title: 'Construir', description: 'Define la estructura con presets, parámetros y edición directa.' },
-      { title: 'Medir', description: 'Obtén propiedades, grados, conectividad y métricas derivadas.' },
-      { title: 'Verificar', description: 'Contrasta los resultados con matrices, fórmulas y estados visuales.' },
+      { title: 'Leer', description: 'Cada lección explica la estructura con texto, código y tablas, con el laboratorio al lado.' },
+      { title: 'Ejecutar', description: 'La operación llega preparada: la lanzas y avanzas paso a paso sobre la estructura.' },
+      { title: 'Experimentar', description: 'En el laboratorio libre cambias variantes, valores y semillas, y contrastas con sus representaciones.' },
     ],
-  },
-  roadmap: {
-    items: [
-      { name: 'Conjuntos', description: 'Unión, intersección, diferencia y complemento.' },
-      { name: 'Relaciones', description: 'Reflexividad, simetría y transitividad.' },
-      { name: 'Matrices', description: 'Operaciones sobre matrices de adyacencia e incidencia.' },
-      { name: 'Combinatoria', description: 'Conteo de subgrafos, recorridos y configuraciones.' },
-    ],
-    note: 'Las matrices A y M ya operan en el laboratorio de grafos; su estudio formal continúa en la hoja de ruta.',
-  },
-  specimen: {
-    label: { graph: 'Grafo', list: 'Lista enlazada', tree: 'Árbol binario' },
-    short: { graph: 'GRAFO', list: 'LISTA', tree: 'ÁRBOL' },
-    description: {
-      graph: 'Grafo de seis vértices y siete aristas, en perspectiva.',
-      list: 'Lista enlazada de seis nodos y cinco enlaces, en perspectiva.',
-      tree: 'Árbol binario de seis nodos, en perspectiva.',
-    },
   },
   footer: {
     brand: 'DSLAB · LABORATORIO DE ESTRUCTURAS',
-    summary: (total: string, active: string, design: string) =>
-      `${total} MÓDULOS · ${active} ACTIVO · ${design} EN DISEÑO`,
+    summary: (topics: string, lessons: string, labs: string) =>
+      `${topics} TEMAS · ${lessons} LECCIONES · ${labs} LABORATORIOS`,
     newTab: (label: string) => `${label} (abre en una pestaña nueva)`,
+    aboutKicker: '03 / Sobre el proyecto',
+    aboutTitle: 'Hecho para aprender',
+    about:
+      'Proyecto personal, libre y gratuito para aprender estructuras de datos viéndolas moverse paso a paso. Hecho por un estudiante, para estudiantes. Sin cuentas, sin anuncios, sin rastreo.',
+    madeBy: (author: string) => `Hecho por ${author}`,
+    contactKicker: 'Contacto',
+    contactLabel: 'Contacto del autor',
+    contact: { email: 'Email', github: 'GitHub', linkedin: 'LinkedIn', web: 'Web' },
   },
 };

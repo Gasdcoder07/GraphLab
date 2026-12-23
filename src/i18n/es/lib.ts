@@ -62,7 +62,7 @@ export const lib = {
   avlHeightsBad: () => 'incorrectas',
 
   /* ---- Heap --------------------------------------------------------------- */
-  heapOrderOk: (a: Key, b: Key) => `${k(a)} no supera a ${k(b)}: el orden ya cumple`,
+  heapOrderOk: (a: Key, b: Key) => `${k(a)} no es más prioritaria que ${k(b)}: el orden ya cumple`,
   heapCompareSwap: (a: Key, min: boolean, b: Key) => `${k(a)} ${min ? '<' : '>'} ${k(b)}: intercambiar con el padre`,
   heapSwapUp: (value: Key, index: number) => `Intercambio: ${k(value)} sube a [${index}]`,
   heapChildrenOk: (value: Key) => `${k(value)} cumple la propiedad respecto de sus hijos`,
@@ -81,6 +81,55 @@ export const lib = {
   heapPropMax: () => 'Propiedad de max-heap',
   heapShape: () => 'Forma completa',
   heapDense: () => 'arreglo denso',
+  listCurrTail: (tail: string, prev: string) => `curr = tail (${tail}), prev = curr.prev (${prev}) · sin recorrer`,
+  /* ---- Pilas y colas (PILA/LAB) ------------------------------------------- */
+  stackFull: (max: number) => `La estructura ya tiene ${max} elementos: saca alguno antes de añadir`,
+  stackOverflow: (capacity: number) => `Desbordamiento: el arreglo ya ocupa ${capacity} casillas, el máximo del laboratorio`,
+  stackUnderflow: () => 'Subdesbordamiento: la pila está vacía, no hay tope que sacar',
+  queueUnderflow: () => 'La cola está vacía: no hay frente que sacar',
+  dequeEmpty: () => 'La deque está vacía: añade un valor por cualquiera de los extremos',
+  stackGrow: (size: number, capacity: number) => `Arreglo lleno (${size}/${size}): reservar uno nuevo de ${capacity} casillas`,
+  stackCopied: (n: number, capacity: number) => `Copiar ${n} elementos al arreglo de ${capacity}: coste O(n) solo en esta inserción`,
+  stackArrayPush: (value: number, top: number) => `A[${top}] = ${value}; top = ${top}`,
+  stackPushed: (value: number, size: number) => `${value} apilado · ${size} elementos`,
+  stackArrayTop: (top: number, value: number) => `top = ${top}: A[${top}] = ${value}`,
+  stackArrayPop: (value: number, size: number) => `Sacar ${value}; top = ${size - 1}`,
+  stackPopped: (value: number, size: number) => `${value} desapilado · ${size} elementos`,
+  stackPeeked: (value: number) => `Tope: ${value} (sin modificar la pila)`,
+  stackTopIs: (value: number) => `top = head: ${value}`,
+  queueFrontIs: (value: number) => `front = head: ${value}`,
+  ringFull: (m: number) => `Cola llena: size = m = ${m}; saca algún elemento antes de encolar`,
+  ringRear: (front: number, size: number, m: number, rear: number) => `rear = (front + size) mod m = (${front} + ${size}) mod ${m} = ${rear}`,
+  ringPlace: (value: number, rear: number) => `A[${rear}] = ${value}; size + 1`,
+  queueEnqueued: (value: number, size: number) => `${value} encolado · ${size} elementos`,
+  ringFront: (front: number, value: number) => `front = ${front}: A[${front}] = ${value}`,
+  ringAdvance: (old: number, m: number, front: number) => `front = (${old} + 1) mod ${m} = ${front}; size − 1`,
+  queueDequeued: (value: number, size: number) => `${value} desencolado · ${size} elementos`,
+  queuePeeked: (value: number) => `Frente: ${value} (sin modificar la cola)`,
+  stackCapacity: () => 'Capacidad',
+  stackCapacityValue: (size: number, capacity: number) => `${size}/${capacity}`,
+  stackContiguous: () => 'Contigüidad',
+  ringIndexes: () => 'front y rear',
+  ringIndexesValue: (front: number, rear: number) => `${front} · ${rear}`,
+  stackNoTraversal: () => 'Extremos O(1)',
+  heapInserted: (key: Key, swaps: number) => `Operación terminada: ${k(key)} insertada tras ${swaps} intercambios`,
+  heapFull: (max: number) => `El heap ya tiene ${max} claves: extrae alguna antes de insertar`,
+  heapSortedBlocked: () => 'El arreglo está ordenado por heapsort: construye el heap para volver a operar',
+  heapBuildEmpty: () => 'No hay valores: escribe una lista o carga una semilla antes de construir',
+  heapListTooLong: (max: number) => `Escribe como máximo ${max} valores separados por espacios o comas.`,
+  heapBuildStart: (n: number, firstLeaf: number) =>
+    `Arreglo de partida con ${n} claves: las hojas [${firstLeaf}…${n - 1}] ya son heaps`,
+  heapifyAt: (index: number, value: Key) => `Hundir [${index}] = ${k(value)} dentro de su subárbol`,
+  heapBuilt: (comparisons: number, swaps: number) =>
+    `Heap construido en O(n): ${comparisons} comparaciones y ${swaps} intercambios`,
+  heapSortStart: (n: number) => `Heapsort sobre ${n} claves: la raíz es siempre la siguiente en salir`,
+  heapSortSwap: (root: Key, end: number) => `Intercambiar la raíz ${k(root)} con el último del heap, [${end}]`,
+  heapSortFixed: (value: Key, index: number) => `${k(value)} queda fija en [${index}]: zona ordenada`,
+  heapSorted: (ascending: boolean) =>
+    `Arreglo ordenado de forma ${ascending ? 'ascendente' : 'descendente'} en O(n log n), sin memoria extra`,
+  heapSortShort: () => 'Con menos de dos claves no hay nada que ordenar: inserta más valores',
+  heapSortedZone: () => 'Zona ordenada',
+  heapSortedCount: (n: number) => `${n} fijas`,
 
   /* ---- Rojo-negro --------------------------------------------------------- */
   rbUncleRed: (p: Key, u: Key, g: Key) => `Tío rojo: recolorear ${k(p)}, ${k(u)} a negro y ${k(g)} a rojo`,
@@ -252,7 +301,7 @@ export const lib = {
   hashNoSlot: (key: number, probes: number) =>
     `Tras ${probes} sondeos no hay casilla libre para ${key}: la tabla no cambia. Redimensiona o elimina claves`,
   hashNoSlotQuadratic: (key: number, probes: number) =>
-    `Tras ${probes} sondeos no hay casilla libre para ${key}: con α > 0,5 el sondeo cuadrático no visita todas las casillas. Redimensiona`,
+    `Tras ${probes} sondeos no hay casilla libre para ${key}: el sondeo cuadrático solo recorre parte de la tabla y esas casillas están ocupadas (con α > 0,5 no hay garantía). Redimensiona`,
   hashFound: (key: number, j: number, probes: number) => `${key} encontrado en la casilla ${j} tras ${probes} sondeos`,
   hashNotFoundEmpty: (i: number, j: number, key: number) =>
     `Sondeo ${i}: la casilla ${j} está vacía, así que ${key} no está en la tabla`,
@@ -289,6 +338,19 @@ export const lib = {
     `α = ${alpha.toFixed(2).replace('.', ',')} ${alpha <= max ? '≤' : '>'} ${max.toFixed(1).replace('.', ',')}`,
   hashTombsCheck: () => 'Lápidas',
   hashTombsCount: (n: number) => `${n} contadas`,
+  /* ---- Grafos: BFS y DFS --------------------------------------------------- */
+  gsBfsStart: (s: string) => `Encolar el origen ${s} con d(${s}) = 0`,
+  gsDequeue: (u: string, d: number, queue: string) => `Desencolar ${u} (d = ${d}) y examinar sus vecinos · cola: ${queue}`,
+  gsEnqueue: (u: string, v: string, d: number) => `${u} → ${v}: ${v} es nuevo; descubrirlo con d(${v}) = ${d} y encolarlo`,
+  gsSeen: (u: string, v: string) => `${u} → ${v}: ${v} ya está descubierto; se descarta la arista`,
+  gsDfsStart: (s: string, t: number) => `Visitar el origen ${s} y apilarlo · d(${s}) = ${t}`,
+  gsDescend: (u: string, v: string, t: number) => `${u} → ${v}: ${v} es nuevo; descender y apilarlo · d(${v}) = ${t}`,
+  gsFinish: (u: string, t: number, back: string) => `${u} no tiene vecinos nuevos: terminarlo con f(${u}) = ${t} y volver a ${back}`,
+  gsFinishRoot: (u: string, t: number) => `${u} no tiene vecinos nuevos: terminarlo con f(${u}) = ${t}; la pila queda vacía`,
+  gsDone: (order: string, unreached: number) =>
+    unreached === 0
+      ? `Recorrido terminado · orden de visita: ${order}`
+      : `Recorrido terminado · orden de visita: ${order} · ${unreached} sin alcanzar desde el origen`,
 };
 
 export type LibTexts = typeof lib;

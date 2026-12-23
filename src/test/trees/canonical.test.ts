@@ -3,12 +3,11 @@ import { avlAlgorithm } from '../../lib/trees/avl';
 import { bstAlgorithm } from '../../lib/trees/bst';
 import { bTreeAlgorithm } from '../../lib/trees/bTree';
 import { redBlackAlgorithm } from '../../lib/trees/redBlack';
-import { heapAlgorithm } from '../../lib/trees/heap';
 import { inorderKeys } from '../../lib/trees/binary';
 import type { BinaryModel } from '../../lib/trees/binary';
 import type { TreeParams } from '../../lib/trees/types';
 
-const PARAMS: TreeParams = { n: 0, heapKind: 'min', t: 2 };
+const PARAMS: TreeParams = { n: 0, t: 2 };
 
 function build<M>(alg: { empty(p: TreeParams): M; insert(m: M, k: number): { model: M } }, keys: number[]): M {
   let m = alg.empty(PARAMS);
@@ -115,13 +114,3 @@ function build2(alg: typeof bTreeAlgorithm, keys: number[]) {
   for (const k of keys) m = alg.insert(m, k).model;
   return m;
 }
-
-describe('heap: intercambios visibles', () => {
-  it('insertar 1 en un min-heap de 3 elementos produce swaps', () => {
-    let m = heapAlgorithm.empty({ ...PARAMS, heapKind: 'min' });
-    for (const k of [5, 7, 9]) m = heapAlgorithm.insert(m, k).model;
-    const r = heapAlgorithm.insert(m, 1);
-    expect(r.stats.swaps).toBeGreaterThan(0);
-    expect(r.model.items[0]).toBe(1);
-  });
-});

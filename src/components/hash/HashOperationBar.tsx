@@ -10,7 +10,7 @@ import type { IconName } from '../ui/Icon';
 import { OpSegment, type OpOption } from '../ops/OpSegment';
 import { OpPreview, RunButton } from '../ops/OpRun';
 import { SessionActions } from '../ops/SessionActions';
-import { heroField } from '../../styles/ui';
+import { heroField, opBar, opBarHead } from '../../styles/ui';
 import { formatMsg, type Msg } from '../../lib/msg';
 import { useT } from '../../prefs/PrefsProvider';
 
@@ -27,6 +27,8 @@ interface HashOperationBarProps {
   onRun: (op: HashOp) => void;
   onUndo: () => void;
   onClear: () => void;
+  /** Operación preseleccionada al montar (lecciones, DESIGN.md XI.6). */
+  initialOp?: HashOp;
 }
 
 const ICONS: Record<HashOp, IconName> = { insert: 'node', search: 'search', remove: 'trash', resize: 'refresh' };
@@ -43,10 +45,11 @@ export function HashOperationBar({
   onRun,
   onUndo,
   onClear,
+  initialOp = 'insert',
 }: HashOperationBarProps) {
   const t = useT();
   const to = t.hash.opBar;
-  const [op, setOp] = useState<HashOp>('insert');
+  const [op, setOp] = useState<HashOp>(initialOp);
   const open = isOpen(model.variant);
   const empty = model.size === 0;
   const full = model.size >= capacityOf(model);
@@ -91,8 +94,8 @@ export function HashOperationBar({
   };
 
   return (
-    <div className="flex flex-col gap-[10px]">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className={opBar}>
+      <div className={opBarHead}>
         <OpSegment options={options} value={op} onChange={setOp} label={to.opsLabel} />
         <SessionActions
           canUndo={canUndo}

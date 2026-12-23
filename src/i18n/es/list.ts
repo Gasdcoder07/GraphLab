@@ -158,7 +158,7 @@ export const list = {
     empty: 'vacía',
     forward: 'Hacia adelante (head → tail, next)',
     backward: 'Hacia atrás (tail → head, prev)',
-    backwardNA: 'No disponible: la lista simple no guarda prev; recorrerla hacia atrás cuesta O(n²) o una pila auxiliar.',
+    backwardNA: 'No disponible: la lista simple no guarda prev; recorrerla hacia atrás cuesta O(n²) sin memoria extra, u O(n) con una pila auxiliar.',
     memoryHint: 'Direcciones simuladas · cada nodo vive en el heap y se enlaza por dirección',
     address: 'dirección',
     value: 'valor',

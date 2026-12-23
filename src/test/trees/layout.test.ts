@@ -13,8 +13,8 @@ describe('layoutTree', () => {
     const alg = TREE_ALGORITHMS[variant];
     const model =
       variant === 'trie'
-        ? buildSeed('trie', 'canonical', { n: 5, heapKind: 'min', t: 2 })
-        : buildSeed(variant, 'random', { n: 18, heapKind: 'min', t: 3 });
+        ? buildSeed('trie', 'canonical', { n: 5, t: 2 })
+        : buildSeed(variant, 'random', { n: 18, t: 3 });
     const view: TreeView = alg.toView(model);
     const layout = layoutTree(view);
     const byLevel = new Map<number, number[]>();

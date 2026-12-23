@@ -70,7 +70,7 @@ export function HashVariantPanel({
                   <span className={`text-[14px] truncate ${active ? 'text-hero-text font-medium' : 'text-hero-secondary'}`}>
                     {tv.items[id].name}
                   </span>
-                  <span className={`${heroMeta} ${active ? 'text-hero-accent' : ''}`}>{HASH_VARIANT_BADGES[id]}</span>
+                  <span className={`${heroMeta} ${active ? 'text-hero-text' : ''}`}>{HASH_VARIANT_BADGES[id]}</span>
                 </button>
               </li>
             );

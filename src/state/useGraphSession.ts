@@ -6,9 +6,11 @@ import {
   useRef,
   useState,
 } from 'react';
+import type { GraphLessonLab } from '../data/curriculum';
 import type { PresetDefinition } from '../data/presets';
 import { useT } from '../prefs/PrefsProvider';
-import { analyzeGraph } from '../lib/analysis';
+import { analyzeGraph, vertexKey } from '../lib/analysis';
+import type { SearchKind } from '../lib/graphSearch';
 import { graphReducer, initialGraphState } from './graphReducer';
 import type {
   GraphMode,
@@ -18,7 +20,17 @@ import type {
   Size,
 } from '../types';
 
-export function useGraphSession() {
+const PLAY_INTERVAL_MS = 700;
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Sesión de GRAFO/LAB. La del lab libre vive en App; una lección pasa su
+ * estado, que se aplica (`LOAD_LESSON`) en cuanto el lienzo informa su tamaño,
+ * en lugar del preset inicial.
+ */
+export function useGraphSession(lesson?: GraphLessonLab) {
   const [state, dispatch] = useReducer(graphReducer, initialGraphState);
   const [canvasSize, setCanvasSize] = useState<Size | null>(null);
   const initializedRef = useRef(false);
@@ -35,11 +47,11 @@ export function useGraphSession() {
     if (!initializedRef.current) {
       initializedRef.current = true;
       previousSizeRef.current = canvasSize;
-      dispatch({
-        type: 'LOAD_PRESET',
-        presetId: 'simple',
-        size: canvasSize,
-      });
+      dispatch(
+        lesson
+          ? { type: 'LOAD_LESSON', lesson, size: canvasSize }
+          : { type: 'LOAD_PRESET', presetId: 'simple', size: canvasSize },
+      );
       return;
     }
 
@@ -57,9 +69,20 @@ export function useGraphSession() {
     previousSizeRef.current = canvasSize;
   }, [canvasSize]);
 
+  const playing = state.search?.playing ?? false;
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setInterval(() => dispatch({ type: 'SEARCH_STEP_NEXT' }), PLAY_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [playing]);
+
+  const searchStep = state.search ? (state.search.trace.steps[state.search.index] ?? null) : null;
+
+  /* `state.nodes` cambia en cada cuadro del arrastre; el análisis solo depende de qué vértices hay. */
+  const vertices = vertexKey(state.nodes);
   const analysis = useMemo(
     () => analyzeGraph(state.nodes, state.edges, state.directed),
-    [state.nodes, state.edges, state.directed],
+    [vertices, state.edges, state.directed],
   );
 
   const t = useT();
@@ -161,11 +184,28 @@ export function useGraphSession() {
     dispatch({ type: 'ADD_NODE', x, y });
   }, [canvasSize, state.nodes.length]);
 
+  /* Recorridos BFS/DFS (DESIGN.md VI.11). Con reduced-motion la traza no se reproduce sola. */
+  const searchHandlers = useMemo(
+    () => ({
+      setKind: (kind: SearchKind) => dispatch({ type: 'SET_SEARCH_KIND', kind }),
+      run: (kind: SearchKind, start: number) =>
+        dispatch({ type: 'RUN_SEARCH', kind, start, animate: !prefersReducedMotion() }),
+      stepTo: (index: number) => dispatch({ type: 'SEARCH_STEP_TO', index }),
+      stepNext: () => dispatch({ type: 'SEARCH_STEP_NEXT' }),
+      stepPrev: () => dispatch({ type: 'SEARCH_STEP_PREV' }),
+      setPlaying: (value: boolean) => dispatch({ type: 'SEARCH_PLAYING', playing: value }),
+      clear: () => dispatch({ type: 'CLEAR_SEARCH' }),
+    }),
+    [],
+  );
+
   return {
     state,
     analysis,
     preset,
     canvasSize,
+    searchStep,
+    searchHandlers,
     handleSize,
     handlePreset,
     handleParam,

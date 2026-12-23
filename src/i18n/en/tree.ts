@@ -21,7 +21,6 @@ export const tree: Messages['tree'] = {
   subtitle: 'Data structures · step-by-step traces',
   toggles: {
     keys: 'Keys',
-    indices: 'Indices',
     keysTitle: 'Show the content of each node',
     height: 'Height',
     heightTitle: 'Show the height h of each node',
@@ -48,9 +47,6 @@ export const tree: Messages['tree'] = {
     seeds: { sorted: 'Sorted', random: 'Random', canonical: 'Example' },
     keysN: 'Keys (n)',
     wordsN: 'Words (n)',
-    heapKind: 'Heap type',
-    minHeap: 'Min-heap',
-    maxHeap: 'Max-heap',
     minOrder: 'Minimum degree t',
     items: {
       bst: {
@@ -66,13 +62,6 @@ export const tree: Messages['tree'] = {
         description:
           'For every node, the height difference between subtrees is at most 1. LL, RR, LR and RL rotations restore the balance.',
         formula: 'bf(x) = h(left) − h(right) ∈ {−1, 0, 1}',
-      },
-      heap: {
-        name: 'Binary heap',
-        title: 'Heap on an array',
-        description:
-          'Complete binary tree stored in an array: a parent always dominates its children by min or max. Children of i at 2i+1 and 2i+2.',
-        formula: 'A[parent(i)] ≤ A[i]  (min)  ·  A[parent(i)] ≥ A[i]  (max)',
       },
       rb: {
         name: 'Red-black',
@@ -103,9 +92,6 @@ export const tree: Messages['tree'] = {
     keyPlaceholder: 'key (−999…999)',
     word: 'Word',
     key: 'Key',
-    extract: 'Extract root',
-    extractEmpty: 'The heap is empty: insert a key before extracting',
-    extractTitle: 'Extract the root (minimum or maximum)',
     undo: 'Undo',
     undoTitle: 'Go back to the previous structure',
     undoDisabled: 'No changes to undo yet',
@@ -121,14 +107,13 @@ export const tree: Messages['tree'] = {
     searchTitle: 'Descend from the root comparing',
     removeTitle: 'Delete and restore the variant invariant',
     pickHint: ' You can also click a node.',
-    costs: { bst: 'O(h)', avl: 'O(log n)', rb: 'O(log n)', btree: 'O(t · log_t n)', heap: 'O(log n)', trie: 'O(|w|)' },
+    costs: { bst: 'O(h)', avl: 'O(log n)', rb: 'O(log n)', btree: 'O(t · log_t n)', trie: 'O(|w|)' },
     preview: {
       insert: {
         bst: (k) => `descend comparing with ${k} and link it as a leaf`,
         avl: (k) => `descend comparing with ${k}, link it as a leaf and rebalance with rotations`,
         rb: (k) => `descend comparing with ${k}, link it as a red leaf and recolor or rotate`,
         btree: (k) => `descend to a leaf splitting full nodes and insert ${k}`,
-        heap: (k) => `append ${k} to the end of the array and sift it up`,
         trie: (k) => `walk «${k}» letter by letter, create missing nodes and mark the end`,
       },
       search: {
@@ -142,7 +127,6 @@ export const tree: Messages['tree'] = {
         btree: (k) => `find ${k} and merge or redistribute underfull nodes`,
         trie: (k) => `unmark the end of «${k}» and prune unused nodes`,
       },
-      extract: 'remove the root, move the last node up and sift it down',
     },
   },
   analysis: {
@@ -194,7 +178,7 @@ export const tree: Messages['tree'] = {
     preorder: 'Pre-order',
     postorder: 'Post-order',
     levels: 'Level order',
-    arrayNA: 'The implicit array only applies to binary trees and the heap.',
+    arrayNA: 'The implicit array only applies to binary trees.',
     arrayHint: 'Position i → children 2i+1 and 2i+2 · · = gap',
     parensHint: 'Tree shape · · = gap',
   },

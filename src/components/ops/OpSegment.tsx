@@ -51,7 +51,7 @@ export function OpSegment<Op extends string>({ options, value, onChange, label, 
   };
 
   return (
-    <div className={`${heroSegment} ${size === 'sm' ? 'p-[3px]' : ''}`} role="radiogroup" aria-label={label}>
+    <div className={`${heroSegment} max-[620px]:grow ${size === 'sm' ? 'p-[3px]' : ''}`} role="radiogroup" aria-label={label}>
       {options.map((option, index) => {
         const active = option.id === value;
         return (
@@ -64,13 +64,17 @@ export function OpSegment<Op extends string>({ options, value, onChange, label, 
             role="radio"
             aria-checked={active}
             tabIndex={option.id === tabStop ? 0 : -1}
-            className={`${heroSegmentItem} ${size === 'sm' ? SMALL : ''} ${active ? heroSegmentActive : heroSegmentNormal}`}
+            className={`${heroSegmentItem} max-[620px]:grow max-[620px]:px-[10px] ${size === 'sm' ? SMALL : ''} ${active ? heroSegmentActive : heroSegmentNormal}`}
             onClick={() => onChange(option.id)}
             onKeyDown={(event) => move(event, index)}
             disabled={option.disabled}
             title={option.title}
           >
-            {option.icon && <Icon name={option.icon} size={size === 'sm' ? 13 : 15} />}
+            {option.icon && (
+              <span className="contents max-[620px]:hidden">
+                <Icon name={option.icon} size={size === 'sm' ? 13 : 15} />
+              </span>
+            )}
             <span>{option.label}</span>
           </button>
         );

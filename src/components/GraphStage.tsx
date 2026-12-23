@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { GraphAnalysis } from '../lib/analysis';
 import { GraphRenderer, type Scene } from '../lib/canvasRenderer';
+import type { SearchStep } from '../lib/graphSearch';
 import type { GraphState, Size } from '../types';
 import { Icon } from './ui/Icon';
-import { heroCard } from '../styles/ui';
+import { heroCard, labCanvasBox } from '../styles/ui';
+import { canvasDpr } from '../lib/frameLoop';
+import { useFrameLoop } from './useFrameLoop';
 import { useCanvasPalette, useT } from '../prefs/PrefsProvider';
 
 const CHIP =
@@ -30,6 +33,8 @@ interface GraphStageProps {
   onDeleteNode: (id: number) => void;
   onDeleteEdge: (id: number) => void;
   onSetEdgeSource: (id: number | null) => void;
+  /** Paso del recorrido mostrado, si hay una traza (DESIGN.md VI.11). */
+  searchStep: SearchStep | null;
 }
 
 const clamp = (value: number, min: number, max: number) =>
@@ -45,11 +50,11 @@ export function GraphStage({
   onDeleteNode,
   onDeleteEdge,
   onSetEdgeSource,
+  searchStep,
 }: GraphStageProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<GraphRenderer | null>(null);
-  const sceneRef = useRef<Scene | null>(null);
   const [motionEnabled] = useState(
     () =>
       typeof window === 'undefined' ||
@@ -82,11 +87,8 @@ export function GraphStage({
     analysis,
     draggingId,
     motion: motionEnabled,
+    search: state.search && searchStep ? { kind: state.search.trace.kind, step: searchStep } : null,
   };
-
-  useEffect(() => {
-    sceneRef.current = scene;
-  });
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -133,53 +135,17 @@ export function GraphStage({
   }, [ts]);
 
   useEffect(() => {
-    if (!motionEnabled) return;
-    const renderer = rendererRef.current;
-    if (!renderer) return;
-    let frame = 0;
-    const loop = () => {
-      const currentScene = sceneRef.current;
-      if (currentScene) renderer.draw(currentScene);
-      frame = requestAnimationFrame(loop);
-    };
-    frame = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(frame);
-  }, [motionEnabled]);
-
-  useEffect(() => {
     const renderer = rendererRef.current;
     if (!renderer || size.width <= 0 || size.height <= 0) return;
     renderer.resize(
       size.width,
       size.height,
-      window.devicePixelRatio || 1,
+      canvasDpr(),
     );
   }, [size]);
 
-  useEffect(() => {
-    const renderer = rendererRef.current;
-    if (!renderer || size.width <= 0 || size.height <= 0) return;
-    if (!motionEnabled) {
-      renderer.draw(scene);
-    }
-  }, [
-    size,
-    state.nodes,
-    state.edges,
-    state.directed,
-    state.showDegrees,
-    state.mode,
-    state.complement.active,
-    state.activePreset,
-    state.edgeSource,
-    hoveredNodeId,
-    hoveredEdgeId,
-    pointer,
-    analysis,
-    motionEnabled,
-    palette,
-    ts,
-  ]);
+  /* Un cuadro por render y los que pida el movimiento en curso (DESIGN.md VI.13). */
+  useFrameLoop(wrapRef, () => rendererRef.current?.draw(scene) ?? false);
 
   useEffect(() => {
     setHoveredNodeId(null);
@@ -329,7 +295,12 @@ export function GraphStage({
       : `${hoveredNode.label} · deg ${analysis.deg[hoveredIndex]}`;
   }
 
-  const hint = state.complement.active ? ts.complementHint : ts.hints[state.mode];
+  const searching = state.search !== null && searchStep !== null;
+  const hint = state.complement.active
+    ? ts.complementHint
+    : searching
+      ? ts.searchHint
+      : ts.hints[state.mode];
 
   const sourceLabel =
     state.edgeSource !== null
@@ -354,7 +325,7 @@ export function GraphStage({
 
   return (
     <section className={`${heroCard} flex flex-1 flex-col min-h-0 overflow-hidden`}>
-      <div className="relative flex-1 min-h-[440px] overflow-hidden m-[8px] mb-0 rounded-[12px] bg-hero-ink max-[620px]:min-h-[380px]" ref={wrapRef}>
+      <div className={`relative flex-1 min-h-[440px] overflow-hidden m-[8px] mb-0 rounded-[12px] bg-hero-ink ${labCanvasBox}`} ref={wrapRef}>
         <canvas
           ref={canvasRef}
           className={`absolute inset-0 block touch-none ${cursorClass}`}
@@ -369,7 +340,7 @@ export function GraphStage({
 
         <div className="absolute inset-x-[12px] top-[12px] z-2 flex flex-wrap justify-between gap-[6px] pointer-events-none">
           <span className={`${CHIP} ${CHIP_NORMAL}`}>
-            <span className="flex-none text-hero-accent">
+            <span className="flex-none text-hero-muted">
               <Icon name="info" size={13} />
             </span>
             {hint}
@@ -388,6 +359,30 @@ export function GraphStage({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-[20px] py-[12px] font-mono text-[11px] text-hero-faint max-[620px]:px-[16px]">
+        {searching ? (
+          <div className="flex flex-wrap items-center gap-x-[16px] gap-y-2">
+            <span className={LEGEND_ITEM}>
+              <span className={`${SWATCH} bg-paper opacity-35`} />
+              {ts.legend.unseen}
+            </span>
+            <span className={LEGEND_ITEM}>
+              <span className={`${SWATCH} border-dashed bg-hero-ink`} />
+              {state.search?.trace.kind === 'dfs' ? ts.legend.stack : ts.legend.queue}
+            </span>
+            <span className={LEGEND_ITEM}>
+              <span className={`${SWATCH} bg-hero-ink`} />
+              {state.search?.trace.kind === 'dfs' ? ts.legend.finished : ts.legend.expanded}
+            </span>
+            <span className={LEGEND_ITEM}>
+              <span className="inline-block w-[16px] h-0 border-t-2 border-hero-text" />
+              {ts.legend.treeEdge}
+            </span>
+            <span className={LEGEND_ITEM}>
+              <span className="font-mono text-hero-text">{state.search?.trace.kind === 'dfs' ? 'd/f' : 'd='}</span>
+              {state.search?.trace.kind === 'dfs' ? ts.legend.times : ts.legend.distance}
+            </span>
+          </div>
+        ) : (
         <div className="flex flex-wrap items-center gap-x-[16px] gap-y-2">
           <span className={LEGEND_ITEM}>
             <span className={`${SWATCH} bg-paper`} />
@@ -416,6 +411,7 @@ export function GraphStage({
             </span>
           )}
         </div>
+        )}
         <span className="tabular-nums text-hero-text whitespace-nowrap max-[620px]:w-full">{hoverStatus}</span>
       </div>
     </section>

@@ -159,7 +159,7 @@ export const list: Messages['list'] = {
     empty: 'empty',
     forward: 'Forward (head → tail, next)',
     backward: 'Backward (tail → head, prev)',
-    backwardNA: 'Not available: a singly linked list stores no prev; traversing it backward costs O(n²) or an auxiliary stack.',
+    backwardNA: 'Not available: a singly linked list stores no prev; traversing it backward costs O(n²) without extra memory, or O(n) with an auxiliary stack.',
     memoryHint: 'Simulated addresses · each node lives on the heap and is linked by address',
     address: 'address',
     value: 'value',

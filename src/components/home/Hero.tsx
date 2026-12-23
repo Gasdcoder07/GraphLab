@@ -1,9 +1,14 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { HomeNav } from "./HomeNav";
 import { SpecimenPanel } from "./SpecimenPanel";
-import { HERO_TITLE, WHY_LINK_HREF } from "../../data/heroContent";
+import { HeroArrow } from "../ui/HeroList";
+import { hasLessonView } from "../../lib/lessonView";
+import { HERO_TITLE } from "../../data/heroContent";
+import { CURRICULUM } from "../../data/curriculum";
+import { lessonHref } from "../../lib/router";
+import type { Messages } from "../../i18n";
 import { useT } from "../../prefs/PrefsProvider";
 
 /*
@@ -14,16 +19,24 @@ import { useT } from "../../prefs/PrefsProvider";
 const TITLE_CLIP_HIDDEN = "polygon(0% -10%, 100% -10%, 100% -10%, 0% -10%)";
 const TITLE_CLIP_SHOWN = "polygon(0% -10%, 100% -10%, 100% 150%, 0% 150%)";
 
-interface HeroProps {
-  onOpenGraph: () => void;
+/** Primera lección, en orden de estudio, con vista propia (teoría + lab). */
+function firstLessonHref(t: Messages): string {
+  for (const topic of CURRICULUM) {
+    for (const lesson of topic.lessons) {
+      if (hasLessonView(t, topic.id, lesson.id)) return lessonHref(topic.id, lesson.id);
+    }
+  }
+  return "#laboratorios";
 }
 
-export function Hero({ onOpenGraph }: HeroProps) {
+export function Hero() {
   const heroRef = useRef<HTMLElement | null>(null);
   const t = useT();
+  /* CTA principal: la primera lección del temario con vista propia. */
+  const ctaHref = useMemo(() => firstLessonHref(t), [t]);
 
   /*
-   * Secuencia de entrada: negro → espécimen → título → nav y bloques.
+   * Secuencia de entrada: negro → espécimen → título → nav, propuesta y CTA.
    * Los estados iniciales se aplican en layout effect (antes del primer
    * paint). Con prefers-reduced-motion todo aparece estático.
    */
@@ -31,7 +44,6 @@ export function Hero({ onOpenGraph }: HeroProps) {
     () => {
       const mm = gsap.matchMedia();
       const q = (name: string) => `[data-hero-anim="${name}"]`;
-      const slides = `${q("block")}, ${q("status")}`;
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         gsap
@@ -43,7 +55,7 @@ export function Hero({ onOpenGraph }: HeroProps) {
             clipPath: TITLE_CLIP_HIDDEN,
           })
           .set(q("nav"), { yPercent: -100, opacity: 0 })
-          .set(slides, { y: 40, opacity: 0 })
+          .set(q("block"), { y: 24, opacity: 0 })
           // 1. Fondo negro sostenido y fundido.
           .to(
             q("curtain"),
@@ -64,13 +76,9 @@ export function Hero({ onOpenGraph }: HeroProps) {
             },
             "-=0.6",
           )
-          // 4. Nav y párrafos se deslizan.
+          // 4. Nav, propuesta y CTA se deslizan.
           .to(q("nav"), { yPercent: 0, opacity: 1, duration: 0.8 }, "-=0.4")
-          .to(
-            slides,
-            { y: 0, opacity: 1, duration: 0.8, stagger: 0.12 },
-            "<0.1",
-          )
+          .to(q("block"), { y: 0, opacity: 1, duration: 0.8 }, "<0.1")
           .set(q("curtain"), { display: "none" })
           .set(q("title"), { clearProps: "clipPath,transform" });
       });
@@ -97,72 +105,47 @@ export function Hero({ onOpenGraph }: HeroProps) {
         aria-hidden="true"
       />
 
-      <HomeNav onOpenGraph={onOpenGraph} />
+      <HomeNav />
 
-      {/* z-10: el título siempre por delante del espécimen (z-0). */}
-      <div className="relative z-10 flex-1">
+      {/*
+        z-10: título, propuesta y CTA por delante del espécimen (z-0), en una
+        columna centrada para que el CTA quede siempre pegado al título.
+      */}
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-[clamp(20px,4.4vw,64px)] pt-[64px] pb-[clamp(64px,12vh,140px)]">
+        {/*
+          mb-[0.32em] solo compensa el desborde del scaleY(1.35) de los spans
+          (no es aire): el hueco visible título → propuesta lo da el mt del bloque.
+        */}
         <h1
           data-hero-anim="title"
           id="hero-title"
-          className="hero-title absolute inset-x-0 top-[19%] z-10 mx-auto w-fit max-w-[96vw] text-[clamp(84px,23.6vw,380px)]"
+          className="hero-title relative m-0 w-fit max-w-[96vw] mb-[0.32em] text-[clamp(84px,min(23.6vw,40svh),380px)]"
         >
           <span className="hero-title__solid">{HERO_TITLE}</span>
           <span className="hero-title__dither" aria-hidden="true">
             {HERO_TITLE}
           </span>
         </h1>
-      </div>
 
-      {/* Bloques informativos + indicador de fase. */}
-      <div className="relative z-5 mt-auto px-[clamp(20px,4.4vw,64px)] pb-[clamp(104px,12vh,132px)] max-[767px]:pb-[112px]">
-        <div className="grid grid-cols-[minmax(0,420px)_minmax(0,1fr)_minmax(0,336px)] items-end gap-6 max-[1199px]:grid-cols-[minmax(0,1fr)_minmax(0,300px)] max-[767px]:grid-cols-1 max-[767px]:gap-5">
-          <div data-hero-anim="block" className="min-w-0">
-            <span className="block font-mono text-[11px] font-medium tracking-[0.16em] uppercase text-hero-accent">
-              {t.home.leetcode.label}
-            </span>
-            <p className="m-0 mt-[10px] max-w-[420px] font-display-hero text-[clamp(22px,2.1vw,30px)] leading-[1.04] tracking-[0.01em] text-hero-text uppercase">
-              {t.home.leetcode.title}
-            </p>
-            <p className="m-0 mt-[10px] max-w-[44ch] text-[14px] leading-[1.6] text-hero-secondary [text-wrap:pretty]">
-              {t.home.leetcode.body}
-            </p>
-          </div>
-
-          <div aria-hidden="true" className="max-[1199px]:hidden" />
-
-          <aside
-            data-hero-anim="block"
-            className="min-w-0 rounded-[16px]  p-[20px_22px] max-[767px]:hidden"
+        <div
+          data-hero-anim="block"
+          className="flex flex-col items-center text-center mt-[clamp(24px,4.5vh,48px)]"
+        >
+          <p className="m-0 max-w-[26ch] font-hero-lead font-normal text-[clamp(20px,1.7vw,26px)] leading-[1.3] tracking-[-0.011em] text-hero-text [text-wrap:balance]">
+            {t.home.hero.title}
+          </p>
+          <p className="m-0 mt-[12px] max-w-[40ch] text-[clamp(15px,1vw,17px)] leading-[1.55] text-hero-secondary [text-wrap:balance] [text-shadow:0_0_12px_var(--hero-ink)]">
+            {t.home.hero.body}
+          </p>
+          <a
+            className="group mt-[32px] inline-flex items-center justify-center gap-[10px] h-[48px] px-[24px] rounded-full bg-[var(--hero-cta-bg)] text-[15px] font-medium text-hero-text no-underline whitespace-nowrap transition-colors duration-150 ease-in-out hover:bg-[var(--hero-cta-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hero-text"
+            href={ctaHref}
           >
-            <span className="block font-mono text-[11px] font-medium tracking-[0.16em] uppercase text-hero-accent">
-              {t.home.why.label}
+            {t.home.hero.cta}
+            <span className="text-hero-accent transition-transform duration-150 ease-in-out group-hover:translate-x-[2px]">
+              <HeroArrow />
             </span>
-            <p className="m-0 mt-[10px] text-[13px] leading-[1.6] text-hero-tertiary [text-wrap:pretty]">
-              {t.home.why.body}
-            </p>
-            <a
-              className="group mt-[14px] inline-flex items-center gap-[6px] text-[13px] text-hero-muted no-underline transition-colors duration-150 ease-in-out hover:text-hero-text"
-              href={WHY_LINK_HREF}
-            >
-              {t.home.why.link}
-              <svg
-                className="transition-transform duration-150 ease-in-out group-hover:translate-x-[2px]"
-                width="14"
-                height="14"
-                viewBox="0 0 16 16"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </a>
-          </aside>
+          </a>
         </div>
       </div>
     </section>

@@ -14,6 +14,7 @@ export type IconName =
   | 'sliders'
   | 'refresh'
   | 'arrow'
+  | 'chevron'
   | 'info'
   | 'github'
   | 'list'
@@ -28,7 +29,10 @@ export type IconName =
   | 'undo'
   | 'search'
   | 'sun'
-  | 'moon';
+  | 'moon'
+  | 'motion'
+  | 'probes'
+  | 'clusters';
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
   name: IconName;
@@ -141,6 +145,12 @@ export function Icon({ name, size = 16, ...rest }: IconProps) {
           <path d="M5 12h14m0 0-5-5m5 5-5 5" />
         </svg>
       );
+    case 'chevron':
+      return (
+        <svg {...common}>
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      );
     case 'info':
       return (
         <svg {...common}>
@@ -244,6 +254,31 @@ export function Icon({ name, size = 16, ...rest }: IconProps) {
         <svg {...common}>
           <path d="M14 5h5v5M19 5l-8.5 8.5" />
           <path d="M7 14v5h5" />
+        </svg>
+      );
+    case 'motion':
+      return (
+        <svg {...common}>
+          <path d="M11 6.5v11l8-5.5Z" />
+          <path d="M3 9h4M2 12h5M3 15h4" />
+        </svg>
+      );
+    case 'probes':
+      return (
+        <svg {...common}>
+          <rect x="2.5" y="15" width="5" height="5" rx="1" />
+          <rect x="9.5" y="15" width="5" height="5" rx="1" />
+          <rect x="16.5" y="15" width="5" height="5" rx="1" />
+          <path d="M5 12.5C5 7 12 7 12 12.5M12 12.5C12 7 19 7 19 12.5" />
+        </svg>
+      );
+    case 'clusters':
+      return (
+        <svg {...common}>
+          <rect x="2.5" y="9.5" width="5" height="5" rx="1" fill="currentColor" />
+          <rect x="7.5" y="9.5" width="5" height="5" rx="1" fill="currentColor" />
+          <rect x="16.5" y="9.5" width="5" height="5" rx="1" />
+          <path d="M2.5 6.5h10M2.5 17.5h10" />
         </svg>
       );
     default:

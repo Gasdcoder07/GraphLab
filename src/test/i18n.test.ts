@@ -20,7 +20,7 @@ import { buildHashSeed, HASH_VARIANT_IDS } from '../lib/hash/seeds';
 import type { TreeKey, TreeParams } from '../lib/trees/types';
 
 const LANGS = ['es', 'en'] as const;
-const PARAMS: TreeParams = { n: 8, t: 2, heapKind: 'min' };
+const PARAMS: TreeParams = { n: 8, t: 2 };
 const WORDS = ['casa', 'cama', 'cal', 'sol', 'solar', 'luna', 'lunes', 'mar'];
 
 /** Formatea en los dos idiomas y comprueba que el texto existe y no deja huecos sin resolver. */
